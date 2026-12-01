@@ -1,0 +1,800 @@
+/**
+ * storage_sync.js — IndexedDB / localStorage / 桌面硬盘备份 / 壁纸 / 图片附件与导入导出
+ */
+(function () {
+  "use strict";
+  const CM = window.ColumnMath;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  function ensureProgressShape(rawObj) {
+    const src = rawObj && typeof rawObj === "object" ? rawObj : {};
+    const metaSrc = src.meta && typeof src.meta === "object" ? src.meta : {};
+    return {
+      starred: src.starred && typeof src.starred === "object" ? src.starred : {},
+      status: src.status && typeof src.status === "object" ? src.status : {},
+      notes: src.notes && typeof src.notes === "object" ? src.notes : {},
+      noteImages: src.noteImages && typeof src.noteImages === "object" ? src.noteImages : {},
+      reviewMeta: src.reviewMeta && typeof src.reviewMeta === "object" ? src.reviewMeta : {},
+      meta: {
+        updatedAt: Number(metaSrc.updatedAt) || 0,
+        lastExportAt: Number(metaSrc.lastExportAt) || 0,
+        changesSinceExport: Number(metaSrc.changesSinceExport) || 0
+      }
+    };
+  }
+
+  function hasEntryNote(id) {
+    const txt = CM.state.userProgress.notes && CM.state.userProgress.notes[id];
+    const imgs = CM.state.userProgress.noteImages && CM.state.userProgress.noteImages[id];
+    return Boolean((txt && String(txt).trim()) || (Array.isArray(imgs) && imgs.length > 0));
+  }
+
+  function countProgressItems(prog) {
+    if (!prog || typeof prog !== "object") return 0;
+    return (
+      Object.keys(prog.starred || {}).length +
+      Object.keys(prog.status || {}).length +
+      Object.keys(prog.notes || {}).length +
+      Object.keys(prog.noteImages || {}).length
+    );
+  }
+
+  function openProgressIDB() {
+    return new Promise(function (resolve, reject) {
+      if (typeof indexedDB === "undefined") {
+        reject(new Error("IndexedDB unavailable"));
+        return;
+      }
+      const req = indexedDB.open(CM.cfg.IDB_NAME, 1);
+      req.onupgradeneeded = function () {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(CM.cfg.IDB_STORE)) {
+          db.createObjectStore(CM.cfg.IDB_STORE);
+        }
+      };
+      req.onsuccess = function () {
+        resolve(req.result);
+      };
+      req.onerror = function () {
+        reject(req.error || new Error("IndexedDB open failed"));
+      };
+    });
+  }
+
+  async function idbGetProgress() {
+    try {
+      const db = await openProgressIDB();
+      return await new Promise(function (resolve) {
+        const tx = db.transaction(CM.cfg.IDB_STORE, "readonly");
+        const req = tx.objectStore(CM.cfg.IDB_STORE).get(CM.cfg.IDB_PROGRESS_KEY);
+        req.onsuccess = function () {
+          resolve(req.result || null);
+        };
+        req.onerror = function () {
+          resolve(null);
+        };
+      });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function idbSetProgress(progressObj) {
+    try {
+      const db = await openProgressIDB();
+      return await new Promise(function (resolve) {
+        const tx = db.transaction(CM.cfg.IDB_STORE, "readwrite");
+        tx.objectStore(CM.cfg.IDB_STORE).put(progressObj, CM.cfg.IDB_PROGRESS_KEY);
+        tx.oncomplete = function () {
+          resolve(true);
+        };
+        tx.onerror = function () {
+          resolve(false);
+        };
+      });
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function syncBackupReminderUI() {
+    const dot = document.getElementById("backupReminderDot");
+    const desktopStatus = document.getElementById("desktopBackupStatus");
+    const changes = (CM.state.userProgress.meta && CM.state.userProgress.meta.changesSinceExport) || 0;
+    if (dot) {
+      dot.style.display = !CM.state.desktopServerMode && changes >= 8 ? "" : "none";
+    }
+    if (desktopStatus) {
+      desktopStatus.style.display = CM.state.desktopServerMode ? "" : "none";
+      if (CM.state.desktopServerMode) {
+        desktopStatus.textContent = "本地硬盘自动同步 · 累计改动 " + changes + " 项";
+      }
+    }
+  }
+
+  let desktopBackupTimer = null;
+  function scheduleDesktopBackupPush() {
+    if (!CM.state.desktopServerMode) return;
+    if (desktopBackupTimer) clearTimeout(desktopBackupTimer);
+    desktopBackupTimer = setTimeout(function () {
+      fetch("/api/backup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          updatedAt: (CM.state.userProgress.meta && CM.state.userProgress.meta.updatedAt) || Date.now(),
+          userProgress: CM.state.userProgress
+        })
+      }).catch(function () {});
+    }, 650);
+  }
+
+  function applyIdRedirects(redirectsMap) {
+    if (!redirectsMap || typeof redirectsMap !== "object") return false;
+    let changed = false;
+    ["starred", "status", "notes", "noteImages", "reviewMeta"].forEach(function (bucket) {
+      const mapObj = CM.state.userProgress[bucket];
+      if (!mapObj || typeof mapObj !== "object") return;
+      const keys = Object.keys(mapObj);
+      for (let i = 0; i < keys.length; i++) {
+        const oldId = keys[i];
+        const newId = redirectsMap[oldId];
+        if (!newId || newId === oldId) continue;
+        if (mapObj[newId] === undefined) {
+          mapObj[newId] = mapObj[oldId];
+        }
+        delete mapObj[oldId];
+        changed = true;
+      }
+    });
+
+    if (changed) {
+      saveUserProgress(true);
+    }
+    return changed;
+  }
+
+  function syncWindowThemeColor(themeVal) {
+    const t = themeVal === "dark" ? "dark" : "light";
+    const meta = document.getElementById("themeColorMeta");
+    if (meta) {
+      meta.setAttribute("content", t === "dark" ? "#141413" : "#faf9f6");
+    }
+    if (CM.state.desktopServerMode) {
+      fetch("/api/theme", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ theme: t })
+      }).catch(function () {});
+    }
+  }
+
+  function loadUserProgress() {
+    try {
+      const raw = localStorage.getItem(CM.cfg.STORAGE_KEY);
+      if (raw) {
+        CM.state.userProgress = ensureProgressShape(JSON.parse(raw));
+      }
+      const savedTheme = localStorage.getItem(CM.cfg.THEME_KEY);
+      if (savedTheme === "dark" || savedTheme === "light") {
+        document.documentElement.setAttribute("data-theme", savedTheme);
+      }
+      syncWindowThemeColor(document.documentElement.getAttribute("data-theme"));
+      const savedSubj = localStorage.getItem(CM.cfg.SUBJECT_KEY);
+      if (savedSubj === "math_analysis" || savedSubj === "advanced_algebra") {
+        CM.state.activeSubject = savedSubj;
+      }
+      const savedMode = localStorage.getItem(CM.cfg.APP_MODE_KEY);
+      if (savedMode && CM.cfg.VALID_APP_MODES.has(savedMode)) {
+        CM.state.appMode = savedMode;
+      } else {
+        CM.state.appMode = "framework";
+      }
+      const savedPdfDir = localStorage.getItem(CM.cfg.PDF_DIR_KEY);
+      if (savedPdfDir !== null) {
+        CM.state.pdfBaseDir = CM.pdf.normalizePdfBaseDir(savedPdfDir);
+      }
+      const savedWp = localStorage.getItem(CM.cfg.WALLPAPER_KEY);
+      if (savedWp) {
+        const wpObj = JSON.parse(savedWp);
+        if (wpObj && typeof wpObj === "object") {
+          CM.state.wallpaper = Object.assign({}, CM.cfg.DEFAULT_WALLPAPER_CFG, wpObj);
+        }
+      }
+    } catch (e) {}
+    applyWallpaperUI();
+    syncBackupReminderUI();
+  }
+
+  async function hydrateAsyncStorageAndDesktopSync() {
+    // 1. 从 IndexedDB 恢复（完整含大图附图与草稿图）
+    const idbData = await idbGetProgress();
+    if (idbData && typeof idbData === "object") {
+      const shaped = ensureProgressShape(idbData);
+      const idbUpdated = shaped.meta.updatedAt || 0;
+      const lsUpdated = (CM.state.userProgress.meta && CM.state.userProgress.meta.updatedAt) || 0;
+      if (idbUpdated >= lsUpdated || countProgressItems(shaped) > countProgressItems(CM.state.userProgress)) {
+        CM.state.userProgress = shaped;
+      }
+    }
+
+    // 2. 探测本地桌面端启动器（http://127.0.0.1:...），启用静默硬盘自动备份与空库自愈
+    if (location.protocol === "http:" || location.protocol === "https:") {
+      try {
+        const pingRes = await fetch("/api/ping", { cache: "no-store" });
+        if (pingRes.ok) {
+          const pingInfo = await pingRes.json();
+          if (pingInfo && pingInfo.ok && pingInfo.mode === "desktop") {
+            CM.state.desktopServerMode = true;
+            syncWindowThemeColor(document.documentElement.getAttribute("data-theme"));
+            const bkRes = await fetch("/api/backup", { cache: "no-store" });
+            if (bkRes.ok) {
+              const bkJson = await bkRes.json();
+              const diskProg = bkJson && bkJson.userProgress ? ensureProgressShape(bkJson.userProgress) : null;
+              if (diskProg && countProgressItems(diskProg) > 0) {
+                const diskTs = diskProg.meta.updatedAt || bkJson.updatedAt || 0;
+                const localTs = (CM.state.userProgress.meta && CM.state.userProgress.meta.updatedAt) || 0;
+                const localEmpty = countProgressItems(CM.state.userProgress) === 0;
+                if (localEmpty || diskTs > localTs) {
+                  CM.state.userProgress = diskProg;
+                  await idbSetProgress(CM.state.userProgress);
+                  try {
+                    localStorage.setItem(CM.cfg.STORAGE_KEY, JSON.stringify(CM.state.userProgress));
+                  } catch (e) {}
+                  CM.utils.showToast("已从本地硬盘自动同步最新进度与笔记");
+                }
+              } else if (countProgressItems(CM.state.userProgress) > 0) {
+                scheduleDesktopBackupPush();
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    syncBackupReminderUI();
+  }
+
+  function saveWallpaperConfig() {
+    try {
+      localStorage.setItem(CM.cfg.WALLPAPER_KEY, JSON.stringify(CM.state.wallpaper));
+    } catch (e) {
+      CM.utils.showToast("自定义图片体积过大，本次仅临时生效（建议压缩至 2MB 以内）");
+    }
+  }
+
+  function getWallpaperPreset(presetId) {
+    const presets = CM.cfg.SAO_WALLPAPER_PRESETS || [];
+    for (let i = 0; i < presets.length; i++) {
+      if (presets[i].id === presetId) return presets[i];
+    }
+    return presets[0] || null;
+  }
+
+  function resolveWallpaperUrl(wp) {
+    if (wp && wp.customDataUrl) return wp.customDataUrl;
+    const preset = wp && wp.presetId ? getWallpaperPreset(wp.presetId) : null;
+    return (preset && preset.url) || CM.cfg.DEFAULT_WALLPAPER_URL;
+  }
+
+  function renderWallpaperPresets() {
+    const host = document.getElementById("wpPresetGallery");
+    if (!host) return;
+    const presets = CM.cfg.SAO_WALLPAPER_PRESETS || [];
+    const wp = CM.state.wallpaper || CM.cfg.DEFAULT_WALLPAPER_CFG;
+    const activeId = wp.customDataUrl ? "" : wp.presetId || "asuna_kob";
+
+    host.innerHTML = presets
+      .map(function (p) {
+        const isAct = p.id === activeId;
+        return (
+          '<button type="button" class="wp-preset-card' +
+          (isAct ? " is-active" : "") +
+          '" data-wp-preset="' +
+          CM.utils.escapeHtml(p.id) +
+          '" role="option" aria-selected="' +
+          (isAct ? "true" : "false") +
+          '" title="' +
+          CM.utils.escapeHtml(p.title + " (" + p.sector + ")") +
+          '">' +
+          '<div class="wp-preset-thumb-wrap">' +
+          '<img class="wp-preset-thumb" src="' +
+          CM.utils.escapeHtml(p.url) +
+          '" alt="' +
+          CM.utils.escapeHtml(p.title) +
+          '" loading="lazy" decoding="async">' +
+          '<span class="wp-preset-tone is-' +
+          CM.utils.escapeHtml(p.tone) +
+          '">' +
+          CM.utils.escapeHtml(p.toneLabel) +
+          "</span>" +
+          (isAct ? '<span class="wp-preset-active-badge">ACTIVE</span>' : "") +
+          "</div>" +
+          '<div class="wp-preset-meta">' +
+          '<div class="wp-preset-sector">' +
+          CM.utils.escapeHtml(p.sector) +
+          "</div>" +
+          '<div class="wp-preset-title">' +
+          CM.utils.escapeHtml(p.title) +
+          "</div>" +
+          "</div>" +
+          "</button>"
+        );
+      })
+      .join("");
+  }
+
+  function selectWallpaperPreset(presetId) {
+    const preset = getWallpaperPreset(presetId);
+    if (!preset) return;
+    CM.state.wallpaper.enabled = true;
+    CM.state.wallpaper.presetId = preset.id;
+    CM.state.wallpaper.customDataUrl = "";
+    CM.state.wallpaper.paper = preset.paper;
+    CM.state.wallpaper.vivid = preset.vivid;
+    CM.state.wallpaper.posY = preset.posY;
+    applyWallpaperUI();
+    saveWallpaperConfig();
+    CM.utils.playSaoSfx("select");
+    CM.utils.showToast("已切换壁纸：" + preset.title);
+  }
+
+  function applyWallpaperUI() {
+    const wp = CM.state.wallpaper || CM.cfg.DEFAULT_WALLPAPER_CFG;
+    wp.enabled = true;
+    const root = document.documentElement;
+    document.body.classList.add("has-wallpaper");
+
+    const imgUrl = resolveWallpaperUrl(wp);
+    root.style.setProperty("--wp-image", 'url("' + imgUrl.replace(/"/g, '\\"') + '")');
+
+    const fitMode = wp.fit === "contain" ? "contain" : "cover";
+    const zoomPct = Math.max(60, Math.min(130, Number(wp.zoom) || 100));
+    const posY = Math.max(0, Math.min(100, wp.posY === undefined ? 50 : Number(wp.posY)));
+    const vivid = Math.max(15, Math.min(100, Number(wp.vivid) || 92));
+    const scrimLight = (1 - vivid / 100).toFixed(2);
+    const scrimDark = Math.min(0.86, 1 - (vivid / 100) * 0.78).toFixed(2);
+    const paperRaw = wp.paper === undefined ? 26 : Number(wp.paper);
+    const paperAlpha = (Math.max(0, Math.min(95, isNaN(paperRaw) ? 26 : paperRaw)) / 100).toFixed(2);
+    const blurPx = Math.max(0, Math.min(14, Number(wp.blur) || 0));
+
+    root.style.setProperty("--wp-size", fitMode);
+    root.style.setProperty("--wp-pos-y", posY + "%");
+    root.style.setProperty("--wp-scrim-light", scrimLight);
+    root.style.setProperty("--wp-scrim-dark", scrimDark);
+    root.style.setProperty("--wp-paper-alpha", paperAlpha);
+
+    // 原生 <img> HiDPI 渲染：blur=0 与 zoom=100 时彻底禁用 filter/transform，避免浏览器降采样变糊
+    const wpImg = document.getElementById("wallpaperImg");
+    if (wpImg) {
+      if (wpImg.getAttribute("src") !== imgUrl) {
+        wpImg.setAttribute("src", imgUrl);
+      }
+      wpImg.style.objectFit = fitMode;
+      wpImg.style.objectPosition = "center " + posY + "%";
+      wpImg.style.filter = blurPx > 0 ? "blur(" + blurPx + "px)" : "none";
+      if (zoomPct === 100 && blurPx === 0) {
+        wpImg.style.transform = "none";
+      } else {
+        const baseScale = zoomPct / 100;
+        const finalScale = blurPx > 0 ? baseScale * (1 + blurPx * 0.004) : baseScale;
+        wpImg.style.transform = "scale(" + finalScale.toFixed(3) + ")";
+      }
+    }
+
+    const zoomEl = document.getElementById("wpZoomRange");
+    const posYEl = document.getElementById("wpPosYRange");
+    const vividEl = document.getElementById("wpVividRange");
+    const paperEl = document.getElementById("wpPaperRange");
+    const blurEl = document.getElementById("wpBlurRange");
+    const zoomVal = document.getElementById("wpZoomVal");
+    const posYVal = document.getElementById("wpPosYVal");
+    const vividVal = document.getElementById("wpVividVal");
+    const paperVal = document.getElementById("wpPaperVal");
+    const blurVal = document.getElementById("wpBlurVal");
+
+    document.querySelectorAll("[data-wp-fit]").forEach(function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-wp-fit") === fitMode);
+    });
+    if (zoomEl) zoomEl.value = String(zoomPct);
+    if (posYEl) posYEl.value = String(posY);
+    if (vividEl) vividEl.value = String(vivid);
+    if (paperEl) paperEl.value = String(Math.round(Number(paperAlpha) * 100));
+    if (blurEl) blurEl.value = String(blurPx);
+    if (zoomVal) zoomVal.textContent = zoomPct + "%";
+    if (posYVal) posYVal.textContent = posY + "%";
+    if (vividVal) vividVal.textContent = vivid + "%";
+    if (paperVal) paperVal.textContent = Math.round(Number(paperAlpha) * 100) + "%";
+    if (blurVal) blurVal.textContent = blurPx + "px";
+    renderWallpaperPresets();
+  }
+
+  function saveUserProgress(skipChangeBump) {
+    CM.bumpProgressRev();
+    if (!CM.state.userProgress.meta) {
+      CM.state.userProgress.meta = { updatedAt: 0, lastExportAt: 0, changesSinceExport: 0 };
+    }
+    CM.state.userProgress.meta.updatedAt = Date.now();
+    if (!skipChangeBump) {
+      CM.state.userProgress.meta.changesSinceExport = (CM.state.userProgress.meta.changesSinceExport || 0) + 1;
+    }
+
+    // 1. 主存储：IndexedDB（支持大容量笔记附图与手写演草图）
+    idbSetProgress(CM.state.userProgress);
+
+    // 2. 兼容镜像：localStorage（若附图体积超出 localStorage 配额，自动降级仅同步文字/进度，绝不丢数据）
+    try {
+      localStorage.setItem(CM.cfg.STORAGE_KEY, JSON.stringify(CM.state.userProgress));
+    } catch (e) {
+      try {
+        const slim = {
+          starred: CM.state.userProgress.starred,
+          status: CM.state.userProgress.status,
+          notes: CM.state.userProgress.notes,
+          reviewMeta: CM.state.userProgress.reviewMeta,
+          meta: CM.state.userProgress.meta
+        };
+        localStorage.setItem(CM.cfg.STORAGE_KEY, JSON.stringify(slim));
+      } catch (e2) {}
+    }
+
+    // 3. 桌面端静默自动硬盘备份
+    scheduleDesktopBackupPush();
+    syncBackupReminderUI();
+    CM.ui.updateProgressUI();
+  }
+
+  function compressImageBlobToDataUrl(blob, maxDim, quality) {
+    const limit = maxDim || 1400;
+    const q = quality || 0.84;
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onerror = function () {
+        reject(new Error("读取图片失败"));
+      };
+      reader.onload = function () {
+        const img = new Image();
+        img.onerror = function () {
+          reject(new Error("解码图片失败"));
+        };
+        img.onload = function () {
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > limit || h > limit) {
+            const ratio = Math.min(limit / w, limit / h);
+            w = Math.max(1, Math.round(w * ratio));
+            h = Math.max(1, Math.round(h * ratio));
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          let outUrl = "";
+          try {
+            outUrl = canvas.toDataURL("image/webp", q);
+          } catch (e) {}
+          if (!outUrl || outUrl.indexOf("data:image/webp") !== 0) {
+            outUrl = canvas.toDataURL("image/jpeg", q);
+          }
+          resolve(outUrl);
+        };
+        img.src = String(reader.result || "");
+      };
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function attachImageToNote(entryId, dataUrl, cardEl) {
+    if (!entryId || !dataUrl) return;
+    if (!Array.isArray(CM.state.userProgress.noteImages[entryId])) {
+      CM.state.userProgress.noteImages[entryId] = [];
+    }
+    CM.state.userProgress.noteImages[entryId].push({
+      id: "img_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      dataUrl: dataUrl,
+      createdAt: Date.now()
+    });
+    CM.state.openNoteIds.add(entryId);
+    saveUserProgress();
+    const item = CM.state.entryIndex.get(entryId);
+    const targetCards = cardEl
+      ? [cardEl]
+      : Array.from(document.querySelectorAll('.entry-item[data-entry-id="' + CSS.escape(entryId) + '"]'));
+    targetCards.forEach(function (c) {
+      if (item) CM.ui.syncCardNoteUI(c, item);
+    });
+    if (CM.state.layer4Open && CM.state.layer4Tab === "inspector" && CM.state.layer4EntryId === entryId) {
+      CM.ui.renderLayer4Content();
+    }
+  }
+
+  function triggerPrint(isModal) {
+    if (isModal) document.body.classList.add("printing-modal");
+    else document.body.classList.remove("printing-modal");
+    const cleanup = function () {
+      document.body.classList.remove("printing-modal");
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup);
+    window.print();
+    setTimeout(cleanup, 1500);
+  }
+
+  function openImportModeModal(incomingData, fileName) {
+    CM.state.pendingImportData = incomingData;
+    const starCnt = Object.keys(incomingData.starred || {}).filter(function (k) {
+      return incomingData.starred[k];
+    }).length;
+    const statusObj = incomingData.status || {};
+    const masteredCnt = Object.keys(statusObj).filter(function (k) {
+      return statusObj[k] === "mastered";
+    }).length;
+    const reviewCnt = Object.keys(statusObj).filter(function (k) {
+      return statusObj[k] === "review";
+    }).length;
+    const notesObj = incomingData.notes || {};
+    const notesCnt = Object.keys(notesObj).filter(function (k) {
+      return notesObj[k] && String(notesObj[k]).trim();
+    }).length;
+    const imgsObj = incomingData.noteImages || {};
+    const imgCnt = Object.keys(imgsObj).reduce(function (acc, k) {
+      return acc + (Array.isArray(imgsObj[k]) ? imgsObj[k].length : 0);
+    }, 0);
+    const srsCnt = Object.keys(incomingData.reviewMeta || {}).length;
+
+    document.getElementById("importSummaryBox").innerHTML =
+      "备份文件：<strong>" +
+      CM.utils.escapeHtml(fileName || "progress.json") +
+      "</strong><br>收藏 " +
+      starCnt +
+      " · 已掌握 " +
+      masteredCnt +
+      " · 待复盘 " +
+      reviewCnt +
+      " · 笔记 " +
+      notesCnt +
+      (imgCnt > 0 ? " · 附图 " + imgCnt : "") +
+      " · SRS " +
+      srsCnt;
+    document.getElementById("importModeModal").classList.add("open");
+  }
+
+  function executeImport(mode) {
+    const incoming = CM.state.pendingImportData;
+    if (!incoming) return;
+
+    if (mode === "replace") {
+      CM.state.userProgress = ensureProgressShape({
+        starred: Object.assign({}, incoming.starred || {}),
+        status: Object.assign({}, incoming.status || {}),
+        notes: Object.assign({}, incoming.notes || {}),
+        noteImages: Object.assign({}, incoming.noteImages || {}),
+        reviewMeta: Object.assign({}, incoming.reviewMeta || {}),
+        meta: { updatedAt: Date.now(), lastExportAt: Date.now(), changesSinceExport: 0 }
+      });
+      CM.utils.showToast("已完全覆盖进度、笔记与附图");
+    } else {
+      Object.assign(CM.state.userProgress.starred, incoming.starred || {});
+      Object.assign(CM.state.userProgress.status, incoming.status || {});
+      Object.assign(CM.state.userProgress.notes, incoming.notes || {});
+      Object.assign(CM.state.userProgress.reviewMeta, incoming.reviewMeta || {});
+      const inImgs = incoming.noteImages || {};
+      Object.keys(inImgs).forEach(function (k) {
+        if (!Array.isArray(inImgs[k])) return;
+        const cur = Array.isArray(CM.state.userProgress.noteImages[k]) ? CM.state.userProgress.noteImages[k] : [];
+        const seen = new Set(cur.map(function (x) { return x.id; }));
+        inImgs[k].forEach(function (im) {
+          if (im && im.dataUrl && !seen.has(im.id)) {
+            cur.push(im);
+            seen.add(im.id);
+          }
+        });
+        if (cur.length > 0) CM.state.userProgress.noteImages[k] = cur;
+      });
+      CM.utils.showToast("已合并导入进度、笔记与附图");
+    }
+
+    // 导入旧版备份时也自动执行 ID 重定向迁移
+    Object.keys(CM.state.datasets).forEach(function (k) {
+      if (CM.state.datasets[k] && CM.state.datasets[k].idRedirects) {
+        applyIdRedirects(CM.state.datasets[k].idRedirects);
+      }
+    });
+
+    CM.state.pendingImportData = null;
+    document.getElementById("importModeModal").classList.remove("open");
+    saveUserProgress(true);
+    CM.ui.renderSidebarFilters();
+    CM.ui.renderMainContent();
+  }
+
+  function deleteNoteImage(entryId, imgId, cardEl) {
+    const list = CM.state.userProgress.noteImages && CM.state.userProgress.noteImages[entryId];
+    if (!Array.isArray(list) || !imgId) return;
+    const nextList = list.filter(function (img) {
+      return img.id !== imgId;
+    });
+    if (nextList.length > 0) CM.state.userProgress.noteImages[entryId] = nextList;
+    else delete CM.state.userProgress.noteImages[entryId];
+    saveUserProgress();
+    const item = CM.state.entryIndex.get(entryId);
+    const targets = cardEl
+      ? [cardEl]
+      : Array.from(document.querySelectorAll('.entry-item[data-entry-id="' + CSS.escape(entryId) + '"]'));
+    targets.forEach(function (c) {
+      if (item) CM.ui.syncCardNoteUI(c, item);
+    });
+    if (CM.state.layer4Open && CM.state.layer4Tab === "inspector" && CM.state.layer4EntryId === entryId) {
+      CM.ui.renderLayer4Content();
+    }
+    CM.utils.showToast("已删除该笔记附图");
+  }
+
+  function handleNoteImagePaste(e, entryId, cardEl, toastMsg) {
+    if (!e.clipboardData || !e.clipboardData.items || !entryId) return false;
+    const items = e.clipboardData.items;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type && items[i].type.indexOf("image/") === 0) {
+        e.preventDefault();
+        const blob = items[i].getAsFile();
+        if (!blob) return true;
+        compressImageBlobToDataUrl(blob, 1400, 0.84)
+          .then(function (dataUrl) {
+            attachImageToNote(entryId, dataUrl, cardEl || null);
+            CM.utils.showToast(toastMsg || "已粘贴笔记附图（点击可放大）");
+          })
+          .catch(function () {
+            CM.utils.showToast("图片粘贴失败");
+          });
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function bindWallpaperControls() {
+    const openWpBtn = document.getElementById("openWallpaperSettingBtn");
+    if (openWpBtn) {
+      openWpBtn.addEventListener("click", function () {
+        CM.actions.closeAllPopovers();
+        applyWallpaperUI();
+        const modal = document.getElementById("wallpaperSettingModal");
+        if (modal) modal.classList.add("open");
+      });
+    }
+
+    const wpGallery = document.getElementById("wpPresetGallery");
+    if (wpGallery) {
+      wpGallery.addEventListener("click", function (e) {
+        const card = e.target.closest("[data-wp-preset]");
+        if (!card) return;
+        selectWallpaperPreset(card.getAttribute("data-wp-preset"));
+      });
+    }
+
+    const wpMatchThemeBtn = document.getElementById("wpMatchThemeBtn");
+    if (wpMatchThemeBtn) {
+      wpMatchThemeBtn.addEventListener("click", function () {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const targetId = isDark ? "crossed_swords" : "alice_golden";
+        selectWallpaperPreset(targetId);
+      });
+    }
+
+    const wpFitModeGroup = document.getElementById("wpFitModeGroup");
+    if (wpFitModeGroup) {
+      wpFitModeGroup.addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-wp-fit]");
+        if (!btn) return;
+        CM.state.wallpaper.fit = btn.getAttribute("data-wp-fit") === "cover" ? "cover" : "contain";
+        applyWallpaperUI();
+        saveWallpaperConfig();
+      });
+    }
+
+    const rangeSpecs = [
+      { id: "wpZoomRange", prop: "zoom", fallback: 100 },
+      { id: "wpPosYRange", prop: "posY", fallback: 50, allowZero: true },
+      { id: "wpVividRange", prop: "vivid", fallback: 62 },
+      { id: "wpPaperRange", prop: "paper", fallback: 48, allowZero: true },
+      { id: "wpBlurRange", prop: "blur", fallback: 0, allowZero: true }
+    ];
+    rangeSpecs.forEach(function (spec) {
+      const el = document.getElementById(spec.id);
+      if (!el) return;
+      el.addEventListener("input", function () {
+        const num = Number(el.value);
+        CM.state.wallpaper[spec.prop] = (spec.allowZero ? isNaN(num) : !num) ? spec.fallback : num;
+        applyWallpaperUI();
+        saveWallpaperConfig();
+      });
+    });
+
+    const wpFileInput = document.getElementById("wpFileInput");
+    const wpUploadBtn = document.getElementById("wpUploadBtn");
+    if (wpUploadBtn && wpFileInput) {
+      wpUploadBtn.addEventListener("click", function () {
+        wpFileInput.click();
+      });
+      wpFileInput.addEventListener("change", function () {
+        const file = wpFileInput.files && wpFileInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          CM.state.wallpaper.customDataUrl = String(reader.result || "");
+          CM.state.wallpaper.enabled = true;
+          applyWallpaperUI();
+          saveWallpaperConfig();
+          CM.utils.showToast("已更换自定义壁纸");
+          wpFileInput.value = "";
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    const wpResetBtn = document.getElementById("wpResetBtn");
+    if (wpResetBtn) {
+      wpResetBtn.addEventListener("click", function () {
+        CM.state.wallpaper = Object.assign({}, CM.cfg.DEFAULT_WALLPAPER_CFG);
+        applyWallpaperUI();
+        saveWallpaperConfig();
+        CM.utils.showToast("已恢复默认壁纸与透明度");
+      });
+    }
+  }
+
+  Object.assign(CM.storage, {
+    ensureProgressShape, hasEntryNote, countProgressItems, openProgressIDB,
+    idbGetProgress, idbSetProgress, syncBackupReminderUI, scheduleDesktopBackupPush,
+    applyIdRedirects, syncWindowThemeColor, loadUserProgress,
+    hydrateAsyncStorageAndDesktopSync, saveWallpaperConfig, applyWallpaperUI,
+    selectWallpaperPreset, bindWallpaperControls, saveUserProgress, compressImageBlobToDataUrl,
+    attachImageToNote, deleteNoteImage, handleNoteImagePaste, triggerPrint,
+    openImportModeModal, executeImport
+  });
+})();

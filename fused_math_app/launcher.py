@@ -1,0 +1,397 @@
+# -*- coding: utf-8 -*-
+"""
+launcher.py — Column math · 零依赖原生桌面端启动器 (v4.1)
+
+功能：
+  1. 仅使用 Python 标准库在 127.0.0.1 本地起轻量 HTTP 服务（优先端口 18765，支持单实例复用）。
+  2. 提供 /api/ping、/api/backup 与 /api/theme 接口：
+       - 自动将前端进度、个人笔记与笔记附图/演草图原子写入 fused_math_app/user_data/progress_backup.json
+       - 自动在 fused_math_app/user_data/history/ 滚动保留最近 5 份历史快照，彻底杜绝清缓存丢进度。
+       - 实时同步 Windows 原生顶栏色彩与图标（与暖白/深色纸张界面完全融为一体）。
+  3. 自动调用本机 Edge 或 Chrome 的 --app 模式启动无地址栏原生桌面窗口，使用独立 profile 目录。
+  4. 当桌面窗口关闭后自动退出本地服务，不在后台残留僵尸进程。
+"""
+
+from __future__ import annotations
+
+import argparse
+import ctypes
+import ctypes.wintypes
+import functools
+import http.server
+import json
+import os
+import shutil
+import socket
+import socketserver
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+
+APP_DIR = Path(__file__).resolve().parent
+WORKSPACE_ROOT = APP_DIR.parent
+USER_DATA_DIR = APP_DIR / "user_data"
+BACKUP_FILE = USER_DATA_DIR / "progress_backup.json"
+HISTORY_DIR = USER_DATA_DIR / "history"
+BROWSER_PROFILE_DIR = USER_DATA_DIR / "browser_profile"
+APP_ICON_ICO = APP_DIR / "assets" / "column_math_234.ico"
+
+DEFAULT_PORT = 18765
+MAX_HISTORY_SNAPSHOTS = 5
+SNAPSHOT_MIN_INTERVAL_SEC = 300  # 5 分钟内不重复刷掉 5 份历史槽位
+
+_backup_lock = threading.Lock()
+_last_snapshot_ts = 0.0
+_active_theme = "light"
+_launched_browser_pid = 0
+
+
+def _apply_win32_window_appearance(theme: str = "light", target_pid: int = 0) -> int:
+    """在 Windows 上同步原生长窗口标题栏颜色（DWM）及应用图标（app_icon.ico）。"""
+    if sys.platform != "win32":
+        return 0
+    try:
+        user32 = ctypes.windll.user32
+        dwmapi = ctypes.windll.dwmapi
+
+        is_dark = str(theme).lower() == "dark"
+        # Win32 COLORREF 格式为 0x00BBGGRR：暖白 #faf9f6 -> 0x00F6F9FA；深色 #141413 -> 0x00131414
+        caption_color = ctypes.c_int(0x00131414 if is_dark else 0x00F6F9FA)
+        text_color = ctypes.c_int(0x00E3E7E8 if is_dark else 0x00191A1A)
+        dark_flag = ctypes.c_int(1 if is_dark else 0)
+
+        hicon_sm = 0
+        hicon_lg = 0
+        if APP_ICON_ICO.is_file():
+            ico_str = str(APP_ICON_ICO)
+            hicon_sm = user32.LoadImageW(0, ico_str, 1, 16, 16, 0x0010)
+            hicon_lg = user32.LoadImageW(0, ico_str, 1, 48, 48, 0x0010)
+
+        matched_hwnds: list[int] = []
+        enum_proc_type = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.wintypes.HWND, ctypes.wintypes.LPARAM)
+
+        def _enum_cb(hwnd: int, _lparam: int) -> bool:
+            if not user32.IsWindowVisible(hwnd):
+                return True
+            buf = ctypes.create_unicode_buffer(256)
+            user32.GetWindowTextW(hwnd, buf, 256)
+            title = buf.value or ""
+            pid_val = ctypes.wintypes.DWORD(0)
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid_val))
+            if "Column math" in title or (target_pid and pid_val.value == target_pid):
+                matched_hwnds.append(hwnd)
+            return True
+
+        user32.EnumWindows(enum_proc_type(_enum_cb), 0)
+
+        for hwnd in matched_hwnds:
+            try:
+                dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(dark_flag), ctypes.sizeof(dark_flag))
+                dwmapi.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(caption_color), ctypes.sizeof(caption_color))
+                dwmapi.DwmSetWindowAttribute(hwnd, 36, ctypes.byref(text_color), ctypes.sizeof(text_color))
+            except Exception:
+                pass
+            if hicon_sm:
+                user32.SendMessageW(hwnd, 0x0080, 0, hicon_sm)
+            if hicon_lg:
+                user32.SendMessageW(hwnd, 0x0080, 1, hicon_lg)
+        return len(matched_hwnds)
+    except Exception:
+        return 0
+
+
+def _watch_and_style_window(pid: int) -> None:
+    """窗口创建后轮询最多 8 秒并应用暖白顶栏配色与壁纸图标。"""
+    for _ in range(32):
+        cnt = _apply_win32_window_appearance(_active_theme, pid)
+        if cnt > 0:
+            time.sleep(0.35)
+            _apply_win32_window_appearance(_active_theme, pid)
+            break
+        time.sleep(0.25)
+
+
+def _ensure_dirs() -> None:
+    USER_DATA_DIR.mkdir(parents=True, exist_ok=True)
+    HISTORY_DIR.mkdir(parents=True, exist_ok=True)
+    BROWSER_PROFILE_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _find_chromium_browser() -> str | None:
+    candidates = [
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\Edge\Application\msedge.exe"),
+        os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"),
+    ]
+    for path in candidates:
+        if path and os.path.isfile(path):
+            return path
+    for name in ("msedge", "chrome", "chromium"):
+        found = shutil.which(name)
+        if found:
+            return found
+    return None
+
+
+def _check_existing_instance(port: int) -> bool:
+    try:
+        url = f"http://127.0.0.1:{port}/api/ping"
+        with urllib.request.urlopen(url, timeout=0.6) as resp:
+            if resp.status == 200:
+                data = json.loads(resp.read().decode("utf-8"))
+                return bool(
+                    data.get("ok")
+                    and data.get("mode") == "desktop"
+                    and str(data.get("workspace", "")).lower() == str(WORKSPACE_ROOT).lower()
+                )
+    except Exception:
+        return False
+    return False
+
+
+def _pick_free_port(preferred: int) -> int:
+    for port in [preferred] + list(range(preferred + 1, preferred + 20)):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            try:
+                s.bind(("127.0.0.1", port))
+                return port
+            except OSError:
+                continue
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return int(s.getsockname()[1])
+
+
+def _save_backup_payload(raw_bytes: bytes) -> dict:
+    global _last_snapshot_ts
+    parsed = json.loads(raw_bytes.decode("utf-8"))
+    if not isinstance(parsed, dict):
+        raise ValueError("Backup payload must be a JSON object")
+
+    _ensure_dirs()
+    formatted = json.dumps(parsed, ensure_ascii=False, indent=2).encode("utf-8")
+
+    with _backup_lock:
+        tmp_path = BACKUP_FILE.with_suffix(".json.tmp")
+        tmp_path.write_bytes(formatted)
+        os.replace(tmp_path, BACKUP_FILE)
+
+        now = time.time()
+        if now - _last_snapshot_ts >= SNAPSHOT_MIN_INTERVAL_SEC or not list(HISTORY_DIR.glob("progress_*.json")):
+            stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            snap_path = HISTORY_DIR / f"progress_{stamp}.json"
+            snap_path.write_bytes(formatted)
+            _last_snapshot_ts = now
+
+            snaps = sorted(HISTORY_DIR.glob("progress_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+            for old in snaps[MAX_HISTORY_SNAPSHOTS:]:
+                try:
+                    old.unlink()
+                except OSError:
+                    pass
+
+    return {"ok": True, "bytes": len(formatted), "path": str(BACKUP_FILE)}
+
+
+class WorkbenchHandler(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {
+        **http.server.SimpleHTTPRequestHandler.extensions_map,
+        ".js": "application/javascript; charset=utf-8",
+        ".css": "text/css; charset=utf-8",
+        ".html": "text/html; charset=utf-8",
+        ".json": "application/json; charset=utf-8",
+        ".webmanifest": "application/manifest+json; charset=utf-8",
+        ".svg": "image/svg+xml",
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+        ".mp3": "audio/mpeg",
+        ".wav": "audio/wav",
+        ".woff2": "font/woff2",
+        ".woff": "font/woff",
+        ".ttf": "font/ttf",
+        ".pdf": "application/pdf",
+        ".ico": "image/x-icon",
+    }
+
+    def log_message(self, format: str, *args) -> None:
+        # 桌面无控制台静默运行，仅在显式开启 --verbose 时打印日志
+        if getattr(self.server, "verbose", False):
+            super().log_message(format, *args)
+
+    def _send_json(self, status: int, obj: dict) -> None:
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self) -> None:
+        path_only = self.path.split("?", 1)[0]
+
+        if path_only == "/" or path_only == "/index.html":
+            self.send_response(302)
+            self.send_header("Location", "/fused_math_app/index.html")
+            self.end_headers()
+            return
+
+        if path_only == "/favicon.ico" and APP_ICON_ICO.is_file():
+            raw_ico = APP_ICON_ICO.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/x-icon")
+            self.send_header("Content-Length", str(len(raw_ico)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(raw_ico)
+            return
+
+        if path_only == "/api/ping":
+            self._send_json(200, {
+                "ok": True,
+                "mode": "desktop",
+                "workspace": str(WORKSPACE_ROOT),
+                "port": self.server.server_port,
+            })
+            return
+
+        if path_only == "/api/backup":
+            with _backup_lock:
+                if BACKUP_FILE.is_file():
+                    try:
+                        data = json.loads(BACKUP_FILE.read_text(encoding="utf-8"))
+                        self._send_json(200, data)
+                        return
+                    except Exception as exc:
+                        self._send_json(500, {"ok": False, "error": str(exc)})
+                        return
+            self._send_json(200, {"ok": True, "userProgress": None})
+            return
+
+        super().do_GET()
+
+    def do_POST(self) -> None:
+        global _active_theme
+        path_only = self.path.split("?", 1)[0]
+        if path_only == "/api/theme":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if 0 < length <= 4096:
+                    body = json.loads(self.rfile.read(length).decode("utf-8"))
+                    t = str(body.get("theme", "light")).lower()
+                    _active_theme = "dark" if t == "dark" else "light"
+                    _apply_win32_window_appearance(_active_theme, _launched_browser_pid)
+                self._send_json(200, {"ok": True, "theme": _active_theme})
+            except Exception as exc:
+                self._send_json(400, {"ok": False, "error": str(exc)})
+            return
+
+        if path_only == "/api/backup":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 64 * 1024 * 1024:
+                    self._send_json(400, {"ok": False, "error": "Invalid payload size"})
+                    return
+                raw = self.rfile.read(length)
+                res = _save_backup_payload(raw)
+                self._send_json(200, res)
+            except Exception as exc:
+                self._send_json(400, {"ok": False, "error": str(exc)})
+            return
+
+        self._send_json(404, {"ok": False, "error": "Not found"})
+
+
+class ReusableThreadingHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
+def _launch_app_window(url: str) -> subprocess.Popen | None:
+    browser = _find_chromium_browser()
+    if browser:
+        args = [
+            browser,
+            f"--app={url}",
+            f"--user-data-dir={BROWSER_PROFILE_DIR}",
+            "--window-size=1420,920",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--autoplay-policy=no-user-gesture-required",
+        ]
+        creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        return subprocess.Popen(args, creationflags=creationflags)
+
+    # 极少见兜底：无 Edge/Chrome 时用系统默认浏览器打开
+    os.startfile(url)
+    return None
+
+
+def main() -> int:
+    global _launched_browser_pid
+    parser = argparse.ArgumentParser(description="Column math 桌面启动器")
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="首选本地监听端口")
+    parser.add_argument("--no-browser", action="store_true", help="仅启动本地服务，不拉起浏览器窗口（测试用）")
+    parser.add_argument("--verbose", action="store_true", help="打印 HTTP 访问日志")
+    args = parser.parse_args()
+
+    _ensure_dirs()
+
+    # 若同一工作区实例已运行，直接拉起窗口复用已有服务，避免重复驻留
+    if not args.no_browser and _check_existing_instance(args.port):
+        url = f"http://127.0.0.1:{args.port}/fused_math_app/index.html"
+        _launch_app_window(url)
+        return 0
+
+    port = _pick_free_port(args.port)
+    handler_cls = functools.partial(WorkbenchHandler, directory=str(WORKSPACE_ROOT))
+    server = ReusableThreadingHTTPServer(("127.0.0.1", port), handler_cls)
+    server.verbose = bool(args.verbose)
+
+    app_url = f"http://127.0.0.1:{port}/fused_math_app/index.html"
+
+    if args.no_browser:
+        print(f"WORKBENCH_READY http://127.0.0.1:{port}", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.server_close()
+        return 0
+
+    srv_thread = threading.Thread(target=server.serve_forever, daemon=True)
+    srv_thread.start()
+
+    try:
+        proc = _launch_app_window(app_url)
+        if proc is not None:
+            _launched_browser_pid = proc.pid
+            threading.Thread(target=_watch_and_style_window, args=(proc.pid,), daemon=True).start()
+            proc.wait()
+            # 略等 1.5 秒以便页面关闭前可能发出的最后一次备份请求落盘
+            time.sleep(1.5)
+        else:
+            # 兜底默认浏览器模式下保持运行直至被关闭
+            while True:
+                time.sleep(60)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fused Postgraduate Math Knowledge Base (v1.2.0 — Complete 35-Chapter Deep Edition)",
+  "description": "以华东师大《数学分析》第5版（23章+附录Ⅰ）与王萼芳《高等代数》第5版（10章+附录）为主线，100%全量融合李扬强化讲义与谢惠民、程艺、王萼芳原书视觉精读命题与习题的结构化知识库数据规范。",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "subject",
+    "title",
+    "main_textbook",
+    "stats",
+    "chapters"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.2.0"
+    },
+    "subject": {
+      "type": "string",
+      "enum": [
+        "math_analysis",
+        "advanced_algebra"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "main_textbook": {
+      "type": "string"
+    },
+    "stats": {
+      "type": "object"
+    },
+    "chapters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "number",
+          "slug",
+          "title",
+          "volume",
+          "book_pages",
+          "pdf_pages",
+          "pdf_file",
+          "xie_cheng_status",
+          "summary",
+          "cross_refs",
+          "sections",
+          "counts"
+        ],
+        "properties": {
+          "xie_cheng_status": {
+            "type": "string",
+            "enum": [
+              "deep_ingested",
+              "indexed_only"
+            ]
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "title",
+                "book_pages",
+                "pdf_pages",
+                "core_theorems",
+                "fusion_notes",
+                "supplement_knowledge",
+                "supplement_problems",
+                "liyang_knowledge",
+                "liyang_problems",
+                "xie_cheng_refs",
+                "counts"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

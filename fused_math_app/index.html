@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Column math</title>
+  <meta name="application-name" content="Column math">
+  <meta name="theme-color" id="themeColorMeta" content="#faf9f6">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/column_math_234_192.png?v=2">
+  <link rel="icon" type="image/x-icon" href="assets/column_math_234.ico?v=2">
+  <link rel="apple-touch-icon" href="assets/column_math_234.png?v=2">
+  <link rel="manifest" href="manifest.webmanifest">
+  <!-- 100% 本地离线 KaTeX 0.16.9 -->
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <script src="vendor/katex/katex.min.js"></script>
+  <link rel="stylesheet" href="style.css?v=35">
+  <link rel="preload" as="image" href="assets/boot/boot_line.webp">
+  <link rel="preload" as="image" href="assets/boot/boot_neon.webp">
+  <link rel="preload" as="image" href="assets/boot/boot_night.webp">
+</head>
+<body class="has-wallpaper sao-locked">
+  <!-- ==================== Column math 沉浸式开机动画遮罩 ==================== -->
+  <div id="bootOverlay" class="boot-overlay" aria-label="Column math 开机动画">
+    <div id="bootCam" class="boot-cam">
+      <img id="bootImgLine" class="boot-layer boot-layer-line" src="assets/boot/boot_line.webp" alt="" decoding="sync">
+      <img id="bootImgNeon" class="boot-layer boot-layer-neon" src="assets/boot/boot_neon.webp" alt="" decoding="sync">
+      <img id="bootImgNight" class="boot-layer boot-layer-night" src="assets/boot/boot_night.webp" alt="Column math" decoding="sync">
+    </div>
+    <canvas id="bootFx" class="boot-fx"></canvas>
+    <div id="bootTelemetry" class="boot-telemetry">COLUMN MATH // INITIALIZING</div>
+    <div id="bootCutin" class="boot-cutin" aria-hidden="true">
+      <div class="boot-cutin-eyebrow">LAMBENT LIGHT // WORKBENCH</div>
+      <div class="boot-cutin-title">
+        <span class="boot-cutin-star">✦</span>
+        <span>Column math</span>
+      </div>
+      <div class="boot-cutin-sub">COLUMN MATH · PROOF ARCHIVE</div>
+    </div>
+    <div id="bootSubtitle" class="boot-subtitle" aria-hidden="true">
+      <div class="boot-sub-zh">From Axioms to Insight.</div>
+      <div class="boot-sub-en">THEOREMS · PROOFS · Q.E.D.</div>
+    </div>
+    <div id="bootPaperVeil" class="boot-paper-veil" aria-hidden="true"></div>
+    <div id="bootControls" class="boot-controls">
+      <button id="bootBtnSfx" class="boot-ctrl-btn" type="button">SFX ON</button>
+      <button id="bootBtnSkip" class="boot-ctrl-btn" type="button">SKIP [ESC]</button>
+    </div>
+  </div>
+  <script>
+    (function(){
+      try {
+        var q = new URLSearchParams(window.location.search);
+        if (q.get("noboot") === "1" || (q.get("boot") !== "1" && localStorage.getItem("fused_math_boot_anim_v1") === "0")) {
+          var ov = document.getElementById("bootOverlay");
+          if (ov) { ov.classList.add("is-hidden"); ov.setAttribute("aria-hidden", "true"); }
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- ==================== SAO 两段式过场选单层 ==================== -->
+  <section id="saoPortalOverlay" class="sao-portal-overlay is-hidden" aria-label="Column math Startup Portal" aria-hidden="true">
+    <div class="sao-bg-wallpaper" aria-hidden="true"></div>
+    <div class="sao-grid-veil" aria-hidden="true"></div>
+    <div class="sao-tech-ring" aria-hidden="true">
+      <img src="assets/sao/tech_circle.png" alt="" decoding="async">
+    </div>
+    <div class="sao-teleport-beam" id="saoTeleportBeam" aria-hidden="true"></div>
+
+    <!-- 顶部 SAO 玩家状态条 + BGM/跳过 -->
+    <header class="sao-top-bar">
+      <div class="sao-hud-card">
+        <div class="sao-hud-info">
+          <div class="sao-hud-title-row">
+            <span class="sao-hud-name">Column math</span>
+            <span class="sao-hud-lv" id="saoLevelBadge">LV.1</span>
+          </div>
+          <div class="sao-hp-frame">
+            <div class="sao-hp-track">
+              <div class="sao-hp-fill" id="saoHpFill" style="width: 4%;"></div>
+            </div>
+            <span class="sao-hp-numbers" id="saoHpNumbers">0 / 3899</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sao-top-actions">
+        <button type="button" class="sao-top-btn" id="saoPortalBgmBtn">BGM: ON</button>
+        <button type="button" class="sao-top-btn" id="saoPortalSkipBtn">Skip</button>
+      </div>
+    </header>
+
+    <!-- 独立居中过场舞台：仅同时展示当前阶段（过场 1 或 过场 2） -->
+    <div class="sao-stage">
+      <!-- 过场 1：选择学科（英文） -->
+      <section class="sao-screen-card is-active" id="saoScreenDiscipline" aria-label="Select Subject">
+        <div class="sao-window-header">
+          <span class="sao-window-title">Select Subject</span>
+          <span class="sao-window-stage">01 / 02</span>
+        </div>
+
+        <div class="sao-window-body">
+          <div class="sao-node-list" role="radiogroup" aria-label="Select Subject">
+            <button type="button" class="sao-node-btn active" data-sao-subject="math_analysis" aria-pressed="true">
+              <span class="sao-node-body">
+                <span class="sao-node-title">Mathematical Analysis</span>
+                <span class="sao-node-desc">9 Topics · 2,740 Entries</span>
+              </span>
+            </button>
+
+            <button type="button" class="sao-node-btn" data-sao-subject="advanced_algebra" aria-pressed="false">
+              <span class="sao-node-body">
+                <span class="sao-node-title">Advanced Algebra</span>
+                <span class="sao-node-desc">6 Topics · 1,159 Entries</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 过场 2：选择模块（与过场 1 完全统一的 SAO UI 字体与排版） -->
+      <section class="sao-screen-card" id="saoScreenModule" aria-label="Select Module" hidden>
+        <div class="sao-window-header">
+          <span class="sao-window-title">Select Module</span>
+          <span class="sao-window-stage">02 / 02</span>
+        </div>
+
+        <div class="sao-window-body">
+          <div class="sao-module-context">
+            <span class="sao-sub-code" id="saoSubpanelTitle">Mathematical Analysis</span>
+            <button type="button" class="sao-back-btn" id="saoBackStepBtn">Back</button>
+          </div>
+
+          <div class="sao-node-list" role="radiogroup" aria-label="Select Module">
+            <button type="button" class="sao-node-btn sao-mode-card active" data-sao-mode="framework" aria-pressed="true">
+              <span class="sao-node-body">
+                <span class="sao-node-title">Knowledge Base</span>
+                <span class="sao-node-desc">Concepts, Theorems &amp; Logic Framework</span>
+              </span>
+            </button>
+
+            <button type="button" class="sao-node-btn sao-mode-card" data-sao-mode="practice" aria-pressed="false">
+              <span class="sao-node-body">
+                <span class="sao-node-title">Practice Mode</span>
+                <span class="sao-node-desc">Hidden Solutions · Focused Drills</span>
+              </span>
+            </button>
+
+            <button type="button" class="sao-node-btn sao-mode-card" data-sao-mode="book" aria-pressed="false">
+              <span class="sao-node-body">
+                <span class="sao-node-title">Textbook Mode</span>
+                <span class="sao-node-desc">Original Chapters &amp; PDF Reference</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="sao-launch-footer">
+            <span class="sao-launch-summary" id="saoLaunchSummary">Mathematical Analysis · Knowledge Base</span>
+            <button type="button" class="sao-link-start-btn" id="saoLinkStartBtn">Link Start</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        if (params.get("noportal") === "1") {
+          document.body.classList.remove("sao-locked");
+          return;
+        }
+        var bootOff = localStorage.getItem("fused_math_boot_anim_v1") === "0";
+        if (bootOff || params.get("noboot") === "1") {
+          var portal = document.getElementById("saoPortalOverlay");
+          if (portal) {
+            portal.classList.remove("is-hidden");
+            portal.classList.add("is-open");
+            portal.setAttribute("aria-hidden", "false");
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- 原生 HiDPI 4K 原图壁纸层（保持线稿与公式锐利） -->
+  <div class="wallpaper-stage" id="wallpaperLayer" aria-hidden="true">
+    <img class="wallpaper-img" id="wallpaperImg" src="assets/wallpaper_234.jpg" alt="" decoding="async">
+  </div>
+  <div class="hakoniwa-ambient-grid" aria-hidden="true"></div>
+  <div class="hakoniwa-ambient-ring" aria-hidden="true">
+    <img src="assets/sao/tech_circle.png" alt="" decoding="async">
+  </div>
+
+  <div class="hakoniwa-shell" id="hakoniwaShell" data-depth="hub">
+    <!-- ==================== 常驻左轨：SAO 垂直圆形主控条 + 级联浮窗 ==================== -->
+    <aside class="sao-rail" id="saoActionRail" aria-label="SAO 主控导航轨">
+      <div class="sao-rail-stack">
+        <button type="button" class="sao-orb-btn is-active" id="railHubBtn" data-rail-action="hub" data-rail-label="FL // 楼层沙盘" title="Layer 01 · 楼层箱庭大厅 (Esc)">
+          <span class="sao-orb-ring"></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <polygon points="12 3 20 8 20 16 12 21 4 16 4 8"/>
+            <polyline points="4 8 12 13 20 8"/>
+            <line x1="12" y1="13" x2="12" y2="21"/>
+          </svg>
+          <span class="sao-orb-code">FL</span>
+        </button>
+
+        <button type="button" class="sao-orb-btn" id="railSubjectBtn" data-rail-panel="railPanelSubject" data-rail-label="MOD // 学科与模式" title="学科与学习模式">
+          <span class="sao-orb-ring"></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <rect x="4" y="4" width="7" height="7"/>
+            <rect x="13" y="4" width="7" height="7"/>
+            <rect x="4" y="13" width="7" height="7"/>
+            <polygon points="16.5 13 20 16.5 16.5 20 13 16.5"/>
+          </svg>
+          <span class="sao-orb-code">MOD</span>
+        </button>
+
+        <button type="button" class="sao-orb-btn" id="railQueueBtn" data-rail-panel="railPanelQueue" data-rail-label="QUE // 攻略队列" title="状态队列（复盘 / 收藏 / 掌握 / 笔记）">
+          <span class="sao-orb-ring"></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M12 3l2.6 5.3 5.9.8-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.8z"/>
+          </svg>
+          <span class="sao-orb-code">QUE</span>
+          <span class="sao-orb-dot" id="railQueueDot" style="display:none;"></span>
+        </button>
+
+        <button type="button" class="sao-orb-btn" id="railFilterBtn" data-rail-panel="railPanelFilter" data-rail-label="FLT // 检索筛选 (/)" title="检索与多维筛选 (/)">
+          <span class="sao-orb-ring"></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="5.5"/>
+            <line x1="15" y1="15" x2="20" y2="20"/>
+          </svg>
+          <span class="sao-orb-code">FLT</span>
+          <span class="filter-active-badge sao-orb-badge" id="filterActiveBadge" style="display:none;">0</span>
+        </button>
+
+        <div class="sao-rail-divider" aria-hidden="true"></div>
+
+        <button type="button" class="sao-orb-btn" id="openGraphModalBtn" data-rail-action="graph" data-rail-label="MAP // 依赖图谱" title="定理证明依赖图谱">
+          <span class="sao-orb-ring"></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <circle cx="6" cy="6" r="2.5"/>
+            <circle cx="18" cy="7" r="2.5"/>
+            <circle cx="12" cy="18" r="2.5"/>
+            <line x1="8.2" y1="7.1" x2="15.5" y2="7"/>
+            <line x1="7.2" y1="8.2" x2="10.8" y2="15.8"/>
+            <line x1="16.8" y1="9.2" x2="13.2" y2="15.8"/>
+          </svg>
+          <span class="sao-orb-code">MAP</span>
+        </button>
+
+        <button type="button" class="sao-orb-btn" id="openDashboardFooterBtn" data-rail-action="dashboard" data-rail-label="LOG // 掌握度统计" title="掌握度统计总览">
+          <span class="sao-orb-ring"></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <line x1="5" y1="19" x2="19" y2="19"/>
+            <rect x="6" y="11" width="3" height="8"/>
+            <rect x="10.5" y="7" width="3" height="12"/>
+            <rect x="15" y="4" width="3" height="15"/>
+          </svg>
+          <span class="sao-orb-code">LOG</span>
+        </button>
+
+        <button type="button" class="sao-orb-btn" id="railSystemBtn" data-rail-panel="railPanelSystem" data-rail-label="SYS // 系统与同步" title="系统设定与档案同步">
+          <span class="sao-orb-ring"></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/>
+          </svg>
+          <span class="sao-orb-code">SYS</span>
+          <span class="backup-reminder-dot sao-orb-dot" id="backupReminderDot" style="display:none;" title="建议导出进度备份"></span>
+        </button>
+      </div>
+
+      <!-- 左侧 SAO 级联子菜单浮板群 -->
+      <div class="sao-cascade-dock" id="saoCascadeDock">
+        <!-- 级联板 1：学科与模式 -->
+        <section class="sao-cascade-panel" id="railPanelSubject" aria-label="学科与模块切换">
+          <div class="sao-win-head">
+            <span class="sao-win-tag">MENU // 01</span>
+            <span class="sao-win-title">学科与学习模块</span>
+          </div>
+          <div class="sao-win-body">
+            <div class="sao-panel-label">SUBJECT // 学科</div>
+            <div class="subject-switcher" id="subjectSwitcher" role="tablist" aria-label="切换学科">
+              <button type="button" class="subject-tab active" data-subject="math_analysis" role="tab" aria-selected="true">数学分析</button>
+              <button type="button" class="subject-tab" data-subject="advanced_algebra" role="tab" aria-selected="false">高等代数</button>
+            </div>
+
+            <div class="sao-panel-label">MODULE // 核心模式</div>
+            <div class="mode-segmented" id="appModeSwitcher" role="tablist" aria-label="学习模式">
+              <button type="button" class="mode-seg-btn active" data-app-mode="framework" role="tab">知识库</button>
+              <button type="button" class="mode-seg-btn" data-app-mode="practice" role="tab">刷题</button>
+              <button type="button" class="mode-seg-btn" data-app-mode="book" role="tab">书本</button>
+            </div>
+
+            <div id="practiceNavRow" class="sao-subrow" style="display:none;">
+              <div class="sao-panel-label">INDEX // 刷题视角</div>
+              <div class="practice-nav-toggle" id="practiceNavToggle">
+                <button type="button" class="pnav-btn active" data-pnav="topic">专题</button>
+                <button type="button" class="pnav-btn" data-pnav="chapter">章节</button>
+              </div>
+            </div>
+
+            <div id="volTabsRow" class="sao-subrow">
+              <div class="sao-panel-label">VOLUME // 分册范围</div>
+              <div class="vol-tabs" id="volTabsContainer"></div>
+            </div>
+
+            <div class="sao-panel-label" id="chapterSectionHeading">快速楼层目录</div>
+            <div class="chapter-list sao-cascade-floors" id="chapterListContainer"></div>
+          </div>
+        </section>
+
+        <!-- 级联板 2：状态队列 -->
+        <section class="sao-cascade-panel" id="railPanelQueue" aria-label="状态队列筛选">
+          <div class="sao-win-head">
+            <span class="sao-win-tag">MENU // 02</span>
+            <span class="sao-win-title">攻略队列</span>
+          </div>
+          <div class="sao-win-body">
+            <div class="sao-panel-label">STATUS QUEUE // 全局队列</div>
+            <div class="status-pills-row sao-queue-grid" id="statusPillsBar">
+              <button type="button" class="status-pill active" data-status-filter="all">全部条目<span class="st-cnt" id="countAll">0</span></button>
+              <button type="button" class="status-pill" data-status-filter="review">待复盘队列<span class="st-cnt" id="countReview">0</span></button>
+              <button type="button" class="status-pill" data-status-filter="starred">重点收藏<span class="st-cnt" id="countStarred">0</span></button>
+              <button type="button" class="status-pill" data-status-filter="mastered">已掌握<span class="st-cnt" id="countMastered">0</span></button>
+              <button type="button" class="status-pill" data-status-filter="notes">个人笔记<span class="st-cnt" id="countNotes">0</span></button>
+            </div>
+            <div class="book-type-quickbar" id="bookTypeQuickBar" style="display:none;">
+              <div class="sao-panel-label">BOOK FILTER // 书本速筛</div>
+              <div class="sao-queue-grid">
+                <button type="button" class="status-pill active" data-book-type="all">全部类型<span class="st-cnt" id="bookCntAll">0</span></button>
+                <button type="button" class="status-pill" data-book-type="定理">定理<span class="st-cnt" id="bookCntThm">0</span></button>
+                <button type="button" class="status-pill" data-book-type="定理+命题+推论">定理+命题+推论<span class="st-cnt" id="bookCntFam">0</span></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 级联板 3：检索与多维筛选 -->
+        <section class="sao-cascade-panel sao-cascade-wide" id="railPanelFilter" aria-label="检索与多维筛选">
+          <div class="sao-win-head">
+            <span class="sao-win-tag">MENU // 03</span>
+            <span class="sao-win-title">检索与多维筛选</span>
+            <button type="button" class="sao-win-mini-btn" id="resetPopoverFiltersBtn">RESET</button>
+          </div>
+          <div class="sao-win-body">
+            <div class="search-box">
+              <span class="search-icon">⌕</span>
+              <input
+                type="text"
+                id="searchInput"
+                class="search-input"
+                placeholder="检索定理、题号、公式 (/)"
+                autocomplete="off"
+              >
+              <button type="button" class="search-clear-btn" id="searchClearBtn" title="清空搜索">×</button>
+            </div>
+            <div class="popover-group" id="sourceFilterSection">
+              <div class="popover-label" id="sourceFilterLabel">书目来源</div>
+              <div class="popover-pills" id="sourcePillsContainer"></div>
+            </div>
+            <div class="popover-group" id="typeFilterSection">
+              <div class="popover-label">条目类型</div>
+              <div class="popover-pills" id="typePillsContainer"></div>
+            </div>
+            <div class="popover-group" id="diffFilterSection">
+              <div class="popover-label">题目难度</div>
+              <div class="popover-pills" id="diffPillsContainer"></div>
+            </div>
+            <div class="sao-cascade-foot">
+              <button type="button" class="sao-confirm-btn" id="applyFilterJumpDeskBtn">CONFIRM // 查看匹配条目</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 级联板 4：系统设定与档案 -->
+        <section class="sao-cascade-panel" id="railPanelSystem" aria-label="系统设置">
+          <div class="sao-win-head">
+            <span class="sao-win-tag">SYSTEM // 04</span>
+            <span class="sao-win-title">系统与档案控制台</span>
+          </div>
+          <div class="sao-win-body sao-sys-list">
+            <button type="button" class="menu-item" id="openDashboardBtn">学习进度统计</button>
+            <button type="button" class="menu-item" id="printCurrentBtn">打印或存为 PDF</button>
+            <button type="button" class="menu-item" id="exportAnkiCurrentBtn">导出 Anki 词库</button>
+            <button type="button" class="menu-item" id="openPdfSettingBtn">PDF 原书路径</button>
+            <button type="button" class="menu-item" id="openWallpaperSettingBtn">背景与透明度</button>
+            <div class="menu-divider"></div>
+            <button type="button" class="menu-item" id="themeToggleBtn">深浅主题</button>
+            <button type="button" class="menu-item" id="openSaoPortalBtn">启动导航大厅</button>
+            <button type="button" class="menu-item" id="togglePortalBgmBtn">背景音乐：关</button>
+            <button type="button" class="menu-item" id="replayBootAnimBtn">重播开场动画</button>
+            <button type="button" class="menu-item" id="toggleAutoBootBtn">开场动画：开启</button>
+            <div class="menu-divider"></div>
+            <button type="button" class="menu-item" id="exportDataJsonBtn">导出学习记录</button>
+            <button type="button" class="menu-item" id="importDataJsonBtn">恢复学习记录</button>
+            <div class="menu-status-line" id="desktopBackupStatus" style="display:none;">本地自动同步中</div>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- ==================== 主箱庭视口 ==================== -->
+    <div class="hakoniwa-viewport">
+      <!-- 顶部 SAO 空间坐标条 + 角色攻略度 HUD -->
+      <header class="sao-coord-bar">
+        <div class="sao-coord-left">
+          <button type="button" class="sao-mobile-rail-btn" id="mobileRailToggleBtn" title="展开主控轨" aria-label="展开主控轨">MENU</button>
+          <nav class="spatial-breadcrumb" id="spatialBreadcrumb" aria-label="空间层级导航">
+            <button type="button" class="crumb-node is-current" data-crumb-depth="hub">LAYER 01 // FLOOR HUB</button>
+          </nav>
+          <span class="result-stats-text" id="resultStatsBadge"></span>
+        </div>
+
+        <div class="sao-coord-right">
+          <div class="desk-only-controls" id="deskToolbarControls">
+            <div class="practice-layout-toggle" id="practiceLayoutToggle" style="display:none;">
+              <button type="button" class="layout-pill-btn active" data-playout="list">列表</button>
+              <button type="button" class="layout-pill-btn" data-playout="single">单题流</button>
+            </div>
+            <button type="button" class="sao-cmd-btn" id="toggleStructureBtn" title="展开/收起 Layer 02 结构浮板">L2 结构</button>
+            <button type="button" class="sao-cmd-btn" id="toggleExpandAllBtn" title="展开或收起当前页全部证明/解答">展开</button>
+            <button type="button" class="sao-cmd-btn" id="toggleLayer4Btn" title="打开/收起 Layer 04 侧挂延伸窗">L4 侧窗</button>
+          </div>
+
+          <button type="button" class="sao-player-hud" id="workbenchLevelPill" title="点击打开各章掌握度总览">
+            <span class="sao-player-name">Column math</span>
+            <span class="sao-hud-lv" id="topbarLevelBadge">LV.1</span>
+            <span class="sao-hp-track sao-hp-track-mini">
+              <span class="sao-hp-fill" id="topbarHpFill" style="width: 4%;"></span>
+            </span>
+            <span class="sao-hp-numbers" id="topbarHpNumbers">0 / 3899</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ========== LAYER 01：艾恩葛朗特楼层箱庭沙盘 ========== -->
+      <section class="hakoniwa-hub" id="hakoniwaHub" aria-label="Layer 01 楼层箱庭沙盘">
+        <div class="hub-command-bar">
+          <div class="hub-sector-meta">
+            <div class="hub-sector-eyebrow" id="hubSectorEyebrow">AINCRAD SECTOR // MATHEMATICAL ANALYSIS</div>
+            <h1 class="hub-sector-title" id="hubSectorTitle">数学分析 · 统一知识框架</h1>
+          </div>
+          <div class="hub-sector-actions">
+            <button type="button" class="sao-chamfer-btn is-primary" id="hubResumeBtn" style="display:none;">
+              <span class="btn-kicker">RESUME</span>
+              <span id="hubResumeLabel">续读上次坐标</span>
+            </button>
+            <button type="button" class="sao-chamfer-btn" id="hubReviewQueueBtn">
+              <span class="btn-kicker">QUEUE</span>
+              <span>待复盘 (<span id="hubReviewCount">0</span>)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="hub-spire-scroll" id="hubSpireContainer"></div>
+      </section>
+
+      <!-- ========== LAYER 02 + 03 + 04：全高阶梯叠层舞台 ========== -->
+      <main class="hakoniwa-stage" id="hakoniwaStage" aria-label="阶梯叠层工作舞台">
+        <!-- LAYER 03 + LAYER 04 全高并排工作区（Layer 02 置入阅读流顶部，向下滑动自动让出 100% 阅读高度） -->
+        <div class="layer34-workspace" id="layer34Workspace">
+          <!-- LAYER 03：专注阅读 / 刷题书桌窗 -->
+          <section class="layer3-desk-window" id="layer3DeskWindow" aria-label="Layer 03 阅读与试炼书桌">
+            <div class="sao-win-head layer3-head">
+              <div class="layer3-head-left">
+                <span class="sao-win-tag" id="layer3ModeTag">LAYER 03 // READING DESK</span>
+                <span class="active-breadcrumb" id="activeBreadcrumb">数学分析 · 全部条目</span>
+              </div>
+              <div class="layer3-head-right">
+                <span class="desk-hit-badge" id="deskHitBadge">0 条</span>
+                <button type="button" class="sao-win-mini-btn is-accent" id="returnToHubBtn" title="返回 Layer 01 楼层沙盘 (Esc)">FL.HUB</button>
+              </div>
+            </div>
+
+            <div class="print-sheet-header" id="printSheetHeader"></div>
+
+            <div class="content-scroll" id="contentScroll">
+              <!-- LAYER 02：流首结构层（向下浏览正文时自然上滑让出全屏阅读高度；点击顶栏 L2 结构可随时回到/折叠） -->
+              <section class="layer2-structure-panel" id="layer2StructurePanel" aria-label="Layer 02 楼层结构浮板">
+                <div class="sao-win-head layer2-head">
+                  <div class="layer2-head-left">
+                    <span class="sao-win-tag" id="layer2FloorCode">LAYER 02 // STRUCTURE</span>
+                    <span class="layer2-head-title" id="layer2FloorTitle">当前楼层结构</span>
+                  </div>
+                  <div class="layer2-head-actions">
+                    <button type="button" class="sao-win-mini-btn" id="collapseLayer2Btn">FOLD</button>
+                  </div>
+                </div>
+                <div class="layer2-body" id="layer2Body">
+                  <section class="chapter-overview-wrap" id="chapterOverviewContainer"></section>
+                  <nav class="subfilter-bar" id="subfilterBar"></nav>
+                  <div class="active-filters-bar" id="activeFiltersBar"></div>
+                </div>
+              </section>
+
+              <div class="reading-column">
+                <div class="entries-stream" id="cardsContainer"></div>
+
+                <footer class="pagination-bar" id="paginationBar">
+                  <div class="pagination-info" id="paginationInfo">第 1 / 1 页</div>
+                  <div class="page-btn-group">
+                    <select id="pageSizeSelect" class="minimal-select" aria-label="每页显示条数">
+                      <option value="20">20 / 页</option>
+                      <option value="30" selected>30 / 页</option>
+                      <option value="50">50 / 页</option>
+                      <option value="100">100 / 页</option>
+                    </select>
+                    <button type="button" class="ghost-btn" id="prevPageBtn">上一页</button>
+                    <button type="button" class="ghost-btn" id="nextPageBtn">下一页</button>
+                  </div>
+                </footer>
+              </div>
+            </div>
+          </section>
+
+          <!-- LAYER 04：侧挂延伸层（证明详情 / 笔记与附图 / 依赖图谱快速对接） -->
+          <aside class="layer4-extension-drawer" id="layer4ExtensionDrawer" aria-label="Layer 04 侧挂延伸窗" aria-hidden="true">
+            <div class="sao-win-head layer4-head">
+              <div class="layer4-head-left">
+                <span class="sao-win-tag">LAYER 04 // INSPECTOR</span>
+                <span class="layer4-head-title" id="layer4Title">条目延伸视窗</span>
+              </div>
+              <button type="button" class="sao-win-mini-btn" id="closeLayer4Btn">CLOSE</button>
+            </div>
+            <div class="layer4-tab-bar" role="tablist">
+              <button type="button" class="layer4-tab active" data-l4-tab="inspector" role="tab">条目详览与笔记</button>
+              <button type="button" class="layer4-tab" data-l4-tab="graph" role="tab">逻辑图谱速查</button>
+            </div>
+            <div class="layer4-body" id="layer4Body">
+              <div class="layer4-empty">
+                <div class="layer4-empty-code">STANDBY // LAYER 04</div>
+                <p>在 Layer 03 点击任意条目的 <code>◫ 侧窗</code>、<code>✎ 笔记</code>，或在 Layer 02 骨架节点点击详情，即可在此并排对照证明、编辑笔记附图或速查逻辑依赖。</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+
+    <!-- 隐藏的文件选择输入（导入进度 & 笔记附图） -->
+    <div style="display:none;" aria-hidden="true">
+      <input type="file" id="importFileInput" accept=".json,application/json">
+      <input type="file" id="noteImageFileInput" accept="image/*">
+    </div>
+  </div>
+
+  <!-- 移动端遮罩 -->
+  <div class="mobile-backdrop" id="mobileBackdrop"></div>
+
+  <!-- ==================== 模态窗 1：各章掌握度仪表盘 ==================== -->
+  <div class="modal-backdrop" id="dashboardModal">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-header">
+        <span class="modal-title" id="dashboardTitle">各章掌握度总览</span>
+        <button type="button" class="ghost-btn" data-close-modal="dashboardModal">关闭</button>
+      </div>
+      <div class="modal-body" id="dashboardModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 模态窗 3：JSON 导入模式选择 ==================== -->
+  <div class="modal-backdrop" id="importModeModal">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <span class="modal-title">选择进度导入方式</span>
+        <button type="button" class="ghost-btn" data-close-modal="importModeModal">取消</button>
+      </div>
+      <div class="modal-body">
+        <div class="import-summary-box" id="importSummaryBox"></div>
+        <div class="import-mode-options">
+          <button type="button" class="import-mode-card" id="confirmImportMergeBtn">
+            <div class="import-mode-title">合并导入</div>
+            <div class="import-mode-desc">保留当前本地记录，将备份中的收藏、掌握、SRS 与笔记合并进来（冲突以备份为准）。</div>
+          </button>
+          <button type="button" class="import-mode-card" id="confirmImportReplaceBtn">
+            <div class="import-mode-title">完全覆盖</div>
+            <div class="import-mode-desc">清空当前本地进度，完全按备份还原。可精确同步另一台设备上「取消收藏 / 取消复盘」操作。</div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 模态窗 4：本地 PDF 目录设置 ==================== -->
+  <div class="modal-backdrop" id="pdfSettingModal">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <span class="modal-title">本地 PDF 目录设置</span>
+        <button type="button" class="ghost-btn" data-close-modal="pdfSettingModal">关闭</button>
+      </div>
+      <div class="modal-body">
+        <p class="setting-desc">
+          所有原书页码（如 <code>PDF p.42</code>、多书对照表正文与答案页码）均可点击直接在新标签页精准翻到对应页（<code>#page=42</code>）。
+        </p>
+        <label class="setting-field">
+          <span>PDF 存放目录前缀（默认为相对路径 <code>../</code>，开箱即用当前工作区原书）</span>
+          <input
+            type="text"
+            id="pdfBaseDirInput"
+            class="setting-input"
+            placeholder="例如：../ 或 file:///D:/Books/"
+            autocomplete="off"
+          >
+        </label>
+        <p class="setting-hint">
+          提示：若将本应用移动至其他位置，可填写本地绝对目录（如 <code>file:///D:/考研数学/</code>）；留空则自动使用相对路径 <code>../</code>。
+        </p>
+        <div class="setting-actions">
+          <button type="button" class="ghost-btn" id="resetPdfBaseDirBtn">恢复默认 (../)</button>
+          <button type="button" class="ghost-btn primary-text" id="savePdfBaseDirBtn">保存设置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 模态窗 4B：背景与透明度 ==================== -->
+  <div class="modal-backdrop" id="wallpaperSettingModal">
+    <div class="modal-dialog modal-md">
+      <div class="modal-header">
+        <span class="modal-title">SAO 背景图库与透明度</span>
+        <button type="button" class="ghost-btn" data-close-modal="wallpaperSettingModal">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="wp-preview-box" id="wpPreviewBox"></div>
+        <div class="wp-preset-section">
+          <div class="wp-preset-head">
+            <span class="wp-mode-label">精选 SAO 场景预设（离线本地高清图库）</span>
+            <button type="button" class="wp-mode-btn" id="wpMatchThemeBtn">适配当前深/浅主题</button>
+          </div>
+          <div class="wp-preset-grid" id="wpPresetGallery" role="listbox" aria-label="SAO 壁纸预设"></div>
+        </div>
+        <div class="wp-mode-row">
+          <span class="wp-mode-label">画面比例</span>
+          <div class="wp-mode-btns" id="wpFitModeGroup">
+            <button type="button" class="wp-mode-btn active" data-wp-fit="cover">铺满窗口</button>
+            <button type="button" class="wp-mode-btn" data-wp-fit="contain">完整显示</button>
+          </div>
+        </div>
+        <label class="wp-slider-field">
+          <div class="wp-slider-head">
+            <span>画面缩放</span>
+            <span class="wp-slider-val" id="wpZoomVal">100%</span>
+          </div>
+          <input type="range" id="wpZoomRange" min="60" max="130" step="1" value="100">
+        </label>
+        <label class="wp-slider-field">
+          <div class="wp-slider-head">
+            <span>垂直位置</span>
+            <span class="wp-slider-val" id="wpPosYVal">50%</span>
+          </div>
+          <input type="range" id="wpPosYRange" min="0" max="100" step="1" value="50">
+        </label>
+        <label class="wp-slider-field">
+          <div class="wp-slider-head">
+            <span>背景通透度</span>
+            <span class="wp-slider-val" id="wpVividVal">62%</span>
+          </div>
+          <input type="range" id="wpVividRange" min="15" max="100" step="1" value="62">
+        </label>
+        <label class="wp-slider-field">
+          <div class="wp-slider-head">
+            <span>正文底色不透明度</span>
+            <span class="wp-slider-val" id="wpPaperVal">26%</span>
+          </div>
+          <input type="range" id="wpPaperRange" min="0" max="95" step="1" value="26">
+        </label>
+        <label class="wp-slider-field">
+          <div class="wp-slider-head">
+            <span>背景模糊</span>
+            <span class="wp-slider-val" id="wpBlurVal">0px</span>
+          </div>
+          <input type="range" id="wpBlurRange" min="0" max="14" step="1" value="0">
+        </label>
+        <div class="setting-actions wp-actions-row">
+          <button type="button" class="ghost-btn" id="wpUploadBtn">选择本地图片</button>
+          <button type="button" class="ghost-btn" id="wpResetBtn">恢复默认</button>
+          <button type="button" class="ghost-btn primary-text" data-close-modal="wallpaperSettingModal">完成</button>
+        </div>
+        <input type="file" id="wpFileInput" accept="image/*" style="display: none;">
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 模态窗 5：定理证明依赖图谱 ==================== -->
+  <div class="modal-backdrop" id="graphModal">
+    <div class="modal-dialog modal-graph">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <span class="modal-title">定理证明依赖图谱</span>
+          <span class="graph-head-hint" id="graphSubtitle">8 大核心逻辑链 · 点击节点直达融合库条目与证明</span>
+        </div>
+        <div class="graph-header-right">
+          <div class="graph-zoom-controls" aria-label="图谱缩放控制">
+            <button type="button" class="ghost-btn" id="graphZoomOutBtn" title="缩小图谱">−</button>
+            <span class="graph-zoom-pct" id="graphZoomPct">100%</span>
+            <button type="button" class="ghost-btn" id="graphZoomInBtn" title="放大图谱">+</button>
+            <button type="button" class="ghost-btn" id="graphZoomResetBtn" title="适配重置视图">适配</button>
+          </div>
+          <button type="button" class="ghost-btn" data-close-modal="graphModal">关闭</button>
+        </div>
+      </div>
+      <div class="graph-chain-tabs" id="graphChainTabs"></div>
+      <div class="graph-workspace">
+        <div class="graph-canvas-pane">
+          <p class="graph-chain-summary" id="graphChainSummary"></p>
+          <div class="graph-svg-wrap" id="graphSvgWrap"></div>
+          <div class="graph-legend">
+            <span>实线箭头 → 推导依赖</span>
+            <span>虚线双箭头 ⇔ 逻辑等价</span>
+            <span>滚轮缩放 · 拖拽平移 · 点击节点查看关联定理</span>
+          </div>
+        </div>
+        <aside class="graph-detail-pane" id="graphDetailPane"></aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 笔记附图极简灯箱预览 ==================== -->
+  <div class="modal-backdrop image-lightbox" id="imageLightboxModal">
+    <div class="lightbox-frame">
+      <img id="imageLightboxImg" src="" alt="笔记附图放大预览">
+      <button type="button" class="ghost-btn lightbox-close-btn" data-close-modal="imageLightboxModal">关闭</button>
+    </div>
+  </div>
+
+  <!-- 极简轻提示 -->
+  <div class="toast-msg" id="toastMsg">操作成功</div>
+
+  <!-- 开机动画、SAO 过场导航与经典离线模块链 (100% file:// 兼容，无需 ES Module) -->
+  <script src="boot_intro.js?v=4"></script>
+  <script src="sao_launcher.js?v=3"></script>
+  <script src="js/core_config.js?v=3"></script>
+  <script src="js/storage_sync.js?v=2"></script>
+  <script src="js/math_render.js?v=1"></script>
+  <script src="js/filter_engine.js?v=1"></script>
+  <script src="js/graph_engine.js?v=2"></script>
+  <script src="js/hakoniwa_ui.js?v=2"></script>
+  <script src="app.js?v=16"></script>
+</body>
+</html>

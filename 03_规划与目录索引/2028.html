@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>扬哥2028数学专业考研计划指导 · 可视化交互学习工作台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"Noto Sans SC"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              500: '#4f46e5',
+              600: '#4338ca',
+              700: '#3730a3',
+              900: '#1e1b4b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .glass-header {
+      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #1e3a8a 100%);
+    }
+    .tab-btn-active {
+      background-color: #4f46e5;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    }
+    .day-card-done {
+      background-color: #f0fdf4;
+      border-color: #86efac;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Note & Detail Modal -->
+  <div id="noteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-200">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 id="noteModalTitle" class="text-lg font-bold text-slate-800">学习打卡笔记</h3>
+        <button id="closeNoteModalBtn" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="mt-4 space-y-3">
+        <div id="noteModalTaskDesc" class="text-sm bg-indigo-50/70 text-indigo-950 p-3.5 rounded-xl border border-indigo-100"></div>
+        <div>
+          <label for="noteModalTextarea" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">个人心得 / 错题记录 / 疑问标记</label>
+          <textarea id="noteModalTextarea" rows="4" placeholder="记录今日推导卡壳的定理、重点题号（如拆分法、斯托尔茨公式等）或待答疑问题..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2.5">
+        <button id="cancelNoteBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">取消</button>
+        <button id="saveNoteBtn" type="button" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm">保存笔记</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+      <h3 id="confirmModalTitle" class="text-lg font-bold text-slate-800">确认操作</h3>
+      <p id="confirmModalDesc" class="text-sm text-slate-600 mt-2 leading-relaxed"></p>
+      <div class="mt-6 flex justify-end gap-2.5">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">取消</button>
+        <button id="confirmOkBtn" type="button" class="px-5 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">确认执行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hero Header -->
+  <header class="glass-header text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium text-indigo-200">
+            <span>🏔️ 顶峰相见 · 遇见扬哥 遇见守候</span>
+            <span class="opacity-50">|</span>
+            <span>公众号：数学考研李扬</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            扬哥 2028 数学专业考研计划指导
+          </h1>
+          <p class="text-xs sm:text-sm text-indigo-100/90 max-w-3xl leading-relaxed">
+            “与其临渊羡鱼，不如退而结网。决定了考研，就要竭尽全力，有计划地坚持到底。花几个月甚至一年的时间去专心做一件事儿，它必然会给你回报，甚至是你意想不到的惊喜！”
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <a href="https://mp.weixin.qq.com/s/AZBkZxMVngBDIK24YRLqhw" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-medium text-white border border-white/15 transition">
+            <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+            阅读微信原文
+          </a>
+          <a href="https://appft1avbbt4575.h5.xiaoeknow.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-semibold transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            小鹅通课程试听
+          </a>
+          <button id="exportDataBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium text-indigo-100 border border-white/15 transition">
+            导出进度备份
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
+        <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs text-indigo-200">
+            <span>课本一轮总打卡进度</span>
+            <span id="kpiTotalPct" class="font-bold text-emerald-300">0%</span>
+          </div>
+          <div class="text-xl sm:text-2xl font-bold mt-1" id="kpiTotalCount">0 / 184 天</div>
+          <div class="w-full bg-white/15 h-2 rounded-full mt-2.5 overflow-hidden">
+            <div id="kpiTotalBar" class="bg-emerald-400 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs text-indigo-200">
+            <span>北大《高等代数》第五版</span>
+            <span id="kpiAlgPct" class="font-bold text-sky-300">0%</span>
+          </div>
+          <div class="text-xl sm:text-2xl font-bold mt-1" id="kpiAlgCount">0 / 70 天</div>
+          <div class="text-xs text-indigo-200/80 mt-2">阶段1：2026.11 - 2027.02 (每天2-3h)</div>
+        </div>
+
+        <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs text-indigo-200">
+            <span>华师大《数学分析》第五版</span>
+            <span id="kpiAnaPct" class="font-bold text-amber-300">0%</span>
+          </div>
+          <div class="text-xl sm:text-2xl font-bold mt-1" id="kpiAnaCount">0 / 114 天</div>
+          <div class="text-xs text-indigo-200/80 mt-2">阶段2：2027.03 - 2027.06 (每天3-4h)</div>
+        </div>
+
+        <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs text-indigo-200">
+            <span>距离 2028 考研初试</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 text-[11px]">2027年12月</span>
+          </div>
+          <div class="text-xl sm:text-2xl font-bold mt-1" id="kpiCountdown">-- 天</div>
+          <div class="text-xs text-indigo-200/80 mt-2" id="kpiCurrentPhaseLabel">当前所处：阶段1 高代基础</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sticky Navigation Tabs -->
+  <nav class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between py-2.5 overflow-x-auto custom-scrollbar gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button type="button" data-tab="overview" class="nav-tab-btn tab-btn-active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+            <span>📊</span> 总体规划与五阶段
+          </button>
+          <button type="button" data-tab="algebra" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-1.5">
+            <span>📐</span> 高等代数 70天打卡
+          </button>
+          <button type="button" data-tab="analysis" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-1.5">
+            <span>∫</span> 数学分析 114天打卡
+          </button>
+          <button type="button" data-tab="methodology" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-1.5">
+            <span>🧭</span> 学习方法与刷词打卡
+          </button>
+          <button type="button" data-tab="courses" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-1.5">
+            <span>🎓</span> 课程体系与番茄钟
+          </button>
+        </div>
+
+        <div class="hidden md:flex items-center gap-2 text-xs text-slate-500 shrink-0">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>打卡数据自动保存在本地浏览器</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ==================== TAB 1: OVERVIEW & 5 STAGES ==================== -->
+    <section id="tab-overview" class="tab-panel space-y-6">
+
+      <!-- Important Reminders Banner (Part 1 & Part 4) -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2.5">
+              📚 初试核心推荐课本
+            </div>
+            <h2 class="text-base font-bold text-slate-800">两大经典教材（第五版或第六版）</h2>
+            <ul class="mt-3 space-y-2 text-xs sm:text-sm text-slate-600">
+              <li class="flex items-start gap-2">
+                <span class="text-indigo-600 font-bold">1.</span>
+                <span><strong>华东师范大学《数学分析》</strong>（第五版或第六版，上、下册，华东师范大学数学科学学院编）</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-indigo-600 font-bold">2.</span>
+                <span><strong>北京大学《高等代数》</strong>（第五版或第六版，北京大学数学系前代数小组编，王萼芳、石生明修订）</span>
+              </li>
+            </ul>
+          </div>
+          <p class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500">
+            💡 注：第六版相对于第五版，正文部分几乎没有区别，仅课后题有细微区别。
+          </p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-semibold mb-2.5">
+              🔥 扬哥强调：课本重要性
+            </div>
+            <h2 class="text-base font-bold text-slate-800">“课本不是简单，而是基础，是重要，是经典！”</h2>
+            <p class="mt-2.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+              <strong>高代痛点：</strong>北大高代例题较少、习题较难，补充题中有很多定理题需要分类记忆，自己看完课本做题常毫无思路。<br/>
+              <strong>数分痛点：</strong>切忌好高骛远（如盲目直接看谢惠民），应从 <code class="px-1.5 py-0.5 bg-slate-100 rounded text-indigo-700">1/n 极限为 0</code> 的证明开始，踏踏实实推导每个定理、例题和课后题。
+            </p>
+          </div>
+          <p class="mt-3 pt-3 border-t border-slate-100 text-xs text-amber-700 font-medium">
+            ✨ 春风得意马蹄疾，一日看尽长安花 · 全力以赴你会很酷
+          </p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold mb-2.5">
+              🎓 应届生特别提醒
+            </div>
+            <h2 class="text-base font-bold text-slate-800">重视本科后续高阶专业课</h2>
+            <p class="mt-2.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+              应届生在准备初试数分、高代的同时，<strong>千万记得认真学习本科后续课程</strong>（复试与研究生科研极看重）：
+            </p>
+            <div class="flex flex-wrap gap-1.5 mt-3">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">实变函数</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">泛函分析</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">抽象代数</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">微分几何</span>
+            </div>
+          </div>
+          <p class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500">
+            🔬 “毕竟研究生是要搞研究的！”——高代第十章对偶空间等对研究生阶段同样关键。
+          </p>
+        </div>
+      </div>
+
+      <!-- 5 Macro Stages Interactive Timeline -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800">📅 2028 考研全年五阶段时间轴（2026年11月 — 2027年12月）</h2>
+            <p class="text-xs sm:text-sm text-slate-500">点击各阶段卡片可勾选阶段里程碑，或一键跳转到对应的每日打卡计划表</p>
+          </div>
+          <span id="stageCompletedSummary" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 self-start sm:self-auto">
+            已完成 0 / 5 个阶段
+          </span>
+        </div>
+
+        <div id="stagesTimelineContainer" class="space-y-4"></div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-800">📈 各章节/板块打卡完成度实时分布</h3>
+              <p class="text-xs text-slate-500">随你的高代70天与数分114天打卡状态实时更新</p>
+            </div>
+            <select id="progressChartTypeSelect" class="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50 text-slate-700 focus:outline-none">
+              <option value="algebra">高等代数（按章统计）</option>
+              <option value="analysis">数学分析（按五大板块统计）</option>
+            </select>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="chapterProgressChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-800">⏱️ 扬哥 2028 考研核心课程体系学时分布</h3>
+              <p class="text-xs text-slate-500">总计约 866 小时系统视频课程 + 990 页高教社出版强化讲义</p>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700">小鹅通平台</span>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="courseHoursChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: HIGHER ALGEBRA 70-DAY PLAN ==================== -->
+    <section id="tab-algebra" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 text-xs font-bold">PART SIX</span>
+              <h2 class="text-lg font-bold text-slate-800">北京大学《高等代数》（第五版）70天学习进度指导</h2>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+              建议阶段：2026年11月初 — 2027年2月底 · 按<strong>每天学习 2-3 小时</strong>规划 · “愿今日之努力日后想起能浅浅一笑，不愿今日之颓废用长长一生去悔恨。”
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs">
+              <label for="algStartDate" class="text-slate-500 font-medium">开课日期:</label>
+              <input id="algStartDate" type="date" value="2026-11-01" class="bg-transparent font-semibold text-slate-800 focus:outline-none" />
+            </div>
+            <button id="algMarkFilteredBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">
+              全选当前筛选
+            </button>
+            <button id="algResetBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">
+              重置高代打卡
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+          <div class="relative">
+            <input id="algSearchInput" type="text" placeholder="搜索页码、定理、拆分法、打洞原理..." class="w-full rounded-xl border border-slate-200 pl-9 pr-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+
+          <select id="algChapterFilter" class="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="all">全部章节（第1章 - 第10章）</option>
+            <option value="第1章 多项式">第1章 多项式 (Day 1-7)</option>
+            <option value="第2章 行列式">第2章 行列式 (Day 8-12)</option>
+            <option value="第3章 线性方程组">第3章 线性方程组 (Day 13-19)</option>
+            <option value="第4章 矩阵">第4章 矩阵 (Day 20-27)</option>
+            <option value="第5章 二次型">第5章 二次型 (Day 28-34)</option>
+            <option value="第6章 线性空间">第6章 线性空间 (Day 35-40)</option>
+            <option value="第7章 线性变换">第7章 线性变换 (Day 41-49)</option>
+            <option value="第8章 λ-矩阵">第8章 λ-矩阵与若尔当标准形 (Day 50-54)</option>
+            <option value="第9章 欧氏空间">第9章 欧氏空间 (Day 55-63)</option>
+            <option value="第10章 双线性函数">第10章 双线性函数与对偶空间 (Day 64-70)</option>
+          </select>
+
+          <select id="algStatusFilter" class="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="all">全部状态 (70天)</option>
+            <option value="todo">⏳ 未完成</option>
+            <option value="done">✅ 已打卡</option>
+            <option value="focus">⭐ 扬哥标注重点/核心节</option>
+            <option value="exercise">📝 课后习题与补充题日</option>
+          </select>
+
+          <div class="flex items-center justify-between bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200/80 text-xs">
+            <span class="text-slate-500">当前筛选显示：</span>
+            <span id="algFilterCountLabel" class="font-bold text-slate-800">70 天</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Algebra Days Grid -->
+      <div id="algDaysGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </section>
+
+    <!-- ==================== TAB 3: MATHEMATICAL ANALYSIS 114-DAY PLAN ==================== -->
+    <section id="tab-analysis" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-bold">PART SEVEN</span>
+              <h2 class="text-lg font-bold text-slate-800">华东师范大学《数学分析》（第五版）114天学习进度指导</h2>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+              建议阶段：2027年3月初 — 2027年6月底（4-6个月，最迟不超过6个月）· 按<strong>每天学习 3-4 小时</strong>规划 · 若打算6个月学完，可将2天进度用3天完成。
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs">
+              <label for="anaStartDate" class="text-slate-500 font-medium">开课日期:</label>
+              <input id="anaStartDate" type="date" value="2027-03-01" class="bg-transparent font-semibold text-slate-800 focus:outline-none" />
+            </div>
+            <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5 text-xs">
+              <label for="anaPaceMode" class="text-amber-800 font-medium">节奏模式:</label>
+              <select id="anaPaceMode" class="bg-transparent font-semibold text-amber-900 focus:outline-none">
+                <option value="1">4个月标准版 (1天=1天)</option>
+                <option value="1.5">6个月稳健版 (2天进度用3天)</option>
+              </select>
+            </div>
+            <button id="anaMarkFilteredBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">
+              全选当前筛选
+            </button>
+            <button id="anaResetBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">
+              重置数分打卡
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+          <div class="relative">
+            <input id="anaSearchInput" type="text" placeholder="搜索确界、一致连续、泰勒、格林公式..." class="w-full rounded-xl border border-slate-200 pl-9 pr-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+
+          <select id="anaBlockFilter" class="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="all">全部册别与五大板块 (114天)</option>
+            <option value="vol1">📘 上册（第1天 - 第55天 · 第1-11章）</option>
+            <option value="vol2">📙 下册（第56天 - 第114天 · 第12-22章）</option>
+            <option value="板块(i) 极限与连续">板块(i) 极限与连续 (第1-4章)</option>
+            <option value="板块(ii) 一元微积分与中值">板块(ii) 微分/积分/中值定理 (第5-10章)</option>
+            <option value="板块(iii) 反常积分与级数/含参">板块(iii) 反常积分/级数/含参积分 [理论重点]</option>
+            <option value="板块(iv) 多元微积分与隐函数">板块(iv) 多元微积分与隐函数 (第16-18章)</option>
+            <option value="板块(v) 重积分与曲线曲面积分">板块(v) 曲线曲面积分与重积分 [计算重点]</option>
+          </select>
+
+          <select id="anaStatusFilter" class="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="all">全部状态 (114天)</option>
+            <option value="todo">⏳ 未完成</option>
+            <option value="done">✅ 已打卡</option>
+            <option value="focus">⭐ 扬哥重点提示日</option>
+            <option value="summary">📝 章末总练习题 / 阶段总结日</option>
+          </select>
+
+          <div class="flex items-center justify-between bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200/80 text-xs">
+            <span class="text-slate-500">当前筛选显示：</span>
+            <span id="anaFilterCountLabel" class="font-bold text-slate-800">114 天</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analysis Days Grid -->
+      <div id="anaDaysGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </section>
+
+    <!-- ==================== TAB 4: METHODOLOGY & KNOWLEDGE MAP ==================== -->
+    <section id="tab-methodology" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Mathematical Analysis 5 Blocks Interactive Explorer -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">PART FIVE · 数学分析方法论</span>
+              <h2 class="text-lg font-bold text-slate-800 mt-1">以“极限”为主轴的五大板块体系</h2>
+            </div>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            数学分析以<strong>极限</strong>为主轴（连续、微分、积分、级数、多元微积分、重积分、曲线曲面积分均由极限定义）。点击下方任意板块查看扬哥总结的核心攻克策略，或一键跳转到对应打卡日：
+          </p>
+
+          <div id="anaBlocksInteractiveList" class="space-y-3"></div>
+        </div>
+
+        <!-- Higher Algebra Structural Tree Explorer -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+          <div>
+            <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 text-xs font-bold">PART FIVE · 高等代数方法论</span>
+            <h2 class="text-lg font-bold text-slate-800 mt-1">高等代数“整体性”结构图谱</h2>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            高等代数是一个<strong>有机的整体</strong>！千万不要学了后面忘了前面。学习时关键要记住很多<strong>“定理题”（小结论）</strong>。点击下方模块查看知识点串联关系：
+          </p>
+
+          <!-- Interactive Formula Breakdown -->
+          <div class="bg-slate-900 text-white rounded-2xl p-4 space-y-3 text-xs sm:text-sm font-mono">
+            <div class="flex items-center gap-2 text-indigo-300 font-bold">
+              <span>高等代数</span>
+              <span>=</span>
+              <span class="px-2 py-0.5 rounded bg-indigo-500/30 text-white">多项式 (第1章)</span>
+              <span>+</span>
+              <span class="px-2 py-0.5 rounded bg-sky-500/30 text-white">线性代数 (第2-10章)</span>
+            </div>
+            <div class="pl-4 border-l-2 border-indigo-500/40 space-y-2">
+              <div>
+                <span class="text-sky-300 font-semibold">线性代数 = 矩阵 + 变换</span>
+              </div>
+              <div class="text-slate-300 text-xs leading-relaxed">
+                • <strong class="text-emerald-300">矩阵主线：</strong>行列式 + 方程组 + 矩阵初等变换 + 分块矩阵 + 打洞原理 + 线性空间等
+              </div>
+              <div class="text-slate-300 text-xs leading-relaxed">
+                • <strong class="text-amber-300">变换主线：</strong>矩阵相似 + 矩阵合同 + 二次型 + 线性变换 + 欧氏空间 + 双线性函数等
+              </div>
+            </div>
+          </div>
+
+          <div id="algTreeInteractiveCards" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1"></div>
+        </div>
+      </div>
+
+      <!-- English Circle Tracker & Politics Advice -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">英语 & 政治复习方法</span>
+            <h2 class="text-lg font-bold text-slate-800 mt-1">扬哥“画小圆圈”单词十遍刷词追踪器</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              扬哥经验：“一本单词书看十几遍！不认识的单词前面<strong>画小圆圈 ○</strong>，多次画圈的重点突破。” 政治等到<strong>八九月份开始</strong>即可。
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="newVocabUnitInput" type="text" placeholder="添加单词单元/生词 (如 List 05)..." class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="addVocabUnitBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition shrink-0">
+              + 新增条目
+            </button>
+          </div>
+        </div>
+
+        <div id="vocabCirclesContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: COURSES, COMMUNITY & POMODORO ==================== -->
+    <section id="tab-courses" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Left 2 Columns: 2028 Course System Cards -->
+        <div class="lg:col-span-2 space-y-4">
+          <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">PART TWO · 核心课程推荐</span>
+                <h2 class="text-lg font-bold text-slate-800 mt-1">扬哥 2028 数学专业考研课程体系（小鹅通在线学习平台）</h2>
+                <p class="text-xs text-slate-500">针对 2027年12月 参加全国硕士研究生统一招生考试 · 手机/平板/电脑客户端全端支持</p>
+              </div>
+              <a href="https://appft1avbbt4575.h5.xiaoeknow.com" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition self-start">
+                前往小鹅通试听 →
+              </a>
+            </div>
+
+            <div class="space-y-3">
+              <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-xs font-bold">基础课 01</span>
+                    <h3 class="font-bold text-slate-800 text-sm sm:text-base">北京大学高等代数（第五版）基础课程</h3>
+                  </div>
+                  <p class="text-xs text-slate-600 mt-1">细致讲解北大高代课本知识点、例题、课后习题与补充定理题，夯实代数基础。</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="text-lg font-bold text-indigo-600">128 小时</span>
+                  <div class="text-[11px] text-slate-400">配套70天学习计划</div>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-xs font-bold">基础课 02</span>
+                    <h3 class="font-bold text-slate-800 text-sm sm:text-base">华东师范大学数学分析（第五版）基础课程</h3>
+                  </div>
+                  <p class="text-xs text-slate-600 mt-1">逐章推导华师大数分上下册知识点与课后题，稳扎稳打建立分析学严谨语言。</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="text-lg font-bold text-indigo-600">248 小时</span>
+                  <div class="text-[11px] text-slate-400">配套114天学习计划</div>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl border border-indigo-200 bg-indigo-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded bg-indigo-600 text-white text-xs font-bold">强化课 03</span>
+                    <h3 class="font-bold text-slate-800 text-sm sm:text-base">扬哥高等代数强化课程</h3>
+                  </div>
+                  <p class="text-xs text-slate-600 mt-1">配套《高等代数强化讲义》预计 <strong>340 页</strong>（高等教育出版社出版），全面拔高解题能力。</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="text-lg font-bold text-indigo-600">约 160 小时</span>
+                  <div class="text-[11px] text-indigo-600 font-medium">340页高教社讲义</div>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl border border-indigo-200 bg-indigo-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded bg-indigo-600 text-white text-xs font-bold">强化课 04</span>
+                    <h3 class="font-bold text-slate-800 text-sm sm:text-base">扬哥数学分析强化课程</h3>
+                  </div>
+                  <p class="text-xs text-slate-600 mt-1">配套《数学分析强化讲义》分上下册，预计共 <strong>650 页</strong>（高等教育出版社出版）。</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="text-lg font-bold text-indigo-600">约 260 小时</span>
+                  <div class="text-[11px] text-indigo-600 font-medium">650页高教社讲义</div>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl border border-amber-200 bg-amber-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded bg-amber-500 text-white text-xs font-bold">专题课 05</span>
+                    <h3 class="font-bold text-slate-800 text-sm sm:text-base">数学分析与高等代数每日一题视频课程（2028版）</h3>
+                  </div>
+                  <p class="text-xs text-slate-600 mt-1">购买全套套餐额外<strong>赠送 2026 考研版 + 2027 考研版</strong>每日一题视频课程！</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="text-lg font-bold text-amber-700">约 70 小时</span>
+                  <div class="text-[11px] text-amber-700 font-medium">含26/27版赠课</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Community & Contact Card -->
+          <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+            <h3 class="text-base font-bold text-slate-800">🤝 扬哥 2028 考研大家庭 · 入群与报名方式</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+                <div>
+                  <div class="text-xs text-slate-500">每日一题交流1群（可聊天）</div>
+                  <div class="text-base font-bold text-slate-800 mt-1 font-mono">1073036281</div>
+                </div>
+                <button type="button" data-copy="1073036281" class="copy-btn mt-3 w-full py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold transition">
+                  复制 QQ 群号
+                </button>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+                <div>
+                  <div class="text-xs text-slate-500">每日一题禁言1群（纯净资料）</div>
+                  <div class="text-base font-bold text-slate-800 mt-1 font-mono">1003233791</div>
+                </div>
+                <button type="button" data-copy="1003233791" class="copy-btn mt-3 w-full py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold transition">
+                  复制 QQ 群号
+                </button>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+                <div>
+                  <div class="text-xs text-slate-500">扬哥助理微信号（课程咨询）</div>
+                  <div class="text-base font-bold text-indigo-700 mt-1 font-mono">younger6899</div>
+                </div>
+                <button type="button" data-copy="younger6899" class="copy-btn mt-3 w-full py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold transition">
+                  复制微信号
+                </button>
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              💡 <strong>答疑保障：</strong>在微店购买任意课程即可进入统一的答疑QQ群（2028考研扬数林QQ群）并自动开通小鹅通答疑圈子权限。课程内问题保证 100% 解答清楚，其他来源问题尽量解答。
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Column: Built-in Study Pomodoro Timer & Backup -->
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">专注自习室</span>
+                <h3 class="text-base font-bold text-slate-800 mt-1">⏱️ 数学推导专注番茄钟</h3>
+              </div>
+              <button id="muteAudioBtn" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                🔔 提示音: 开
+              </button>
+            </div>
+
+            <div class="text-center py-6 bg-slate-900 rounded-2xl text-white space-y-2">
+              <div id="pomodoroModeLabel" class="text-xs text-indigo-300 font-medium">高等代数 / 数学分析 沉浸推导</div>
+              <div id="pomodoroTimeDisplay" class="text-5xl font-bold font-mono tracking-wider">45:00</div>
+              <div class="flex justify-center gap-2 pt-2">
+                <button type="button" data-minutes="25" class="pomo-preset-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs">25分钟</button>
+                <button type="button" data-minutes="45" class="pomo-preset-btn px-2.5 py-1 rounded-lg bg-indigo-500 text-white text-xs font-semibold">45分钟</button>
+                <button type="button" data-minutes="90" class="pomo-preset-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs">90分钟</button>
+              </div>
+            </div>
+
+            <div class="flex gap-2.5">
+              <button id="pomoStartPauseBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition shadow-sm">
+                开始专注
+              </button>
+              <button id="pomoResetBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+                重置
+              </button>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+              <span>累计完成专注时长：</span>
+              <span id="totalFocusMinutesLabel" class="font-bold text-indigo-600">0 分钟</span>
+            </div>
+          </div>
+
+          <!-- Data Import/Export Card -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+            <h3 class="text-sm font-bold text-slate-800">💾 学习进度数据管理</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              你可以将已打卡的高代70天、数分114天、单词圆圈及个人笔记导出为 JSON 备份，或粘贴备份数据进行恢复。
+            </p>
+            <textarea id="backupJsonTextarea" rows="3" placeholder="点击“生成备份数据”查看 JSON，或在此粘贴备份 JSON 后点击“恢复数据”..." class="w-full rounded-xl border border-slate-200 p-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            <div class="flex gap-2">
+              <button id="generateBackupTextBtn" type="button" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                生成备份数据
+              </button>
+              <button id="restoreBackupTextBtn" type="button" class="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                恢复数据
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-10 py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <div>
+        内容来源：<a href="https://mp.weixin.qq.com/s/AZBkZxMVngBDIK24YRLqhw" target="_blank" rel="noopener noreferrer" class="text-indigo-600 font-medium hover:underline">《扬哥2028数学专业考研计划指导》（公众号：数学考研李扬）</a>
+      </div>
+      <div>
+        🌟 乾坤未定，你我皆是黑马 · 愿你以平常启程，以精彩告终
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // ==================== COMPLETE DATASET FROM WECHAT ARTICLE ====================
+    const MACRO_STAGES = [
+      {
+        id: 'stage1',
+        phase: '阶段 1',
+        period: '2026年11月初 — 2027年2月底（约4个月）',
+        title: '学习《高等代数》课本（北大第五版/第六版）',
+        course: '配套：北京大学高等代数（第五版）基础课程（128小时）',
+        desc: '北大高代课本极为经典，但例题较少，习题较难且包含大量定理题需分类记忆。扬哥基础课对定理、例题、习题均做了详细讲解。按70天进度表每天学习2-3小时。',
+        targetTab: 'algebra',
+        targetBtnText: '前往高代 70 天打卡表 →',
+        badgeColor: 'bg-sky-100 text-sky-800'
+      },
+      {
+        id: 'stage2',
+        phase: '阶段 2',
+        period: '2027年3月初 — 2027年6月底（约4个月）',
+        title: '学习《数学分析》课本（华师大第五版/第六版 上下册）',
+        course: '配套：华东师范大学数学分析（第五版）基础课程（248小时）',
+        desc: '数分知识点和题目远多于高代（约是高代的两倍），花4个月时间认真学一遍非常必要。按114天进度表每天学习3-4小时（最迟不超过6个月）。',
+        targetTab: 'analysis',
+        targetBtnText: '前往数分 114 天打卡表 →',
+        badgeColor: 'bg-amber-100 text-amber-800'
+      },
+      {
+        id: 'stage3',
+        phase: '阶段 3',
+        period: '2027年7月初 — 2027年9月底（暑期黄金3个月）',
+        title: '全面强化数学分析与高等代数',
+        course: '配套：扬哥高代强化课（340页/160h）+ 数分强化课（上下册650页/260h）',
+        desc: '使用高等教育出版社出版的扬哥自编《数学分析强化讲义》与《高等代数强化讲义》，结合强化视频课程全面提高做题技巧与综合解题能力。政治可在8-9月份同步启动。',
+        targetTab: 'courses',
+        targetBtnText: '查看强化课程详情 →',
+        badgeColor: 'bg-indigo-100 text-indigo-800'
+      },
+      {
+        id: 'stage4',
+        phase: '阶段 4',
+        period: '2027年10月初 — 2027年11月底（冲刺2个月）',
+        title: '全面冲刺！二刷强化讲义 + 针对性刷题拓展',
+        course: '配套：强化讲义二刷 + 每日一题视频课（70小时）+ 拓展名著',
+        desc: '建议第二遍学习扬哥强化讲义，并针对性做练习题。学有余力的同学可学习其他参考书，如丘维声《高等代数创新教材》、裴礼文《数学分析中的典型问题与方法》。',
+        targetTab: 'methodology',
+        targetBtnText: '查看核心方法论 →',
+        badgeColor: 'bg-purple-100 text-purple-800'
+      },
+      {
+        id: 'stage5',
+        phase: '阶段 5',
+        period: '2027年12月初 — 考研前（考前实战）',
+        title: '真题实战与全真模拟考试',
+        course: '核心：目标院校历年考研真题 + 限时全真模考',
+        desc: '以真题为主！多分配时间给真题，并用部分真题进行限时模拟考试，调整答题节奏与卷面规范，自信迎考。',
+        targetTab: 'courses',
+        targetBtnText: '开启模考专注计时 →',
+        badgeColor: 'bg-emerald-100 text-emerald-800'
+      }
+    ];
+
+    const ALGEBRA_70_DAYS = [
+      { day: 1, pages: 'P1-12', chapter: '第1章 多项式', task: '学习1-12页，主要掌握哪些内容不随数域的变化而改变，学习最大公因式的计算与证明.', focus: true, exercise: false },
+      { day: 2, pages: 'P12-19', chapter: '第1章 多项式', task: '学习12-19页.', focus: false, exercise: false },
+      { day: 3, pages: 'P19-28', chapter: '第1章 多项式', task: '学习19-28页，注意第9节是本章最重要的一节. 对称多项式记住公式即可！', focus: true, exercise: false },
+      { day: 4, pages: 'P29', chapter: '第1章 多项式', task: '学习29页，计算习题的1-7题.', focus: false, exercise: true },
+      { day: 5, pages: 'P29-30', chapter: '第1章 多项式', task: '学习29-30页，证明8-29题. 了解一下30-32题.', focus: false, exercise: true },
+      { day: 6, pages: 'P30-31', chapter: '第1章 多项式', task: '学习30-31页，证明1-8题.', focus: false, exercise: true },
+      { day: 7, pages: 'P31-32', chapter: '第1章 多项式', task: '学习31-32页，证明9-16题. 16题可以不证，但要把公式记住. 17-20题选做.', focus: true, exercise: true },
+      { day: 8, pages: 'P33-48', chapter: '第2章 行列式', task: '学习33-48页，简单的知识点不要磨蹭！', focus: false, exercise: false },
+      { day: 9, pages: 'P49-63', chapter: '第2章 行列式', task: '学习49-63页，注意拉普拉斯定理要会用.', focus: true, exercise: false },
+      { day: 10, pages: 'P64-65', chapter: '第2章 行列式', task: '学习64-65页，计算1-15题.', focus: false, exercise: true },
+      { day: 11, pages: 'P66-67', chapter: '第2章 行列式', task: '学习66-67页，解答16-20题. 重点是17-18题，要掌握扬哥的拆分法. 21题选做.', focus: true, exercise: true },
+      { day: 12, pages: 'P68-69', chapter: '第2章 行列式', task: '学习68-69页，解答1-5题. 2-3题是定理，4题必须都会！', focus: true, exercise: true },
+      { day: 13, pages: 'P70-84', chapter: '第3章 线性方程组', task: '学习70-84页，注意第3节看似容易，但非常灵活，要认真对待.', focus: true, exercise: false },
+      { day: 14, pages: 'P84-94', chapter: '第3章 线性方程组', task: '学习84-94页.', focus: false, exercise: false },
+      { day: 15, pages: 'P95-103', chapter: '第3章 线性方程组', task: '学习95-103页，第七节可以跳过.', focus: false, exercise: false },
+      { day: 16, pages: 'P103-104', chapter: '第3章 线性方程组', task: '学习103-104页，做1-13题，注意这里的每一个证明题都应该作为定理记住.', focus: true, exercise: true },
+      { day: 17, pages: 'P104-106', chapter: '第3章 线性方程组', task: '学习104-106页，做14-26题.', focus: false, exercise: true },
+      { day: 18, pages: 'P106', chapter: '第3章 线性方程组', task: '学习106页，证明1-7题.', focus: false, exercise: true },
+      { day: 19, pages: 'P107', chapter: '第3章 线性方程组', task: '学习107页，证明8-12题.', focus: false, exercise: true },
+      { day: 20, pages: 'P108-121', chapter: '第4章 矩阵', task: '学习108-121页，注意矩阵与线性方程组的结合.', focus: true, exercise: false },
+      { day: 21, pages: 'P121-129', chapter: '第4章 矩阵', task: '学习121-129页，注意分块矩阵非常重要.', focus: true, exercise: false },
+      { day: 22, pages: 'P129-132', chapter: '第4章 矩阵', task: '学习129-132页，注意第7节是本章最重要的一节，也是本书最重要的一节.', focus: true, exercise: false },
+      { day: 23, pages: 'P132-134', chapter: '第4章 矩阵', task: '学习132-134页，做1-9题.', focus: false, exercise: true },
+      { day: 24, pages: 'P134-135', chapter: '第4章 矩阵', task: '学习134-135页，做10-20题.', focus: false, exercise: true },
+      { day: 25, pages: 'P135-136', chapter: '第4章 矩阵', task: '学习135-136页，做21-30题.', focus: false, exercise: true },
+      { day: 26, pages: 'P136-137', chapter: '第4章 矩阵', task: '学习136-137页，做1-6题.', focus: false, exercise: true },
+      { day: 27, pages: 'P137', chapter: '第4章 矩阵', task: '学习137页，做7-12题.', focus: false, exercise: true },
+      { day: 28, pages: 'P138-148', chapter: '第5章 二次型', task: '学习138-148页，注意打洞原理的应用.', focus: true, exercise: false },
+      { day: 29, pages: 'P148-152', chapter: '第5章 二次型', task: '学习148-152页，注意惯性定理的证明，也可以留出来点时间回顾第二节.', focus: true, exercise: false },
+      { day: 30, pages: 'P152-156', chapter: '第5章 二次型', task: '学习152-156页，第4节是本章最重要的一节.', focus: true, exercise: false },
+      { day: 31, pages: 'P157', chapter: '第5章 二次型', task: '学习157页，做1-7题.', focus: false, exercise: true },
+      { day: 32, pages: 'P157-158', chapter: '第5章 二次型', task: '学习157-158页，做8-17题.', focus: false, exercise: true },
+      { day: 33, pages: 'P158', chapter: '第5章 二次型', task: '学习158页，做1-4题.', focus: false, exercise: true },
+      { day: 34, pages: 'P159', chapter: '第5章 二次型', task: '学习159页，做5-9题.', focus: false, exercise: true },
+      { day: 35, pages: 'P160-174', chapter: '第6章 线性空间', task: '学习160-174页.', focus: false, exercise: false },
+      { day: 36, pages: 'P174-181', chapter: '第6章 线性空间', task: '学习174-181页，注意维数公式的证明和直和的判定方法.', focus: true, exercise: false },
+      { day: 37, pages: 'P181-182', chapter: '第6章 线性空间', task: '学习181-182页，做1-8题，一定要动手算！', focus: true, exercise: true },
+      { day: 38, pages: 'P182', chapter: '第6章 线性空间', task: '学习182页，做9-14题.', focus: false, exercise: true },
+      { day: 39, pages: 'P183', chapter: '第6章 线性空间', task: '学习183页，做15-23题.', focus: false, exercise: true },
+      { day: 40, pages: 'P184', chapter: '第6章 线性空间', task: '学习184页，做1-5题.', focus: false, exercise: true },
+      { day: 41, pages: 'P185-196', chapter: '第7章 线性变换', task: '学习185-196页，注意相似的推理过程！', focus: true, exercise: false },
+      { day: 42, pages: 'P196-207', chapter: '第7章 线性变换', task: '学习196-207页，注意第4节干货非常多！', focus: true, exercise: false },
+      { day: 43, pages: 'P207-213', chapter: '第7章 线性变换', task: '学习207-213页，注意不变子空间是本章最重要的知识点.', focus: true, exercise: false },
+      { day: 44, pages: 'P213-219', chapter: '第7章 线性变换', task: '学习213-219页，注意最小多项式非常重要.', focus: true, exercise: false },
+      { day: 45, pages: 'P219-220', chapter: '第7章 线性变换', task: '学习219-220页，做1-8题.', focus: false, exercise: true },
+      { day: 46, pages: 'P220-221', chapter: '第7章 线性变换', task: '学习220-221页，做9-18题.', focus: false, exercise: true },
+      { day: 47, pages: 'P221-222', chapter: '第7章 线性变换', task: '学习221-222页，做19-27题.', focus: false, exercise: true },
+      { day: 48, pages: 'P223', chapter: '第7章 线性变换', task: '学习223页，做1-6题.', focus: false, exercise: true },
+      { day: 49, pages: 'P223', chapter: '第7章 线性变换', task: '学习223页，做7-11题.', focus: false, exercise: true },
+      { day: 50, pages: 'P224-231', chapter: '第8章 λ-矩阵', task: '学习224-231页.', focus: false, exercise: false },
+      { day: 51, pages: 'P231-235', chapter: '第8章 λ-矩阵', task: '学习231-235页.', focus: false, exercise: false },
+      { day: 52, pages: 'P236-242', chapter: '第8章 λ-矩阵', task: '学习236-242页，本章重点就是了解矩阵的若尔当标准形，进而深入理解矩阵的相似.', focus: true, exercise: false },
+      { day: 53, pages: 'P242-243', chapter: '第8章 λ-矩阵', task: '学习242-243页，做1-3题.', focus: false, exercise: true },
+      { day: 54, pages: 'P243-244', chapter: '第8章 λ-矩阵', task: '学习243-244页，做4-7题与补充题.', focus: false, exercise: true },
+      { day: 55, pages: 'P245-253', chapter: '第9章 欧氏空间', task: '学习245-253页，注意第1节的干货很多！', focus: true, exercise: false },
+      { day: 56, pages: 'P253-257', chapter: '第9章 欧氏空间', task: '学习253-257页，注意线性空间的同构与欧氏空间同构的区别，重视正交变换.', focus: true, exercise: false },
+      { day: 57, pages: 'P257-263', chapter: '第9章 欧氏空间', task: '学习257-263页，注意第6节是本章最重要的一节！', focus: true, exercise: false },
+      { day: 58, pages: 'P263-268', chapter: '第9章 欧氏空间', task: '学习263-268页.', focus: false, exercise: false },
+      { day: 59, pages: 'P268', chapter: '第9章 欧氏空间', task: '学习268页，做1-9题.', focus: false, exercise: true },
+      { day: 60, pages: 'P268-269', chapter: '第9章 欧氏空间', task: '学习268-269页，做10-17题.', focus: false, exercise: true },
+      { day: 61, pages: 'P270', chapter: '第9章 欧氏空间', task: '学习270页，做18-27题.', focus: false, exercise: true },
+      { day: 62, pages: 'P270-271', chapter: '第9章 欧氏空间', task: '学习270-271页，做1-8题.', focus: false, exercise: true },
+      { day: 63, pages: 'P271', chapter: '第9章 欧氏空间', task: '学习271页，做9-14题.', focus: false, exercise: true },
+      { day: 64, pages: 'P272-276', chapter: '第10章 双线性函数', task: '学习272-276页，注意对偶空间对研究生的学习非常重要！', focus: true, exercise: false },
+      { day: 65, pages: 'P276-282', chapter: '第10章 双线性函数', task: '学习276-282页，注意双线性函数是对内积的进一步深化. 学一下很好！', focus: true, exercise: false },
+      { day: 66, pages: 'P286-287', chapter: '第10章 双线性函数', task: '学习286-287页，做1-10题.', focus: false, exercise: true },
+      { day: 67, pages: 'P287-288', chapter: '第10章 双线性函数', task: '学习287-288页，做11-18题.', focus: false, exercise: true },
+      { day: 68, pages: 'P289-290', chapter: '第10章 双线性函数', task: '学习289-290页，做1-13题.', focus: false, exercise: true },
+      { day: 69, pages: 'P290-291', chapter: '第10章 双线性函数', task: '学习290-291页，做14-25题.', focus: false, exercise: true },
+      { day: 70, pages: 'P292', chapter: '第10章 双线性函数', task: '学习292页，做26-40题.', focus: false, exercise: true }
+    ];
+
+    const ANALYSIS_114_DAYS = [
+      { day: 1, vol: 'vol1', pages: '上册 P1-8', block: '板块(i) 极限与连续', task: '学习1-8页，重点了解确界定义与性质.', focus: true, summary: false },
+      { day: 2, vol: 'vol1', pages: '上册 P9-18', block: '板块(i) 极限与连续', task: '学习9-18页，需牢记三角函数的和差化积与积化和差公式.', focus: true, summary: false },
+      { day: 3, vol: 'vol1', pages: '上册 P19-20', block: '板块(i) 极限与连续', task: '学习19-20页，做第一章总练习题.', focus: false, summary: true },
+      { day: 4, vol: 'vol1', pages: '上册 P21-26', block: '板块(i) 极限与连续', task: '学习21-26页.', focus: false, summary: false },
+      { day: 5, vol: 'vol1', pages: '上册 P27-32', block: '板块(i) 极限与连续', task: '学习27-32页.', focus: false, summary: false },
+      { day: 6, vol: 'vol1', pages: '上册 P33-38', block: '板块(i) 极限与连续', task: '学习33-38页，重视单调有界原理.', focus: true, summary: false },
+      { day: 7, vol: 'vol1', pages: '上册 P39-40', block: '板块(i) 极限与连续', task: '学习39-40页，做第二章总练习题.', focus: false, summary: true },
+      { day: 8, vol: 'vol1', pages: '上册 P41-46', block: '板块(i) 极限与连续', task: '学习41-46页.', focus: false, summary: false },
+      { day: 9, vol: 'vol1', pages: '上册 P46-50', block: '板块(i) 极限与连续', task: '学习46-50页.', focus: false, summary: false },
+      { day: 10, vol: 'vol1', pages: '上册 P50-56', block: '板块(i) 极限与连续', task: '学习50-56页，两节内容都比较少.', focus: false, summary: false },
+      { day: 11, vol: 'vol1', pages: '上册 P56-63', block: '板块(i) 极限与连续', task: '学习56-63页.', focus: false, summary: false },
+      { day: 12, vol: 'vol1', pages: '上册 P63-64', block: '板块(i) 极限与连续', task: '学习63-64页，做第三章总练习题.', focus: false, summary: true },
+      { day: 13, vol: 'vol1', pages: '上册 P65-69', block: '板块(i) 极限与连续', task: '学习65-69页.', focus: false, summary: false },
+      { day: 14, vol: 'vol1', pages: '上册 P70-77', block: '板块(i) 极限与连续', task: '学习70-77页，重点学习一致连续对应的定义、定理及例题.', focus: true, summary: false },
+      { day: 15, vol: 'vol1', pages: '上册 P77-80', block: '板块(i) 极限与连续', task: '学习77-80页，做第二节习题，并学习第三节.', focus: false, summary: false },
+      { day: 16, vol: 'vol1', pages: '上册 P81-82', block: '板块(i) 极限与连续', task: '学习81-82页，做第四章总练习题.', focus: false, summary: true },
+      { day: 17, vol: 'vol1', pages: '上册 P83-89', block: '板块(ii) 一元微积分与中值', task: '学习83-89页，区别于高中，要重视导数的定义.', focus: true, summary: false },
+      { day: 18, vol: 'vol1', pages: '上册 P90-96', block: '板块(ii) 一元微积分与中值', task: '学习90-96页，课后题中关于求导的计算题，可以做适当删减，没必要全做.', focus: false, summary: false },
+      { day: 19, vol: 'vol1', pages: '上册 P97-99', block: '板块(ii) 一元微积分与中值', task: '学习97-99页.', focus: false, summary: false },
+      { day: 20, vol: 'vol1', pages: '上册 P100-104', block: '板块(ii) 一元微积分与中值', task: '学习100-104页，要积累常见函数的高阶导数公式.', focus: true, summary: false },
+      { day: 21, vol: 'vol1', pages: '上册 P104-109', block: '板块(ii) 一元微积分与中值', task: '学习104-109页，本节主要理解微分的概念，习题可以不做.', focus: false, summary: false },
+      { day: 22, vol: 'vol1', pages: '上册 P110', block: '板块(ii) 一元微积分与中值', task: '学习110页，做第五章总练习题.', focus: false, summary: true },
+      { day: 23, vol: 'vol1', pages: '上册 P111-116', block: '板块(ii) 一元微积分与中值', task: '学习111-116页，第六章重点很多，务必认真学习.', focus: true, summary: false },
+      { day: 24, vol: 'vol1', pages: '上册 P117-125', block: '板块(ii) 一元微积分与中值', task: '学习117-125页.', focus: false, summary: false },
+      { day: 25, vol: 'vol1', pages: '上册 P125-132', block: '板块(ii) 一元微积分与中值', task: '学习125-132页，泰勒定理是一元微分学的顶峰，务必认真学习.', focus: true, summary: false },
+      { day: 26, vol: 'vol1', pages: '上册 P132-137', block: '板块(ii) 一元微积分与中值', task: '学习132-137页，本节可略过部分应用题.', focus: false, summary: false },
+      { day: 27, vol: 'vol1', pages: '上册 P137-143', block: '板块(ii) 一元微积分与中值', task: '学习137-143页，凹凸性性质极多，课下需要多总结.', focus: true, summary: false },
+      { day: 28, vol: 'vol1', pages: '上册 P143-147', block: '板块(ii) 一元微积分与中值', task: '学习143-147页，最后两节内容较少，可以留出来时间复习前面几节的重点内容.', focus: false, summary: false },
+      { day: 29, vol: 'vol1', pages: '上册 P147-149', block: '板块(ii) 一元微积分与中值', task: '学习147-149页，做总练习题.', focus: false, summary: true },
+      { day: 30, vol: 'vol1', pages: '上册 第6章总结', block: '板块(ii) 一元微积分与中值', task: '总结第六章的重点知识.', focus: true, summary: true },
+      { day: 31, vol: 'vol1', pages: '上册 P150-155', block: '板块(i) 极限与连续', task: '学习150-155页，第七章（实数完备性）内容并不多，建议认真学习.', focus: true, summary: false },
+      { day: 32, vol: 'vol1', pages: '上册 P156-159', block: '板块(i) 极限与连续', task: '学习156-159页.', focus: false, summary: false },
+      { day: 33, vol: 'vol1', pages: '上册 P160', block: '板块(i) 极限与连续', task: '学习160页，做第七章总练习题.', focus: false, summary: true },
+      { day: 34, vol: 'vol1', pages: '上册 P161-166', block: '板块(ii) 一元微积分与中值', task: '学习161-166页，不定积分需要多练，因为以后经常用！', focus: true, summary: false },
+      { day: 35, vol: 'vol1', pages: '上册 P167-174', block: '板块(ii) 一元微积分与中值', task: '学习167-174页，本节需总结常用不定积分公式.', focus: true, summary: false },
+      { day: 36, vol: 'vol1', pages: '上册 P175-182', block: '板块(ii) 一元微积分与中值', task: '学习175-182页，继续做第二节的习题，并学习第三节的知识点.', focus: false, summary: false },
+      { day: 37, vol: 'vol1', pages: '上册 P183-184', block: '板块(ii) 一元微积分与中值', task: '学习183-184页，做第三节习题.', focus: false, summary: false },
+      { day: 38, vol: 'vol1', pages: '上册 P184-185', block: '板块(ii) 一元微积分与中值', task: '学习184-185页，做第八章总练习题.', focus: false, summary: true },
+      { day: 39, vol: 'vol1', pages: '上册 P186-192', block: '板块(ii) 一元微积分与中值', task: '学习186-192页，学习两节.', focus: false, summary: false },
+      { day: 40, vol: 'vol1', pages: '上册 P193-198', block: '板块(ii) 一元微积分与中值', task: '学习193-198页，要学习证明可积性的语言.', focus: true, summary: false },
+      { day: 41, vol: 'vol1', pages: '上册 P198-205', block: '板块(ii) 一元微积分与中值', task: '学习198-205页，要特别重视各类积分不等式.', focus: true, summary: false },
+      { day: 42, vol: 'vol1', pages: '上册 P205-213', block: '板块(ii) 一元微积分与中值', task: '学习205-213页，重视积分的计算，了解扬哥计算有一套.', focus: true, summary: false },
+      { day: 43, vol: 'vol1', pages: '上册 P214', block: '板块(ii) 一元微积分与中值', task: '学习214页，继续做第五节习题.', focus: false, summary: false },
+      { day: 44, vol: 'vol1', pages: '上册 P215-220', block: '板块(ii) 一元微积分与中值', task: '学习215-220页，了解可积的三个重要条件.', focus: true, summary: false },
+      { day: 45, vol: 'vol1', pages: '上册 P220-221', block: '板块(ii) 一元微积分与中值', task: '学习220-221页，做第九章总练习题.', focus: false, summary: true },
+      { day: 46, vol: 'vol1', pages: '上册 P222-225', block: '板块(ii) 一元微积分与中值', task: '学习222-225页，第十章重点是记忆公式，同时通过课后题提升积分计算能力.', focus: true, summary: false },
+      { day: 47, vol: 'vol1', pages: '上册 P225-229', block: '板块(ii) 一元微积分与中值', task: '学习225-229页.', focus: false, summary: false },
+      { day: 48, vol: 'vol1', pages: '上册 P229-235', block: '板块(ii) 一元微积分与中值', task: '学习229-235页.', focus: false, summary: false },
+      { day: 49, vol: 'vol1', pages: '上册 P236-239', block: '板块(ii) 一元微积分与中值', task: '学习236-239页.', focus: false, summary: false },
+      { day: 50, vol: 'vol1', pages: '上册 P239-246', block: '板块(ii) 一元微积分与中值', task: '学习239-246页，第六节可以跳过.', focus: false, summary: false },
+      { day: 51, vol: 'vol1', pages: '上册 P247-252', block: '板块(iii) 反常积分与级数/含参', task: '学习247-252页，要总结课后题的结论和反例.', focus: true, summary: false },
+      { day: 52, vol: 'vol1', pages: '上册 P252-258', block: '板块(iii) 反常积分与级数/含参', task: '学习252-258页，重视比较原则和阿贝尔与狄利克雷判别法.', focus: true, summary: false },
+      { day: 53, vol: 'vol1', pages: '上册 P258-261', block: '板块(iii) 反常积分与级数/含参', task: '学习258-261页.', focus: false, summary: false },
+      { day: 54, vol: 'vol1', pages: '上册 P261-262', block: '板块(iii) 反常积分与级数/含参', task: '学习261-262页，做第十一章总练习题.', focus: false, summary: true },
+      { day: 55, vol: 'vol1', pages: '上册 总结休整', block: '板块(iii) 反常积分与级数/含参', task: '休息一天，对上册进行简单总结. 明天开始学习下册.', focus: true, summary: true },
+      { day: 56, vol: 'vol2', pages: '下册 P1-6', block: '板块(iii) 反常积分与级数/含参', task: '学习1-6页，了解数项级数与数列的关系.', focus: false, summary: false },
+      { day: 57, vol: 'vol2', pages: '下册 P6-15', block: '板块(iii) 反常积分与级数/含参', task: '学习6-15页，总结正项级数各种判别收敛的方法，特别重视最基本的比较原则.', focus: true, summary: false },
+      { day: 58, vol: 'vol2', pages: '下册 P15-16', block: '板块(iii) 反常积分与级数/含参', task: '学习15-16页，做第二节习题.', focus: false, summary: false },
+      { day: 59, vol: 'vol2', pages: '下册 P17-23', block: '板块(iii) 反常积分与级数/含参', task: '学习17-23页，重视阿贝尔与狄利克雷判别法.', focus: true, summary: false },
+      { day: 60, vol: 'vol2', pages: '下册 P24', block: '板块(iii) 反常积分与级数/含参', task: '学习24页，做第十二章总练习题.', focus: false, summary: true },
+      { day: 61, vol: 'vol2', pages: '下册 P25-32', block: '板块(iii) 反常积分与级数/含参', task: '学习25-32页，深入理解一致收敛的含义.', focus: true, summary: false },
+      { day: 62, vol: 'vol2', pages: '下册 P33-34', block: '板块(iii) 反常积分与级数/含参', task: '学习33-34页，做第一节习题.', focus: false, summary: false },
+      { day: 63, vol: 'vol2', pages: '下册 P34-40', block: '板块(iii) 反常积分与级数/含参', task: '学习34-40页，熟练定理的证明与应用.', focus: true, summary: false },
+      { day: 64, vol: 'vol2', pages: '下册 P40', block: '板块(iii) 反常积分与级数/含参', task: '学习40页，做第十三章总练习题.', focus: false, summary: true },
+      { day: 65, vol: 'vol2', pages: '下册 第13章复盘', block: '板块(iii) 反常积分与级数/含参', task: '对十三章进行查漏补缺.', focus: true, summary: true },
+      { day: 66, vol: 'vol2', pages: '下册 P41-47', block: '板块(iii) 反常积分与级数/含参', task: '学习41-47页，了解幂级数的特殊之处.', focus: false, summary: false },
+      { day: 67, vol: 'vol2', pages: '下册 P48-49', block: '板块(iii) 反常积分与级数/含参', task: '学习48-49页，做第一节习题.', focus: false, summary: false },
+      { day: 68, vol: 'vol2', pages: '下册 P49-56', block: '板块(iii) 反常积分与级数/含参', task: '学习49-56页，课后题做不完可放到明天.', focus: false, summary: false },
+      { day: 69, vol: 'vol2', pages: '下册 P57-58', block: '板块(iii) 反常积分与级数/含参', task: '学习57-58页，了解欧拉公式，棣莫弗公式.', focus: true, summary: false },
+      { day: 70, vol: 'vol2', pages: '下册 P59', block: '板块(iii) 反常积分与级数/含参', task: '学习59页，做第十四章总练习题. 幂级数要特别注意端点问题.', focus: true, summary: true },
+      { day: 71, vol: 'vol2', pages: '下册 P60-68', block: '板块(iii) 反常积分与级数/含参', task: '学习60-68页，傅里叶级数要记公式，还要多算.', focus: true, summary: false },
+      { day: 72, vol: 'vol2', pages: '下册 P69-75', block: '板块(iii) 反常积分与级数/含参', task: '学习69-75页，要灵活应用奇偶性和对称性计算傅里叶系数.', focus: true, summary: false },
+      { day: 73, vol: 'vol2', pages: '下册 P75-80', block: '板块(iii) 反常积分与级数/含参', task: '学习75-80页，重点了解贝塞尔不等式和帕塞瓦尔等式，记忆黎曼-勒贝格定理.', focus: true, summary: false },
+      { day: 74, vol: 'vol2', pages: '下册 P80-81', block: '板块(iii) 反常积分与级数/含参', task: '学习80-81页，做第十五章总练习题.', focus: false, summary: true },
+      { day: 75, vol: 'vol2', pages: '下册 P82-89', block: '板块(iv) 多元微积分与隐函数', task: '学习82-89页.', focus: false, summary: false },
+      { day: 76, vol: 'vol2', pages: '下册 P89-95', block: '板块(iv) 多元微积分与隐函数', task: '学习89-95页，重点是重极限与累次极限的区别.', focus: true, summary: false },
+      { day: 77, vol: 'vol2', pages: '下册 P96-100', block: '板块(iv) 多元微积分与隐函数', task: '学习96-100页，重点掌握关于二元函数连续性的证明.', focus: true, summary: false },
+      { day: 78, vol: 'vol2', pages: '下册 P100-101', block: '板块(iv) 多元微积分与隐函数', task: '学习100-101页，做第十六章总练习题.', focus: false, summary: true },
+      { day: 79, vol: 'vol2', pages: '下册 P102-110', block: '板块(iv) 多元微积分与隐函数', task: '学习102-110页，重点牢记二元函数可微性的定义.', focus: true, summary: false },
+      { day: 80, vol: 'vol2', pages: '下册 P110-111', block: '板块(iv) 多元微积分与隐函数', task: '学习110-111页，做第一节习题.', focus: false, summary: false },
+      { day: 81, vol: 'vol2', pages: '下册 P112-118', block: '板块(iv) 多元微积分与隐函数', task: '学习112-118页，本节要多算. 时间不够可将部分习题放在明天.', focus: false, summary: false },
+      { day: 82, vol: 'vol2', pages: '下册 P118-121', block: '板块(iv) 多元微积分与隐函数', task: '学习118-121页.', focus: false, summary: false },
+      { day: 83, vol: 'vol2', pages: '下册 P121-132', block: '板块(iv) 多元微积分与隐函数', task: '学习121-132页，本节内容较多，课后题可放在明天.', focus: false, summary: false },
+      { day: 84, vol: 'vol2', pages: '下册 P132-134', block: '板块(iv) 多元微积分与隐函数', task: '学习132-134页，做第四节习题.', focus: false, summary: false },
+      { day: 85, vol: 'vol2', pages: '下册 P134-135', block: '板块(iv) 多元微积分与隐函数', task: '学习134-135页，做第十七章总练习题.', focus: false, summary: true },
+      { day: 86, vol: 'vol2', pages: '下册 P136-143', block: '板块(iv) 多元微积分与隐函数', task: '学习136-143页，注意隐函数一章重点在于求导数或偏导数，再加以应用.', focus: true, summary: false },
+      { day: 87, vol: 'vol2', pages: '下册 P144-150', block: '板块(iv) 多元微积分与隐函数', task: '学习144-150页，重视变量替换问题.', focus: true, summary: false },
+      { day: 88, vol: 'vol2', pages: '下册 P150-155', block: '板块(iv) 多元微积分与隐函数', task: '学习150-155页，要通过切向量和法向量巧记公式.', focus: true, summary: false },
+      { day: 89, vol: 'vol2', pages: '下册 P155-161', block: '板块(iv) 多元微积分与隐函数', task: '学习155-161页，条件极值在考研中频繁出现，请总结其中求解方程组的方法.', focus: true, summary: false },
+      { day: 90, vol: 'vol2', pages: '下册 P161-162', block: '板块(iv) 多元微积分与隐函数', task: '学习161-162页，做第十八章总练习题.', focus: false, summary: true },
+      { day: 91, vol: 'vol2', pages: '下册 P163-168', block: '板块(iii) 反常积分与级数/含参', task: '学习163-168页，含参量积分计算和理论都非常繁琐，可以多给点时间学习.', focus: true, summary: false },
+      { day: 92, vol: 'vol2', pages: '下册 P168-169', block: '板块(iii) 反常积分与级数/含参', task: '学习168-169页，做第一节习题.', focus: false, summary: false },
+      { day: 93, vol: 'vol2', pages: '下册 P169-177', block: '板块(iii) 反常积分与级数/含参', task: '学习169-177页，认真掌握一致收敛的证明，同时充分重视课本上的例题.', focus: true, summary: false },
+      { day: 94, vol: 'vol2', pages: '下册 P178-179', block: '板块(iii) 反常积分与级数/含参', task: '学习178-179页，做第二节习题.', focus: false, summary: false },
+      { day: 95, vol: 'vol2', pages: '下册 P179-183', block: '板块(iii) 反常积分与级数/含参', task: '学习179-183页，掌握欧拉积分的各种性质.', focus: true, summary: false },
+      { day: 96, vol: 'vol2', pages: '下册 P183-184', block: '板块(iii) 反常积分与级数/含参', task: '学习183-184页，做第十九章总练习题.', focus: false, summary: true },
+      { day: 97, vol: 'vol2', pages: '下册 第19章总结', block: '板块(iii) 反常积分与级数/含参', task: '总结第十九章（含参量积分）主要内容.', focus: true, summary: true },
+      { day: 98, vol: 'vol2', pages: '下册 P185-189', block: '板块(v) 重积分与曲线曲面积分', task: '学习185-189页.', focus: false, summary: false },
+      { day: 99, vol: 'vol2', pages: '下册 P190-196', block: '板块(v) 重积分与曲线曲面积分', task: '学习190-196页.', focus: false, summary: false },
+      { day: 100, vol: 'vol2', pages: '下册 P197', block: '板块(v) 重积分与曲线曲面积分', task: '学习197页，做第二十章总练习题.', focus: false, summary: true },
+      { day: 101, vol: 'vol2', pages: '下册 P198-204', block: '板块(v) 重积分与曲线曲面积分', task: '学习198-204页.', focus: false, summary: false },
+      { day: 102, vol: 'vol2', pages: '下册 P204-209', block: '板块(v) 重积分与曲线曲面积分', task: '学习204-209页.', focus: false, summary: false },
+      { day: 103, vol: 'vol2', pages: '下册 P209-215', block: '板块(v) 重积分与曲线曲面积分', task: '学习209-215页，格林公式是本章重点，学习本节内容并回顾第二十章.', focus: true, summary: false },
+      { day: 104, vol: 'vol2', pages: '下册 P216-217', block: '板块(v) 重积分与曲线曲面积分', task: '学习216-217页，做第三节习题.', focus: false, summary: false },
+      { day: 105, vol: 'vol2', pages: '下册 P217-224', block: '板块(v) 重积分与曲线曲面积分', task: '学习217-224页，注意，重积分的计算方法主要是化为累次积分和变量变换.', focus: true, summary: false },
+      { day: 106, vol: 'vol2', pages: '下册 P224-225', block: '板块(v) 重积分与曲线曲面积分', task: '学习224-225页，做第四节题目.', focus: false, summary: false },
+      { day: 107, vol: 'vol2', pages: '下册 P226-234', block: '板块(v) 重积分与曲线曲面积分', task: '学习226-234页，注意对比二重积分与三重积分的相似之处. 同时总结各类积分区域处理方法.', focus: true, summary: false },
+      { day: 108, vol: 'vol2', pages: '下册 P235-242', block: '板块(v) 重积分与曲线曲面积分', task: '学习235-242页，重点掌握曲面面积计算公式.', focus: true, summary: false },
+      { day: 109, vol: 'vol2', pages: '下册 P242-256', block: '板块(v) 重积分与曲线曲面积分', task: '学习242-256页，最后三节可根据自身需要选择性学习.', focus: false, summary: false },
+      { day: 110, vol: 'vol2', pages: '下册 P257-258', block: '板块(v) 重积分与曲线曲面积分', task: '学习257-258页，做第二十一章总练习题.', focus: false, summary: true },
+      { day: 111, vol: 'vol2', pages: '下册 P259-262', block: '板块(v) 重积分与曲线曲面积分', task: '学习259-262页.', focus: false, summary: false },
+      { day: 112, vol: 'vol2', pages: '下册 P262-269', block: '板块(v) 重积分与曲线曲面积分', task: '学习262-269页.', focus: false, summary: false },
+      { day: 113, vol: 'vol2', pages: '下册 P270-275', block: '板块(v) 重积分与曲线曲面积分', task: '学习270-275页，第三节是本章重点，请将高斯公式与格林公式进行比较.', focus: true, summary: false },
+      { day: 114, vol: 'vol2', pages: '下册 P276-284', block: '板块(v) 重积分与曲线曲面积分', task: '学习276-284页，场了解一下定义即可，主要是做第二十二章总练习题.', focus: false, summary: true }
+    ];
+
+    const ANA_METHOD_BLOCKS = [
+      {
+        id: '板块(i) 极限与连续',
+        title: '(i) 极限与连续（第1-4章、第7章）',
+        badge: '全书基石',
+        badgeClass: 'bg-sky-100 text-sky-800',
+        advice: '从 1/n 极限为 0 的 ε-N 语言证明开始，重点掌握确界原理、单调有界原理、一致连续的定义与定理，以及实数完备性六大基本定理的等价性推导。'
+      },
+      {
+        id: '板块(ii) 一元微积分与中值',
+        title: '(ii) 微分及中值定理、积分及中值定理、中值估计（第5-6章、第8-10章）',
+        badge: '定理与计算并重',
+        badgeClass: 'bg-indigo-100 text-indigo-800',
+        advice: '泰勒定理是一元微分学的顶峰！需熟练掌握高阶导数公式、凹凸性总结、可积性证明语言、各类积分不等式以及不定积分/定积分的核心计算技巧。'
+      },
+      {
+        id: '板块(iii) 反常积分与级数/含参',
+        title: '(iii) 反常积分、数项级数、函数项级数、含参量积分（第11-15章、第19章）',
+        badge: '⭐ 理论最难重点',
+        badgeClass: 'bg-rose-100 text-rose-800',
+        advice: '本板块是数分两大核心重点之一，难在理论！特别重视比较原则、阿贝尔与狄利克雷判别法、一致收敛的证明与应用、幂级数端点问题、傅里叶级数及含参量积分一致收敛性。'
+      },
+      {
+        id: '板块(iv) 多元微积分与隐函数',
+        title: '(iv) 多元微积分、隐函数（第16-18章）',
+        badge: '反例与求导替换',
+        badgeClass: 'bg-amber-100 text-amber-800',
+        advice: '掌握连续、累次极限、重极限的典型反例，牢记二元函数可微性定义与证明；熟练隐函数求导、偏导数变量替换、切向量/法向量几何应用以及条件极值方程组求解方法。'
+      },
+      {
+        id: '板块(v) 重积分与曲线曲面积分',
+        title: '(v) 曲线曲面积分、重积分（第20-22章）',
+        badge: '⭐ 计算技巧重点',
+        badgeClass: 'bg-emerald-100 text-emerald-800',
+        advice: '本板块是数分另一大重点，主要侧重计算与技巧总结！掌握累次积分与变量变换、二重与三重积分对比、曲面面积公式，并深入对比格林公式与高斯公式的内在联系。'
+      }
+    ];
+
+    const ALG_TREE_NODES = [
+      {
+        title: '多项式模块（第1章）',
+        days: 'Day 1 - Day 7',
+        chapterFilter: '第1章 多项式',
+        desc: '掌握不随数域变化而改变的性质、最大公因式计算与证明、重因式与第9节有理系数多项式、对称多项式基本公式。'
+      },
+      {
+        title: '矩阵与方程组主线（第2、3、4、6章）',
+        days: 'Day 8 - 27, Day 35 - 40',
+        chapterFilter: '第4章 矩阵',
+        desc: '涵盖行列式（拉普拉斯定理、扬哥拆分法）、线性方程组、矩阵初等变换、分块矩阵、打洞原理、维数公式与直和判定。第4章第7节是全书最重要一节！'
+      },
+      {
+        title: '变换与标准形主线（第5、7、8章）',
+        days: 'Day 28 - 34, Day 41 - 54',
+        chapterFilter: '第7章 线性变换',
+        desc: '涵盖二次型与矩阵合同（惯性定理）、线性变换与矩阵相似、不变子空间、最小多项式、λ-矩阵与若尔当标准形。'
+      },
+      {
+        title: '内积与高阶空间主线（第9、10章）',
+        days: 'Day 55 - Day 70',
+        chapterFilter: '第9章 欧氏空间',
+        desc: '涵盖欧氏空间同构、正交变换、实对称矩阵标准形（第9章第6节极重要）、对偶空间与双线性函数（对研究生阶段至关重要）。'
+      }
+    ];
+
+    // ==================== STATE MANAGEMENT ====================
+    const STORAGE_KEY = 'yangge_2028_math_kaoyan_state_v1';
+    let appState = {
+      stagesDone: {},
+      algDone: {},
+      anaDone: {},
+      notes: {},
+      algStartDate: '2026-11-01',
+      anaStartDate: '2027-03-01',
+      anaPace: '1',
+      focusMinutes: 0,
+      vocabUnits: [
+        { id: 'v1', name: '考研核心词汇 List 01-05', circles: 4 },
+        { id: 'v2', name: '考研核心词汇 List 06-10', circles: 2 },
+        { id: 'v3', name: '高频熟词僻义汇总', circles: 5 },
+        { id: 'v4', name: '长难句高频动词词组', circles: 1 },
+        { id: 'v5', name: '真题阅读高频形容词', circles: 3 },
+        { id: 'v6', name: '易混形近词辨析表', circles: 0 }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = Object.assign({}, appState, parsed);
+        }
+      } catch (err) {
+        // Fallback to in-memory state if sandbox blocks localStorage
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        // Ignore storage error in restricted iframe
+      }
+    }
+
+    // ==================== UTILITY FUNCTIONS ====================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const bgClass = type === 'success' ? 'bg-emerald-600' : (type === 'warn' ? 'bg-amber-600' : 'bg-slate-800');
+      toast.className = `${bgClass} text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg transition-all duration-300 pointer-events-auto flex items-center gap-2`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
+
+    function addDaysToDateStr(baseDateStr, offsetDays) {
+      const parts = (baseDateStr || '2026-11-01').split('-');
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      d.setDate(d.getDate() + Math.round(offsetDays));
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${d.getFullYear()}-${m}-${day}`;
+    }
+
+    // ==================== KPI & HEADER RENDERING ====================
+    function updateHeaderKPIs() {
+      const algDoneCount = Object.keys(appState.algDone).filter(k => appState.algDone[k]).length;
+      const anaDoneCount = Object.keys(appState.anaDone).filter(k => appState.anaDone[k]).length;
+      const totalDone = algDoneCount + anaDoneCount;
+      const totalDays = ALGEBRA_70_DAYS.length + ANALYSIS_114_DAYS.length; // 184
+      const totalPct = Math.round((totalDone / totalDays) * 100);
+      const algPct = Math.round((algDoneCount / ALGEBRA_70_DAYS.length) * 100);
+      const anaPct = Math.round((anaDoneCount / ANALYSIS_114_DAYS.length) * 100);
+
+      document.getElementById('kpiTotalPct').textContent = `${totalPct}%`;
+      document.getElementById('kpiTotalCount').textContent = `${totalDone} / ${totalDays} 天`;
+      document.getElementById('kpiTotalBar').style.width = `${totalPct}%`;
+
+      document.getElementById('kpiAlgPct').textContent = `${algPct}%`;
+      document.getElementById('kpiAlgCount').textContent = `${algDoneCount} / 70 天`;
+
+      document.getElementById('kpiAnaPct').textContent = `${anaPct}%`;
+      document.getElementById('kpiAnaCount').textContent = `${anaDoneCount} / 114 天`;
+
+      // Exam Countdown (Target: 2027-12-18)
+      const now = new Date();
+      const examDate = new Date(2027, 11, 18);
+      const diffDays = Math.max(0, Math.ceil((examDate - now) / (1000 * 60 * 60 * 24)));
+      document.getElementById('kpiCountdown').textContent = `${diffDays} 天`;
+
+      // Current Phase Label
+      const ym = now.getFullYear() * 100 + (now.getMonth() + 1);
+      let phaseText = '阶段1：北大高代课本基础 (26.11-27.02)';
+      if (ym >= 202703 && ym <= 202706) phaseText = '阶段2：华师大数分课本基础 (27.03-27.06)';
+      else if (ym >= 202707 && ym <= 202709) phaseText = '阶段3：数分高代全面强化 (27.07-27.09)';
+      else if (ym >= 202710 && ym <= 202711) phaseText = '阶段4：二刷强化讲义与冲刺 (27.10-27.11)';
+      else if (ym >= 202712) phaseText = '阶段5：历年真题与全真模考 (27.12)';
+      document.getElementById('kpiCurrentPhaseLabel').textContent = phaseText;
+
+      updateCharts();
+    }
+
+    // ==================== TAB SWITCHING ====================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.add('hidden');
+      });
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        if (btn.getAttribute('data-tab') === tabId) {
+          btn.classList.add('tab-btn-active');
+          btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+        } else {
+          btn.classList.remove('tab-btn-active');
+          btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+        }
+      });
+
+      if (tabId === 'overview') {
+        updateCharts();
+      }
+    }
+
+    // ==================== RENDER 5 STAGES TIMELINE ====================
+    function renderStagesTimeline() {
+      const container = document.getElementById('stagesTimelineContainer');
+      container.innerHTML = '';
+      let doneStages = 0;
+
+      MACRO_STAGES.forEach(st => {
+        const isDone = !!appState.stagesDone[st.id];
+        if (isDone) doneStages++;
+
+        const card = document.createElement('div');
+        card.className = `p-4 sm:p-5 rounded-2xl border transition flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+          isDone ? 'bg-emerald-50/60 border-emerald-300' : 'bg-slate-50/70 border-slate-200 hover:border-indigo-300'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-start gap-3.5">
+            <button type="button" data-stage-toggle="${st.id}" class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition ${
+              isDone ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 hover:border-indigo-500'
+            }" title="标记阶段完成">
+              ${isDone ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>' : ''}
+            </button>
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${st.badgeColor}">${st.phase}</span>
+                <span class="text-xs font-semibold text-slate-500">${st.period}</span>
+              </div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-800 ${isDone ? 'line-through text-slate-500' : ''}">${st.title}</h3>
+              <div class="text-xs font-medium text-indigo-700">${st.course}</div>
+              <p class="text-xs text-slate-600 leading-relaxed pt-0.5">${st.desc}</p>
+            </div>
+          </div>
+          <div class="shrink-0 flex md:flex-col items-end justify-end gap-2">
+            <button type="button" data-stage-goto="${st.targetTab}" class="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 text-xs font-semibold transition shadow-sm">
+              ${st.targetBtnText}
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      document.getElementById('stageCompletedSummary').textContent = `已完成 ${doneStages} / ${MACRO_STAGES.length} 个阶段`;
+
+      container.querySelectorAll('[data-stage-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-stage-toggle');
+          appState.stagesDone[id] = !appState.stagesDone[id];
+          saveState();
+          renderStagesTimeline();
+          showToast(appState.stagesDone[id] ? '已标记该阶段完成！' : '已取消该阶段完成标记', 'success');
+        });
+      });
+
+      container.querySelectorAll('[data-stage-goto]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          switchTab(btn.getAttribute('data-stage-goto'));
+        });
+      });
+    }
+
+    // ==================== RENDER ALGEBRA 70 DAYS ====================
+    function renderAlgebraDays() {
+      const searchVal = (document.getElementById('algSearchInput').value || '').trim().toLowerCase();
+      const chapVal = document.getElementById('algChapterFilter').value;
+      const statusVal = document.getElementById('algStatusFilter').value;
+      const startDate = document.getElementById('algStartDate').value || '2026-11-01';
+
+      const filtered = ALGEBRA_70_DAYS.filter(item => {
+        const isDone = !!appState.algDone[item.day];
+        if (chapVal !== 'all' && item.chapter !== chapVal) return false;
+        if (statusVal === 'todo' && isDone) return false;
+        if (statusVal === 'done' && !isDone) return false;
+        if (statusVal === 'focus' && !item.focus) return false;
+        if (statusVal === 'exercise' && !item.exercise) return false;
+        if (searchVal) {
+          const hay = `第${item.day}天 ${item.pages} ${item.chapter} ${item.task} ${appState.notes['alg_' + item.day] || ''}`.toLowerCase();
+          if (!hay.includes(searchVal)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('algFilterCountLabel').textContent = `${filtered.length} / 70 天`;
+      const grid = document.getElementById('algDaysGrid');
+      grid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-500 border border-slate-200 text-sm">没有匹配当前筛选条件的高代学习日程，请尝试切换筛选条件。</div>`;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const isDone = !!appState.algDone[item.day];
+        const noteText = appState.notes['alg_' + item.day] || '';
+        const dateStr = addDaysToDateStr(startDate, item.day - 1);
+
+        const card = document.createElement('div');
+        card.className = `rounded-2xl p-4 border transition flex flex-col justify-between gap-3 ${
+          isDone ? 'day-card-done' : 'bg-white border-slate-200 hover:border-indigo-300 shadow-sm'
+        }`;
+
+        card.innerHTML = `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button type="button" data-alg-check="${item.day}" class="w-5 h-5 rounded-md border-2 flex items-center justify-center transition ${
+                  isDone ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 hover:border-indigo-500'
+                }">
+                  ${isDone ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>' : ''}
+                </button>
+                <span class="font-bold text-sm text-slate-800">第 ${item.day} 天</span>
+                <span class="text-xs px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono">${item.pages}</span>
+              </div>
+              <span class="text-[11px] text-slate-400 font-mono">${dateStr}</span>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-sky-50 text-sky-700">${item.chapter}</span>
+              ${item.focus ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800">⭐ 重点</span>' : ''}
+              ${item.exercise ? '<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-purple-50 text-purple-700">📝 习题/证明</span>' : '<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">📖 课本精读</span>'}
+            </div>
+
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed ${isDone ? 'line-through text-slate-400' : ''}">
+              ${item.task}
+            </p>
+
+            ${noteText ? `<div class="text-xs bg-amber-50/90 text-amber-900 px-2.5 py-1.5 rounded-lg border border-amber-200/80">📌 笔记：${noteText}</div>` : ''}
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-400">建议用时: 2-3 小时</span>
+            <button type="button" data-note-open="alg_${item.day}" class="text-indigo-600 hover:text-indigo-800 font-medium">
+              ${noteText ? '编辑笔记' : '+ 记笔记'}
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll('[data-alg-check]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const d = Number(btn.getAttribute('data-alg-check'));
+          appState.algDone[d] = !appState.algDone[d];
+          saveState();
+          renderAlgebraDays();
+          updateHeaderKPIs();
+        });
+      });
+
+      grid.querySelectorAll('[data-note-open]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openNoteModal(btn.getAttribute('data-note-open'));
+        });
+      });
+    }
+
+    // ==================== RENDER ANALYSIS 114 DAYS ====================
+    function renderAnalysisDays() {
+      const searchVal = (document.getElementById('anaSearchInput').value || '').trim().toLowerCase();
+      const blockVal = document.getElementById('anaBlockFilter').value;
+      const statusVal = document.getElementById('anaStatusFilter').value;
+      const startDate = document.getElementById('anaStartDate').value || '2027-03-01';
+      const paceFactor = parseFloat(document.getElementById('anaPaceMode').value || '1');
+
+      const filtered = ANALYSIS_114_DAYS.filter(item => {
+        const isDone = !!appState.anaDone[item.day];
+        if (blockVal === 'vol1' && item.vol !== 'vol1') return false;
+        if (blockVal === 'vol2' && item.vol !== 'vol2') return false;
+        if (blockVal !== 'all' && blockVal !== 'vol1' && blockVal !== 'vol2' && item.block !== blockVal) return false;
+        if (statusVal === 'todo' && isDone) return false;
+        if (statusVal === 'done' && !isDone) return false;
+        if (statusVal === 'focus' && !item.focus) return false;
+        if (statusVal === 'summary' && !item.summary) return false;
+        if (searchVal) {
+          const hay = `第${item.day}天 ${item.pages} ${item.block} ${item.task} ${appState.notes['ana_' + item.day] || ''}`.toLowerCase();
+          if (!hay.includes(searchVal)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('anaFilterCountLabel').textContent = `${filtered.length} / 114 天`;
+      const grid = document.getElementById('anaDaysGrid');
+      grid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-500 border border-slate-200 text-sm">没有匹配当前筛选条件的数分学习日程，请尝试切换筛选条件。</div>`;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const isDone = !!appState.anaDone[item.day];
+        const noteText = appState.notes['ana_' + item.day] || '';
+        const dateStr = addDaysToDateStr(startDate, Math.floor((item.day - 1) * paceFactor));
+
+        const card = document.createElement('div');
+        card.className = `rounded-2xl p-4 border transition flex flex-col justify-between gap-3 ${
+          isDone ? 'day-card-done' : 'bg-white border-slate-200 hover:border-indigo-300 shadow-sm'
+        }`;
+
+        card.innerHTML = `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button type="button" data-ana-check="${item.day}" class="w-5 h-5 rounded-md border-2 flex items-center justify-center transition ${
+                  isDone ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 hover:border-indigo-500'
+                }">
+                  ${isDone ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>' : ''}
+                </button>
+                <span class="font-bold text-sm text-slate-800">第 ${item.day} 天</span>
+                <span class="text-xs px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono">${item.pages}</span>
+              </div>
+              <span class="text-[11px] text-slate-400 font-mono">${dateStr}</span>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded ${item.vol === 'vol1' ? 'bg-blue-50 text-blue-700' : 'bg-orange-50 text-orange-700'}">${item.vol === 'vol1' ? '上册' : '下册'}</span>
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${item.block}</span>
+              ${item.focus ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800">⭐ 重点</span>' : ''}
+              ${item.summary ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">📝 总练习题/总结</span>' : ''}
+            </div>
+
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed ${isDone ? 'line-through text-slate-400' : ''}">
+              ${item.task}
+            </p>
+
+            ${noteText ? `<div class="text-xs bg-amber-50/90 text-amber-900 px-2.5 py-1.5 rounded-lg border border-amber-200/80">📌 笔记：${noteText}</div>` : ''}
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-400">建议用时: 3-4 小时</span>
+            <button type="button" data-note-open="ana_${item.day}" class="text-indigo-600 hover:text-indigo-800 font-medium">
+              ${noteText ? '编辑笔记' : '+ 记笔记'}
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll('[data-ana-check]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const d = Number(btn.getAttribute('data-ana-check'));
+          appState.anaDone[d] = !appState.anaDone[d];
+          saveState();
+          renderAnalysisDays();
+          updateHeaderKPIs();
+        });
+      });
+
+      grid.querySelectorAll('[data-note-open]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openNoteModal(btn.getAttribute('data-note-open'));
+        });
+      });
+    }
+
+    // ==================== RENDER METHODOLOGY & VOCAB CIRCLES ====================
+    function renderMethodologyTab() {
+      const anaList = document.getElementById('anaBlocksInteractiveList');
+      anaList.innerHTML = '';
+      ANA_METHOD_BLOCKS.forEach(b => {
+        const blockDays = ANALYSIS_114_DAYS.filter(d => d.block === b.id);
+        const doneCount = blockDays.filter(d => appState.anaDone[d.day]).length;
+        const div = document.createElement('div');
+        div.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50/60 hover:border-indigo-300 transition space-y-2';
+        div.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-800">${b.title}</h3>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded ${b.badgeClass}">${b.badge}</span>
+              <span class="text-xs font-mono text-slate-500">${doneCount}/${blockDays.length}天</span>
+            </div>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">${b.advice}</p>
+          <div class="pt-1">
+            <button type="button" data-filter-ana-block="${b.id}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">
+              在 114 天计划中筛选该板块 (${blockDays.length}天) →
+            </button>
+          </div>
+        `;
+        anaList.appendChild(div);
+      });
+
+      anaList.querySelectorAll('[data-filter-ana-block]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const blockId = btn.getAttribute('data-filter-ana-block');
+          document.getElementById('anaBlockFilter').value = blockId;
+          switchTab('analysis');
+          renderAnalysisDays();
+        });
+      });
+
+      const algTree = document.getElementById('algTreeInteractiveCards');
+      algTree.innerHTML = '';
+      ALG_TREE_NODES.forEach(node => {
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-col justify-between gap-2';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs sm:text-sm font-bold text-slate-800">${node.title}</h4>
+              <span class="text-[11px] font-mono text-sky-700 bg-sky-50 px-2 py-0.5 rounded">${node.days}</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${node.desc}</p>
+          </div>
+          <button type="button" data-filter-alg-chap="${node.chapterFilter}" class="text-left text-xs font-semibold text-indigo-600 hover:text-indigo-800 pt-1">
+            查看对应高代章节打卡 →
+          </button>
+        `;
+        algTree.appendChild(card);
+      });
+
+      algTree.querySelectorAll('[data-filter-alg-chap]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('algChapterFilter').value = btn.getAttribute('data-filter-alg-chap');
+          switchTab('algebra');
+          renderAlgebraDays();
+        });
+      });
+
+      renderVocabCircles();
+    }
+
+    function renderVocabCircles() {
+      const container = document.getElementById('vocabCirclesContainer');
+      container.innerHTML = '';
+      appState.vocabUnits.forEach((unit, idx) => {
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2.5';
+
+        let circlesHtml = '';
+        for (let i = 1; i <= 12; i++) {
+          const filled = i <= unit.circles;
+          circlesHtml += `
+            <button type="button" data-vocab-idx="${idx}" data-circle-num="${i}" class="w-6 h-6 rounded-full border text-xs font-mono flex items-center justify-center transition ${
+              filled ? 'bg-emerald-600 border-emerald-600 text-white font-bold' : 'bg-white border-slate-300 text-slate-400 hover:border-indigo-400'
+            }" title="第 ${i} 遍画圈">
+              ${filled ? '●' : '○'}
+            </button>
+          `;
+        }
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs sm:text-sm font-bold text-slate-800 truncate">${unit.name}</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 shrink-0">已刷 ${unit.circles} / 12 遍</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            ${circlesHtml}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('[data-vocab-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-vocab-idx'));
+          const num = Number(btn.getAttribute('data-circle-num'));
+          if (appState.vocabUnits[idx].circles === num) {
+            appState.vocabUnits[idx].circles = num - 1;
+          } else {
+            appState.vocabUnits[idx].circles = num;
+          }
+          saveState();
+          renderVocabCircles();
+        });
+      });
+    }
+
+    // ==================== NOTE MODAL LOGIC ====================
+    let activeNoteKey = null;
+    function openNoteModal(noteKey) {
+      activeNoteKey = noteKey;
+      const [prefix, dayStr] = noteKey.split('_');
+      const dayNum = Number(dayStr);
+      const item = prefix === 'alg'
+        ? ALGEBRA_70_DAYS.find(d => d.day === dayNum)
+        : ANALYSIS_114_DAYS.find(d => d.day === dayNum);
+
+      document.getElementById('noteModalTitle').textContent = `${prefix === 'alg' ? '高等代数' : '数学分析'} · 第 ${dayNum} 天学习笔记`;
+      document.getElementById('noteModalTaskDesc').textContent = item ? `${item.pages}：${item.task}` : '';
+      document.getElementById('noteModalTextarea').value = appState.notes[noteKey] || '';
+
+      const modal = document.getElementById('noteModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeNoteModal() {
+      const modal = document.getElementById('noteModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeNoteKey = null;
+    }
+
+    // ==================== CONFIRM MODAL LOGIC ====================
+    let pendingConfirmCallback = null;
+    function openConfirmModal(title, desc, onConfirm) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalDesc').textContent = desc;
+      pendingConfirmCallback = onConfirm;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      pendingConfirmCallback = null;
+    }
+
+    // ==================== CHARTS (CHART.JS) ====================
+    let chapterChartInstance = null;
+    let courseHoursChartInstance = null;
+
+    function updateCharts() {
+      const mode = document.getElementById('progressChartTypeSelect').value;
+      const ctx1 = document.getElementById('chapterProgressChart');
+      if (!ctx1 || typeof Chart === 'undefined') return;
+
+      let labels = [];
+      let doneData = [];
+      let totalData = [];
+
+      if (mode === 'algebra') {
+        const chapters = [
+          '第1章 多项式', '第2章 行列式', '第3章 线性方程组', '第4章 矩阵', '第5章 二次型',
+          '第6章 线性空间', '第7章 线性变换', '第8章 λ-矩阵', '第9章 欧氏空间', '第10章 双线性函数'
+        ];
+        labels = chapters.map(c => c.replace(/^第\d+章\s*/, ''));
+        chapters.forEach(c => {
+          const days = ALGEBRA_70_DAYS.filter(d => d.chapter === c);
+          totalData.push(days.length);
+          doneData.push(days.filter(d => appState.algDone[d.day]).length);
+        });
+      } else {
+        const blocks = [
+          '板块(i) 极限与连续',
+          '板块(ii) 一元微积分与中值',
+          '板块(iii) 反常积分与级数/含参',
+          '板块(iv) 多元微积分与隐函数',
+          '板块(v) 重积分与曲线曲面积分'
+        ];
+        labels = ['(i) 极限与连续', '(ii) 一元微积分', '(iii) 级数/含参/反常', '(iv) 多元与隐函数', '(v) 重积分/线面积分'];
+        blocks.forEach(b => {
+          const days = ANALYSIS_114_DAYS.filter(d => d.block === b);
+          totalData.push(days.length);
+          doneData.push(days.filter(d => appState.anaDone[d.day]).length);
+        });
+      }
+
+      if (chapterChartInstance) {
+        chapterChartInstance.data.labels = labels;
+        chapterChartInstance.data.datasets[0].data = doneData;
+        chapterChartInstance.data.datasets[1].data = totalData;
+        chapterChartInstance.update();
+      } else {
+        chapterChartInstance = new Chart(ctx1, {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: '已打卡天数',
+                data: doneData,
+                backgroundColor: '#4f46e5',
+                borderRadius: 6
+              },
+              {
+                label: '计划总天数',
+                data: totalData,
+                backgroundColor: '#e2e8f0',
+                borderRadius: 6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } }
+            },
+            scales: {
+              y: { beginAtZero: true, ticks: { stepSize: 5, font: { size: 11 } } },
+              x: { ticks: { font: { size: 10 } } }
+            }
+          }
+        });
+      }
+
+      const ctx2 = document.getElementById('courseHoursChart');
+      if (ctx2 && !courseHoursChartInstance) {
+        courseHoursChartInstance = new Chart(ctx2, {
+          type: 'doughnut',
+          data: {
+            labels: [
+              '北大高代基础课 (128h)',
+              '华师大数分基础课 (248h)',
+              '高代强化课 (160h · 340页)',
+              '数分强化课 (260h · 650页)',
+              '每日一题视频课 (70h)'
+            ],
+            datasets: [{
+              data: [128, 248, 160, 260, 70],
+              backgroundColor: ['#0ea5e9', '#f59e0b', '#4f46e5', '#7c3aed', '#10b981'],
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } }
+            }
+          }
+        });
+      }
+    }
+
+    // ==================== POMODORO TIMER & WEB AUDIO ====================
+    let pomoInterval = null;
+    let pomoRemainingSec = 45 * 60;
+    let pomoInitialMinutes = 45;
+    let audioMuted = false;
+
+    function playChime() {
+      if (audioMuted) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+        osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.18); // E5
+        osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.36); // G5
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.9);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.9);
+      } catch (e) {
+        // Ignore if browser blocks audio
+      }
+    }
+
+    function updatePomodoroDisplay() {
+      const m = String(Math.floor(pomoRemainingSec / 60)).padStart(2, '0');
+      const s = String(pomoRemainingSec % 60).padStart(2, '0');
+      document.getElementById('pomodoroTimeDisplay').textContent = `${m}:${s}`;
+      document.getElementById('totalFocusMinutesLabel').textContent = `${appState.focusMinutes || 0} 分钟`;
+    }
+
+    function togglePomodoro() {
+      const btn = document.getElementById('pomoStartPauseBtn');
+      if (pomoInterval) {
+        clearInterval(pomoInterval);
+        pomoInterval = null;
+        btn.textContent = '继续专注';
+      } else {
+        btn.textContent = '暂停专注';
+        pomoInterval = setInterval(() => {
+          if (pomoRemainingSec > 0) {
+            pomoRemainingSec--;
+            updatePomodoroDisplay();
+          } else {
+            clearInterval(pomoInterval);
+            pomoInterval = null;
+            btn.textContent = '开始专注';
+            appState.focusMinutes = (appState.focusMinutes || 0) + pomoInitialMinutes;
+            saveState();
+            pomoRemainingSec = pomoInitialMinutes * 60;
+            updatePomodoroDisplay();
+            playChime();
+            showToast(`🎉 恭喜完成 ${pomoInitialMinutes} 分钟数学专注推导！`, 'success');
+          }
+        }, 1000);
+      }
+    }
+
+    // ==================== INITIALIZATION & EVENT LISTENERS ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+
+      // Sync date & pace inputs from state
+      document.getElementById('algStartDate').value = appState.algStartDate || '2026-11-01';
+      document.getElementById('anaStartDate').value = appState.anaStartDate || '2027-03-01';
+      document.getElementById('anaPaceMode').value = appState.anaPace || '1';
+
+      // Nav tabs
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          switchTab(btn.getAttribute('data-tab'));
+        });
+      });
+
+      // Algebra filters & controls
+      ['algSearchInput', 'algChapterFilter', 'algStatusFilter'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderAlgebraDays);
+        document.getElementById(id).addEventListener('change', renderAlgebraDays);
+      });
+
+      document.getElementById('algStartDate').addEventListener('change', (e) => {
+        appState.algStartDate = e.target.value;
+        saveState();
+        renderAlgebraDays();
+      });
+
+      document.getElementById('algMarkFilteredBtn').addEventListener('click', () => {
+        const chapVal = document.getElementById('algChapterFilter').value;
+        ALGEBRA_70_DAYS.forEach(item => {
+          if (chapVal === 'all' || item.chapter === chapVal) {
+            appState.algDone[item.day] = true;
+          }
+        });
+        saveState();
+        renderAlgebraDays();
+        updateHeaderKPIs();
+        showToast('已批量打卡当前筛选的高代日程！', 'success');
+      });
+
+      document.getElementById('algResetBtn').addEventListener('click', () => {
+        openConfirmModal('重置高等代数打卡进度', '确定要清空北大《高等代数》全部 70 天的完成状态吗？（个人笔记将保留）', () => {
+          appState.algDone = {};
+          saveState();
+          renderAlgebraDays();
+          updateHeaderKPIs();
+          showToast('已重置高等代数打卡进度', 'info');
+        });
+      });
+
+      // Analysis filters & controls
+      ['anaSearchInput', 'anaBlockFilter', 'anaStatusFilter'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderAnalysisDays);
+        document.getElementById(id).addEventListener('change', renderAnalysisDays);
+      });
+
+      document.getElementById('anaStartDate').addEventListener('change', (e) => {
+        appState.anaStartDate = e.target.value;
+        saveState();
+        renderAnalysisDays();
+      });
+
+      document.getElementById('anaPaceMode').addEventListener('change', (e) => {
+        appState.anaPace = e.target.value;
+        saveState();
+        renderAnalysisDays();
+        showToast(e.target.value === '1.5' ? '已切换至 6 个月稳健版（2天进度用3天完成）' : '已切换至 4 个月标准版进度', 'info');
+      });
+
+      document.getElementById('anaMarkFilteredBtn').addEventListener('click', () => {
+        const blockVal = document.getElementById('anaBlockFilter').value;
+        ANALYSIS_114_DAYS.forEach(item => {
+          if (
+            blockVal === 'all' ||
+            (blockVal === 'vol1' && item.vol === 'vol1') ||
+            (blockVal === 'vol2' && item.vol === 'vol2') ||
+            item.block === blockVal
+          ) {
+            appState.anaDone[item.day] = true;
+          }
+        });
+        saveState();
+        renderAnalysisDays();
+        updateHeaderKPIs();
+        showToast('已批量打卡当前筛选的数分日程！', 'success');
+      });
+
+      document.getElementById('anaResetBtn').addEventListener('click', () => {
+        openConfirmModal('重置数学分析打卡进度', '确定要清空华师大《数学分析》全部 114 天的完成状态吗？（个人笔记将保留）', () => {
+          appState.anaDone = {};
+          saveState();
+          renderAnalysisDays();
+          updateHeaderKPIs();
+          showToast('已重置数学分析打卡进度', 'info');
+        });
+      });
+
+      // Chart selector
+      document.getElementById('progressChartTypeSelect').addEventListener('change', updateCharts);
+
+      // Note modal buttons
+      document.getElementById('closeNoteModalBtn').addEventListener('click', closeNoteModal);
+      document.getElementById('cancelNoteBtn').addEventListener('click', closeNoteModal);
+      document.getElementById('saveNoteBtn').addEventListener('click', () => {
+        if (activeNoteKey) {
+          const val = document.getElementById('noteModalTextarea').value.trim();
+          if (val) {
+            appState.notes[activeNoteKey] = val;
+          } else {
+            delete appState.notes[activeNoteKey];
+          }
+          saveState();
+          renderAlgebraDays();
+          renderAnalysisDays();
+          showToast('学习笔记已保存！', 'success');
+        }
+        closeNoteModal();
+      });
+
+      // Confirm modal buttons
+      document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmModal);
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        if (typeof pendingConfirmCallback === 'function') pendingConfirmCallback();
+        closeConfirmModal();
+      });
+
+      // Vocab add button
+      document.getElementById('addVocabUnitBtn').addEventListener('click', () => {
+        const input = document.getElementById('newVocabUnitInput');
+        const name = input.value.trim();
+        if (!name) {
+          showToast('请输入单词单元或生词组名称', 'warn');
+          return;
+        }
+        appState.vocabUnits.push({ id: 'v_' + Date.now(), name: name, circles: 1 });
+        input.value = '';
+        saveState();
+        renderVocabCircles();
+        showToast('已添加单词打卡条目！', 'success');
+      });
+
+      // Copy QQ / WeChat buttons
+      document.querySelectorAll('.copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const text = btn.getAttribute('data-copy');
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(() => {
+                showToast(`已复制：${text}`, 'success');
+              }).catch(() => fallbackCopy(text));
+            } else {
+              fallbackCopy(text);
+            }
+          } catch (e) {
+            fallbackCopy(text);
+          }
+        });
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(`已复制：${text}`, 'success');
+        } catch (err) {
+          showToast(`复制内容：${text}`, 'info');
+        }
+        ta.remove();
+      }
+
+      // Pomodoro controls
+      document.getElementById('pomoStartPauseBtn').addEventListener('click', togglePomodoro);
+      document.getElementById('pomoResetBtn').addEventListener('click', () => {
+        if (pomoInterval) {
+          clearInterval(pomoInterval);
+          pomoInterval = null;
+        }
+        pomoRemainingSec = pomoInitialMinutes * 60;
+        document.getElementById('pomoStartPauseBtn').textContent = '开始专注';
+        updatePomodoroDisplay();
+      });
+
+      document.querySelectorAll('.pomo-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (pomoInterval) {
+            clearInterval(pomoInterval);
+            pomoInterval = null;
+          }
+          pomoInitialMinutes = Number(btn.getAttribute('data-minutes'));
+          pomoRemainingSec = pomoInitialMinutes * 60;
+          document.getElementById('pomoStartPauseBtn').textContent = '开始专注';
+          document.querySelectorAll('.pomo-preset-btn').forEach(b => {
+            b.className = 'pomo-preset-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs';
+          });
+          btn.className = 'pomo-preset-btn px-2.5 py-1 rounded-lg bg-indigo-500 text-white text-xs font-semibold';
+          updatePomodoroDisplay();
+        });
+      });
+
+      document.getElementById('muteAudioBtn').addEventListener('click', (e) => {
+        audioMuted = !audioMuted;
+        e.currentTarget.textContent = audioMuted ? '🔕 提示音: 关' : '🔔 提示音: 开';
+      });
+
+      // Backup Export / Restore
+      document.getElementById('exportDataBtn').addEventListener('click', () => {
+        switchTab('courses');
+        const jsonStr = JSON.stringify(appState);
+        document.getElementById('backupJsonTextarea').value = jsonStr;
+        showToast('已在底部生成 JSON 进度备份数据', 'success');
+      });
+
+      document.getElementById('generateBackupTextBtn').addEventListener('click', () => {
+        const jsonStr = JSON.stringify(appState);
+        document.getElementById('backupJsonTextarea').value = jsonStr;
+        fallbackCopy(jsonStr);
+      });
+
+      document.getElementById('restoreBackupTextBtn').addEventListener('click', () => {
+        const raw = document.getElementById('backupJsonTextarea').value.trim();
+        if (!raw) {
+          showToast('请先粘贴有效的备份 JSON 数据', 'warn');
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          appState = Object.assign({}, appState, parsed);
+          saveState();
+          renderStagesTimeline();
+          renderAlgebraDays();
+          renderAnalysisDays();
+          renderMethodologyTab();
+          updateHeaderKPIs();
+          updatePomodoroDisplay();
+          showToast('学习打卡与笔记数据已成功恢复！', 'success');
+        } catch (err) {
+          showToast('JSON 格式有误，请检查后重试', 'warn');
+        }
+      });
+
+      // Initial renders
+      renderStagesTimeline();
+      renderAlgebraDays();
+      renderAnalysisDays();
+      renderMethodologyTab();
+      updateHeaderKPIs();
+      updatePomodoroDisplay();
+    });
+  </script>
+</body>
+</html>
