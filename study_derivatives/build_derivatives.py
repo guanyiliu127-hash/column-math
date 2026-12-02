@@ -27,192 +27,15 @@ ANKI_DIR = OUT_DIR / "anki"
 
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
-from dedup_and_merge import normalize_subject_entries
+from dedup_and_merge import load_raw_subject_entries, normalize_subject_entries
 
 
 # ============================================================================
-# 1. 与 fused_math_app/build_app_data.py 完全一致的条目加载与稳定 ID 生成
+# 1. 与 fused_math_app/build_app_data.py 共用同一套条目加载与规范化流水线
 # ============================================================================
-def short_source_label(subject: str, bucket: str, raw_source: str) -> str:
-    s = (raw_source or "").strip()
-    if bucket == "core":
-        return "华师大第5版主线" if subject == "math_analysis" else "王高代第5版主线"
-    if bucket == "fusion":
-        return f"多书深化 · {s}" if s else "多书深化"
-    if bucket in ("ly_k", "ly_p"):
-        return "李扬强化讲义"
-    if "谢惠民" in s and "程艺" in s:
-        return "谢惠民 & 程艺"
-    if "谢惠民" in s:
-        return "谢惠民上册" if "上" in s else ("谢惠民下册" if "下" in s else "谢惠民")
-    if "程艺" in s:
-        for tag in ("第一册", "第二册", "第三册"):
-            if tag in s:
-                return f"程艺{tag}"
-        return "程艺讲义"
-    if "王萼芳" in s or "王高代" in s:
-        return "王高代第5版原书"
-    return s or "补充资料"
-
-
 def load_canonical_entries(json_path: Path) -> tuple[dict, list[dict]]:
-    raw = json.loads(json_path.read_text(encoding="utf-8"))
-    subject = raw["subject"]
-    prefix = "MA" if subject == "math_analysis" else "AA"
-    entries = []
-    seen = set()
-
-    def add(item: dict):
-        eid = item["id"]
-        if eid in seen:
-            idx = 2
-            while f"{eid}-{idx}" in seen:
-                idx += 1
-            eid = f"{eid}-{idx}"
-            item["id"] = eid
-        seen.add(eid)
-        entries.append(item)
-
-    for ch in raw["chapters"]:
-        ch_num = ch["number"]
-        ch_title = ch["title"]
-        ch_slug = ch["slug"]
-        for sec in ch["sections"]:
-            sec_id = sec["id"]
-            sec_title = sec["title"]
-
-            for idx, it in enumerate(sec.get("core_theorems", []), 1):
-                code = it.get("code") or ""
-                title = it.get("title") or code
-                dtitle = f"{code} · {title}" if code and code not in title else title
-                add({
-                    "id": f"{prefix}-CORE-{sec_id}-{idx:02d}",
-                    "subject": subject,
-                    "category": "knowledge",
-                    "bucket": "core",
-                    "sourceLabel": short_source_label(subject, "core", ""),
-                    "type": it.get("type") or "定理",
-                    "title": dtitle,
-                    "primary": it.get("statement", ""),
-                    "secondary": it.get("proof_outline", ""),
-                    "origin": f"书 p.{sec.get('book_pages', '')} / PDF p.{sec.get('pdf_pages', '')}",
-                    "tags": ["主线核心", it.get("type") or "定理"],
-                    "chapterNumber": ch_num,
-                    "chapterSlug": ch_slug,
-                    "chapterTitle": ch_title,
-                    "sectionId": sec_id,
-                    "sectionTitle": sec_title,
-                })
-
-            for idx, it in enumerate(sec.get("fusion_notes", []), 1):
-                add({
-                    "id": f"{prefix}-FUSION-{sec_id}-{idx:02d}",
-                    "subject": subject,
-                    "category": "knowledge",
-                    "bucket": "fusion",
-                    "sourceLabel": short_source_label(subject, "fusion", it.get("source", "")),
-                    "type": "深化注记",
-                    "title": it.get("topic") or "多书深化注记",
-                    "primary": it.get("content", ""),
-                    "secondary": "",
-                    "origin": it.get("source", ""),
-                    "tags": ["多书深化"],
-                    "chapterNumber": ch_num,
-                    "chapterSlug": ch_slug,
-                    "chapterTitle": ch_title,
-                    "sectionId": sec_id,
-                    "sectionTitle": sec_title,
-                })
-
-            for idx, it in enumerate(sec.get("supplement_knowledge", []), 1):
-                code = it.get("code") or ""
-                title = it.get("title") or code
-                dtitle = f"{code} · {title}" if code and code not in title else title
-                add({
-                    "id": it.get("id") or f"{prefix}-SUPPK-{sec_id}-{idx:02d}",
-                    "subject": subject,
-                    "category": "knowledge",
-                    "bucket": "supp_k",
-                    "sourceLabel": short_source_label(subject, "supp_k", it.get("source", "")),
-                    "type": it.get("type") or "命题",
-                    "title": dtitle,
-                    "primary": it.get("statement", ""),
-                    "secondary": it.get("proof", ""),
-                    "origin": it.get("origin", ""),
-                    "tags": it.get("tags") or [],
-                    "chapterNumber": ch_num,
-                    "chapterSlug": ch_slug,
-                    "chapterTitle": ch_title,
-                    "sectionId": sec_id,
-                    "sectionTitle": sec_title,
-                })
-
-            for idx, it in enumerate(sec.get("liyang_knowledge", []), 1):
-                add({
-                    "id": it.get("id") or f"{prefix}-LYK-{sec_id}-{idx:02d}",
-                    "subject": subject,
-                    "category": "knowledge",
-                    "bucket": "ly_k",
-                    "sourceLabel": "李扬强化讲义",
-                    "type": it.get("type") or "定理",
-                    "title": it.get("title") or it.get("code") or "",
-                    "primary": it.get("statement", ""),
-                    "secondary": it.get("proof", ""),
-                    "origin": it.get("origin", ""),
-                    "tags": it.get("tags") or [],
-                    "chapterNumber": ch_num,
-                    "chapterSlug": ch_slug,
-                    "chapterTitle": ch_title,
-                    "sectionId": sec_id,
-                    "sectionTitle": sec_title,
-                })
-
-            for idx, it in enumerate(sec.get("supplement_problems", []), 1):
-                code = it.get("code") or ""
-                title = it.get("title") or code
-                dtitle = f"{code} · {title}" if code and code not in title else title
-                add({
-                    "id": it.get("id") or f"{prefix}-SUPPP-{sec_id}-{idx:02d}",
-                    "subject": subject,
-                    "category": "problem",
-                    "bucket": "supp_p",
-                    "code": code,
-                    "sourceLabel": short_source_label(subject, "supp_p", it.get("source", "")),
-                    "type": it.get("type") or "习题",
-                    "title": dtitle,
-                    "primary": it.get("question", ""),
-                    "secondary": it.get("solution", ""),
-                    "origin": it.get("origin", ""),
-                    "tags": it.get("tags") or [],
-                    "chapterNumber": ch_num,
-                    "chapterSlug": ch_slug,
-                    "chapterTitle": ch_title,
-                    "sectionId": sec_id,
-                    "sectionTitle": sec_title,
-                })
-
-            for idx, it in enumerate(sec.get("liyang_problems", []), 1):
-                add({
-                    "id": it.get("id") or f"{prefix}-LYP-{sec_id}-{idx:02d}",
-                    "subject": subject,
-                    "category": "problem",
-                    "bucket": "ly_p",
-                    "code": it.get("code") or "",
-                    "sourceLabel": "李扬强化讲义",
-                    "type": it.get("type") or "例题",
-                    "title": it.get("title") or it.get("code") or "",
-                    "primary": it.get("question", ""),
-                    "secondary": it.get("solution", ""),
-                    "origin": it.get("origin", ""),
-                    "tags": it.get("tags") or [],
-                    "chapterNumber": ch_num,
-                    "chapterSlug": ch_slug,
-                    "chapterTitle": ch_title,
-                    "sectionId": sec_id,
-                    "sectionTitle": sec_title,
-                })
-
-    entries, _, _ = normalize_subject_entries(subject, entries)
+    raw, _, entries = load_raw_subject_entries(json_path)
+    entries, _, _ = normalize_subject_entries(raw["subject"], entries)
     return raw, entries
 
 
@@ -939,15 +762,27 @@ def to_anki_mathjax_html(raw: str) -> str:
 
     text = html.escape(text, quote=False)
     text = re.sub(r"\*\*([^*]+?)\*\*", r"<strong>\1</strong>", text)
+    text = re.sub(r"(^|[^*])\*([^\s*][^*]*?[^\s*]|[^\s*])\*(?!\*)", r"\1<em>\2</em>", text)
     text = re.sub(r"`([^`]+?)`", r"<code>\1</code>", text)
-    text = re.sub(r"^###\s+(.+)$", r"<strong>\1</strong>", text, flags=re.M)
+    text = re.sub(r"^#{1,4}\s+(.+)$", r"<strong>\1</strong>", text, flags=re.M)
 
     paras = []
     for blk in re.split(r"\n{2,}", text):
         b = blk.strip()
         if not b:
             continue
-        paras.append("<p>" + b.replace("\n", "<br>") + "</p>")
+        if re.match(r"^(?:-{3,}|\*{3,})$", b):
+            paras.append('<hr class="answer-sep">')
+            continue
+        lines = b.split("\n")
+        if all(re.match(r"^[-*•]\s+", ln.strip()) for ln in lines):
+            items_html = "".join("<li>" + re.sub(r"^[-*•]\s+", "", ln.strip()) + "</li>" for ln in lines)
+            paras.append(f"<ul>{items_html}</ul>")
+        elif len(lines) >= 2 and all(re.match(r"^\d+\.\s+", ln.strip()) for ln in lines):
+            items_html = "".join("<li>" + re.sub(r"^\d+\.\s+", "", ln.strip()) + "</li>" for ln in lines)
+            paras.append(f"<ol>{items_html}</ol>")
+        else:
+            paras.append("<p>" + "<br>".join(lines) + "</p>")
     out = "".join(paras)
 
     def restore(m):
@@ -1216,8 +1051,10 @@ def entry_to_anki_card(e: dict, root_deck: str) -> dict:
 
 def build_all_anki_packages(ma_entries: list[dict], aa_entries: list[dict], kb_ces: list[dict]) -> list[dict]:
     ANKI_DIR.mkdir(parents=True, exist_ok=True)
+    for stale in list(ANKI_DIR.glob("*.apkg")) + list(ANKI_DIR.glob("*.txt")):
+        stale.unlink()
 
-    # 核心 1,008 条定理/拓展命题/李扬结论（不含 fusion 与习题）
+    # 核心定理/拓展命题/李扬结论（不含 fusion 与习题）
     ma_theorems = [e for e in ma_entries if e["bucket"] in ("core", "supp_k", "ly_k")]
     aa_theorems = [e for e in aa_entries if e["bucket"] in ("core", "supp_k", "ly_k")]
 
@@ -1250,9 +1087,9 @@ def build_all_anki_packages(ma_entries: list[dict], aa_entries: list[dict], kb_c
         ce_cards.append(entry_to_anki_card(e, "考研数学高频反例速记"))
 
     specs = [
-        ("考研数学_数学分析_620核心定理与命题", "数学分析核心定理", ma_cards),
-        ("考研数学_高等代数_388核心定理与命题", "高等代数核心定理", aa_cards),
-        ("考研数学_双科融合_1008核心定理全集", "考研数学双科融合定理全集", all_cards),
+        (f"考研数学_数学分析_{len(ma_cards)}核心定理与命题", "数学分析核心定理", ma_cards),
+        (f"考研数学_高等代数_{len(aa_cards)}核心定理与命题", "高等代数核心定理", aa_cards),
+        (f"考研数学_双科融合_{len(all_cards)}核心定理全集", "考研数学双科融合定理全集", all_cards),
         ("考研数学_高频反例与辨析速记包", "考研数学高频反例速记", ce_cards),
     ]
 

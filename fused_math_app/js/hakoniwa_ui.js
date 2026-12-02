@@ -5,6 +5,26 @@
   "use strict";
   const CM = window.ColumnMath;
 
+  const BOILERPLATE_PROOF_PATTERNS = [
+    "本结论可由本节前置定义或上方相邻定理直接推得，详见本节配套例题应用。",
+    "**提示与解析.** 本题为讲义留作读者同步演练的巩固题，其核心变形与放缩步骤同本节上方紧邻例题及对应定理完全一致，建议对照上方基本公式与方法独立推导验证。",
+    "以上小题在原书精选汇编中仅收录题干或已将核心提示融入题目条件，建议结合本节核心定理独立推导，或点击本条目的 PDF 页码直达原书核对。",
+    "本节核心公式与方法梳理，详见上方完整讲义表述及下方配套定理与例题。",
+    "基本定义与核心概念界定，请结合本节后续定理及典型例题深入理解。",
+    "该结论由基本定义或前置定理直接导出（详见本节讲义推导与下方例题应用）。",
+    "该结论由基本定义或前置定理直接导出(详见本节讲义推导与下方例题应用).",
+    "该条目主要以结论记忆为主，证明细节请参考基础教材或结合相关例题推导。",
+    "该条目主要以结论记忆为主,证明细节请参考基础教材或结合相关例题推导.",
+    "提示：请结合本节定理与核心方法独立完成推导。",
+    "本条为章节核心概念、基本公式或前置性质综述，建议结合下方定理与例题深化理解。"
+  ];
+
+  function isBoilerplateSecondary(item) {
+    const t = String((item && item.secondary) || "").trim();
+    if (!t) return true;
+    return BOILERPLATE_PROOF_PATTERNS.indexOf(t) !== -1;
+  }
+
   function updateSubjectHeaderUI() {
     document.querySelectorAll("[data-subject]").forEach(function (btn) {
       const isAct = btn.getAttribute("data-subject") === CM.state.activeSubject;
@@ -67,7 +87,6 @@
     const fillWidth = Math.max(4, pct) + "%";
     const hpText = totalMasteredAll + " / " + totalAll;
 
-    setTxt("masteryPctText", pct + "%");
     setTxt("topbarLevelBadge", "LV." + lv);
     setTxt("topbarHpNumbers", hpText);
 
@@ -86,11 +105,25 @@
     }
   }
 
+  let _lastChapListKey = "";
   function renderChapterListOnly() {
     const chapContainer = document.getElementById("chapterListContainer");
     if (!chapContainer) return;
 
     const ds = CM.getActiveDataset();
+    const isTopic = CM.filter.isTopicNavActive(CM.state);
+    const nextKey = [
+      CM.state.activeSubject,
+      CM.state.appMode,
+      CM.state.practiceNavBy,
+      CM.state.selectedVol,
+      isTopic ? CM.state.selectedTopic : CM.state.selectedChap,
+      ds && ds.entries ? ds.entries.length : 0
+    ].join("|");
+    if (nextKey === _lastChapListKey && chapContainer.childElementCount > 0) {
+      return;
+    }
+    _lastChapListKey = nextKey;
     const headingEl = document.getElementById("chapterSectionHeading");
     const pnavToggle = document.getElementById("practiceNavToggle");
     const pnavRow = document.getElementById("practiceNavRow");
@@ -891,7 +924,11 @@
     }
 
     const toggleOpenText = "▾ 收起";
-    const toggleClosedText = item.category === "knowledge" ? "▸ 证明" : "▸ 解答";
+    const toggleClosedText = isBoilerplateSecondary(item)
+      ? "▸ 提示"
+      : item.category === "knowledge"
+        ? "▸ 证明"
+        : "▸ 解答";
 
     const tagsHtml = (item.tags || [])
       .map(function (tg) {
@@ -1036,6 +1073,7 @@
     }
     if (expandAllBtn) {
       expandAllBtn.style.display = isSingle ? "none" : "";
+      expandAllBtn.textContent = CM.state.expandAllOnPage ? "收起" : "展开";
     }
   }
 
@@ -1297,7 +1335,14 @@
       wrap.classList.remove("expanded");
       btn.classList.remove("is-open");
       CM.state.expandedIds.delete(item.id);
-      btn.textContent = item.category === "knowledge" ? "▸ 证明" : "▸ 解答";
+      btn.textContent = isBoilerplateSecondary(item)
+        ? "▸ 提示"
+        : item.category === "knowledge"
+          ? "▸ 证明"
+          : "▸ 解答";
+    }
+    if (CM.state.layer4Open && CM.state.layer4Tab === "inspector" && CM.state.layer4EntryId === item.id) {
+      renderLayer4Content();
     }
   }
 
@@ -1541,7 +1586,7 @@
         if (CM.render.isItemDueNow(e.id, nowTs)) due++;
       }
       if (CM.state.userProgress.starred[e.id]) starred++;
-      if (CM.state.userProgress.notes[e.id] && CM.state.userProgress.notes[e.id].trim()) notes++;
+      if (CM.storage.hasEntryNote(e.id)) notes++;
     }
 
     const totalPct = entries.length ? Math.round((mastered / entries.length) * 100) : 0;
@@ -1633,12 +1678,23 @@
     });
     text = CM.utils.escapeHtml(text);
     text = text.replace(/\*\*([^*]+?)\*\*/g, "<strong>$1</strong>");
+    text = text.replace(/(^|[^\*])\*([^\s*][^*]*?[^\s*]|[^\s*])\*(?!\*)/g, "$1<em>$2</em>");
     text = text.replace(/`([^`]+?)`/g, "<code>$1</code>");
+    text = text.replace(/^#{1,4}\s+(.+)$/gm, "<strong>$1</strong>");
     const paras = text
       .split(/\n{2,}/)
       .map(function (b) {
         const t = b.trim();
-        return t ? "<p>" + t.replace(/\n/g, "<br>") + "</p>" : "";
+        if (!t) return "";
+        if (/^(?:-{3,}|\*{3,})$/.test(t)) return "<hr>";
+        const lines = t.split("\n");
+        if (lines.every(function (ln) { return /^[-*•]\s+/.test(ln.trim()); })) {
+          return "<ul>" + lines.map(function (ln) { return "<li>" + ln.trim().replace(/^[-*•]\s+/, "") + "</li>"; }).join("") + "</ul>";
+        }
+        if (lines.length >= 2 && lines.every(function (ln) { return /^\d+\.\s+/.test(ln.trim()); })) {
+          return "<ol>" + lines.map(function (ln) { return "<li>" + ln.trim().replace(/^\d+\.\s+/, "") + "</li>"; }).join("") + "</ol>";
+        }
+        return "<p>" + lines.join("<br>") + "</p>";
       })
       .join("");
     return paras.replace(/\u0000AM(\d+)\u0000/g, function (_, i) {
@@ -1689,7 +1745,9 @@
     a.href = url;
     a.download = "anki_" + CM.state.activeSubject + "_" + items.length + "cards.txt";
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 1000);
     CM.utils.showToast("已导出 " + items.length + " 张 Anki MathJax 卡片 (.txt)");
   }
 
@@ -1778,11 +1836,13 @@
     CM.state.layer2Floating = false;
     const shell = document.getElementById("hakoniwaShell");
     if (shell) shell.setAttribute("data-depth", nextDepth);
+    document.body.classList.toggle("is-desk-mode", nextDepth === "desk");
 
     const hubOrb = document.getElementById("railHubBtn");
     if (hubOrb) hubOrb.classList.toggle("is-active", nextDepth === "hub");
 
     if (nextDepth === "hub") {
+      resetSinglePracticeTimer();
       closeLayer4Drawer();
       renderLayer1Hub();
       renderSpatialBreadcrumb();
@@ -2286,13 +2346,40 @@
       return;
     }
 
-    if (titleEl) titleEl.innerHTML = CM.render.renderInlineMathText(item.title || "条目延伸视窗", "");
+    const isFw = CM.state.appMode === "framework";
+    const isPrac = CM.state.appMode === "practice";
+    const isProofRevealed = !isPrac || item.category !== "problem" || CM.state.expandAllOnPage || CM.state.expandedIds.has(item.id);
+    const l4DisplayTitle = isFw ? (item.frameworkTitle || item.title) : item.title;
+
+    if (titleEl) titleEl.innerHTML = CM.render.renderInlineMathText(l4DisplayTitle || "条目延伸视窗", "");
     const isStarred = Boolean(CM.state.userProgress.starred[item.id]);
     const st = CM.state.userProgress.status[item.id] || "";
     const noteText = CM.state.userProgress.notes[item.id] || "";
     const noteImgs = Array.isArray(CM.state.userProgress.noteImages[item.id]) ? CM.state.userProgress.noteImages[item.id] : [];
     const isPreview = CM.state.previewNoteIds.has(item.id);
     const pdfOriginHtml = item.origin ? CM.pdf.linkifyOriginPdfPages(item.origin, item.chapterPdfFile) : "";
+
+    let l4MetaHtml = "";
+    if (isFw) {
+      const fwParts = [];
+      if (item.topicTitle) fwParts.push(CM.utils.escapeHtml(item.topicTitle));
+      if (item.topicStage) fwParts.push(CM.render.renderInlineMathText(item.topicStage, ""));
+      if (item.type) fwParts.push(CM.utils.escapeHtml(item.type));
+      l4MetaHtml = fwParts.join(" · ");
+    } else if (isPrac && !isProofRevealed) {
+      const prParts = [
+        CM.state.practiceNavBy === "topic" && item.topicTitle
+          ? CM.utils.escapeHtml(item.topicTitle)
+          : CM.render.renderInlineMathText(item.chapterTitle, ""),
+        CM.utils.escapeHtml(item.type)
+      ];
+      if (item.difficulty) prParts.push(CM.utils.escapeHtml(item.difficulty));
+      l4MetaHtml = prParts.join(" · ");
+    } else {
+      l4MetaHtml =
+        CM.utils.escapeHtml([item.sourceLabel, item.type, item.chapterTitle, item.sectionTitle].filter(Boolean).join(" · ")) +
+        (pdfOriginHtml ? " · " + pdfOriginHtml : "");
+    }
 
     const imgsHtml =
       noteImgs.length > 0
@@ -2346,11 +2433,10 @@
       stepperHtml +
       '<div class="l4-sec-label">TARGET ENTRY // 详览对照</div>' +
       '<div class="l4-entry-title">' +
-      CM.render.renderInlineMathText(item.title, "") +
+      CM.render.renderInlineMathText(l4DisplayTitle, "") +
       "</div>" +
       '<div class="l4-entry-meta">' +
-      CM.utils.escapeHtml([item.sourceLabel, item.type, item.chapterTitle, item.sectionTitle].filter(Boolean).join(" · ")) +
-      (pdfOriginHtml ? " · " + pdfOriginHtml : "") +
+      l4MetaHtml +
       "</div>" +
       '<div class="math-prose">' +
       CM.render.renderMathMarkdown(item.primary, "") +
@@ -2381,10 +2467,14 @@
       (item.secondary && item.secondary.trim()
         ? '<div class="l4-inspector-section">' +
           '<div class="l4-sec-label">PROOF &amp; SOLUTION // 完整推导</div>' +
-          '<div class="math-prose">' +
-          CM.render.renderMathMarkdown(item.secondary, "") +
-          "</div>" +
-          '<div class="proof-qed">□</div>' +
+          (isProofRevealed
+            ? '<div class="math-prose">' +
+              CM.render.renderMathMarkdown(item.secondary, "") +
+              "</div>" +
+              '<div class="proof-qed">□</div>'
+            : '<div style="padding:6px 0;"><button type="button" class="sao-cmd-btn" data-l4-action="reveal-proof" data-id="' +
+              CM.utils.escapeHtml(item.id) +
+              '">▸ 展开解答与原书出处（盲测防剧透）</button></div>') +
           "</div>"
         : "") +
       '<div class="l4-inspector-section">' +
@@ -2479,6 +2569,13 @@
         const act = btn.getAttribute("data-crumb-action");
         if (act === "toggle-l2") {
           toggleLayer2Structure();
+        } else if (act === "focus-l3") {
+          if (CM.state.layer4Open) {
+            closeLayer4Drawer();
+          }
+          const scrollEl = document.getElementById("contentScroll");
+          if (scrollEl) scrollEl.scrollTo({ top: 0, behavior: "smooth" });
+          CM.utils.playSaoSfx("select");
         } else if (act === "focus-l4") {
           openLayer4Inspector(CM.state.layer4EntryId, CM.state.layer4Tab);
         }
@@ -2621,17 +2718,21 @@
 
     const scrollDeskEl = document.getElementById("contentScroll");
     if (scrollDeskEl) {
+      let scrollRafId = 0;
       scrollDeskEl.addEventListener(
         "scroll",
         function () {
-          if (CM.state.layer2Floating && scrollDeskEl.scrollTop <= 20) {
-            CM.state.layer2Floating = false;
-          }
-          const btn = document.getElementById("toggleStructureBtn");
-          if (btn) {
-            const isScrolledDown = scrollDeskEl.scrollTop > 80;
-            btn.classList.toggle("is-active", isScrolledDown ? Boolean(CM.state.layer2Floating) : !CM.state.layer2Collapsed);
-          }
+          if (scrollRafId) return;
+          scrollRafId = requestAnimationFrame(function () {
+            scrollRafId = 0;
+            if (CM.state.layer2Floating && scrollDeskEl.scrollTop <= 20) {
+              CM.state.layer2Floating = false;
+            }
+            if (toggleStructBtn) {
+              const isScrolledDown = scrollDeskEl.scrollTop > 80;
+              toggleStructBtn.classList.toggle("is-active", isScrolledDown ? Boolean(CM.state.layer2Floating) : !CM.state.layer2Collapsed);
+            }
+          });
         },
         { passive: true }
       );
@@ -2766,6 +2867,16 @@
             if (imgInput) imgInput.click();
           } else if (act === "toggle-note-preview") {
             toggleNotePreview(eid, null);
+          } else if (act === "reveal-proof") {
+            const cardEl = document.querySelector('.entry-item[data-entry-id="' + CSS.escape(eid) + '"]');
+            const itemObj = CM.state.entryIndex.get(eid);
+            if (cardEl && itemObj) {
+              if (!CM.state.expandedIds.has(eid)) toggleCardProof(cardEl, itemObj);
+              else renderLayer4Content();
+            } else {
+              CM.state.expandedIds.add(eid);
+              renderLayer4Content();
+            }
           }
         }
       });

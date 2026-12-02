@@ -30,19 +30,28 @@
     constructor() {
       const savedSfx = safeGetStorage(BOOT_SFX_KEY);
       this.enabled = savedSfx !== "0";
-      this.audio = new Audio("assets/boot/asuna_boot.mp3");
-      this.audio.preload = "auto";
-      this.audio.volume = 0.88;
+      this.srcUrl = "assets/boot/asuna_boot.mp3";
+      this.audio = null;
       this.started = false;
       this.blocked = false;
     }
 
-    tryStart(t = 0) {
-      if (!this.enabled || !this.audio || t >= 6.8) return;
-      try {
+    ensureAudio() {
+      if (!this.audio) {
+        this.audio = new Audio(this.srcUrl);
+        this.audio.preload = "auto";
         this.audio.volume = 0.88;
-        this.audio.currentTime = Math.max(0, Math.min(6.8, t));
-        const p = this.audio.play();
+      }
+      return this.audio;
+    }
+
+    tryStart(t = 0) {
+      if (!this.enabled || t >= 6.8) return;
+      try {
+        const audio = this.ensureAudio();
+        audio.volume = 0.88;
+        audio.currentTime = Math.max(0, Math.min(6.8, t));
+        const p = audio.play();
         this.started = true;
         if (p && typeof p.catch === "function") {
           p.catch(() => {
@@ -99,6 +108,17 @@
           this.audio.currentTime = 0;
           this.audio.volume = 0.88;
         } catch (e) {}
+      }
+    }
+
+    release() {
+      this.stop();
+      if (this.audio) {
+        try {
+          this.audio.removeAttribute("src");
+          this.audio.load();
+        } catch (e) {}
+        this.audio = null;
       }
     }
 
@@ -174,18 +194,22 @@
         });
       }
 
-      // 左侧暗空区微光数学符号（Column math 专属）
+      // 左侧暗空区微光数学符号（Column math 专属，按字号分桶减少每帧 font 切换）
       const symbols = ["∫", "∑", "∂", "lim", "det", "∇", "λ", "∀", "∃", "⊗", "ℝⁿ", "□"];
+      const fontBuckets = [14, 18, 22];
       for (let i = 0; i < 16; i++) {
+        const size = fontBuckets[i % fontBuckets.length];
         this.glyphs.push({
           text: symbols[i % symbols.length],
           x: 0.06 + rand() * 0.46,
           y: 0.10 + rand() * 0.80,
           spdY: 0.009 + rand() * 0.015,
-          size: 13 + rand() * 12,
+          size: size,
+          font: `italic ${size}px Georgia, "Noto Serif SC", serif`,
           phase: rand() * Math.PI * 2
         });
       }
+      this.glyphs.sort((a, b) => a.size - b.size);
 
       // 终章向上消散星尘
       for (let i = 0; i < 52; i++) {
@@ -202,11 +226,19 @@
       }
 
       this.resize();
-      window.addEventListener("resize", () => this.resize());
+      this._onResize = () => this.resize();
+      window.addEventListener("resize", this._onResize);
+    }
+
+    destroy() {
+      if (this._onResize) {
+        window.removeEventListener("resize", this._onResize);
+        this._onResize = null;
+      }
     }
 
     resize() {
-      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.dpr = Math.min(window.devicePixelRatio || 1, 1.35);
       this.w = Math.max(1, this.canvas.clientWidth || window.innerWidth);
       this.h = Math.max(1, this.canvas.clientHeight || window.innerHeight);
       const nw = Math.round(this.w * this.dpr);
@@ -469,12 +501,16 @@
         ctx.save();
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
+        let curFont = "";
         for (const g of this.glyphs) {
           const x = g.x * this.w + px * 0.3;
           const y = (((g.y - t * g.spdY) % 1) + 1) % 1 * this.h + py * 0.3;
           const pulse = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 1.4 + g.phase));
           const a = glyphAlpha * pulse * 0.24;
-          ctx.font = `italic ${g.size.toFixed(0)}px Georgia, "Noto Serif SC", serif`;
+          if (curFont !== g.font) {
+            curFont = g.font;
+            ctx.font = curFont;
+          }
           ctx.fillStyle = `rgba(167, 243, 208, ${a.toFixed(3)})`;
           ctx.fillText(g.text, x, y);
         }
@@ -554,6 +590,16 @@
     document.dispatchEvent(new CustomEvent("columnmath:boot-pref-changed", { detail: { enabled: Boolean(val) } }));
   }
 
+  let _bootPlaying = false;
+
+  function revealWorkbenchBackground() {
+    document.documentElement.classList.remove("boot-playing");
+    const wpImg = document.getElementById("wallpaperImg");
+    if (wpImg && !wpImg.getAttribute("src") && wpImg.dataset && wpImg.dataset.src) {
+      wpImg.src = wpImg.dataset.src;
+    }
+  }
+
   function initBootOverlay(forceReplay = false) {
     const overlay = document.getElementById("bootOverlay");
     if (!overlay) return;
@@ -565,11 +611,14 @@
     const pinnedSec = params.has("t") ? parseFloat(params.get("t")) : null;
 
     if (noBoot || (!forceBoot && !isBootAutoEnabled())) {
+      _bootPlaying = false;
+      revealWorkbenchBackground();
       overlay.classList.add("is-hidden");
       overlay.setAttribute("aria-hidden", "true");
       window.ColumnMathBoot = {
         replay: () => initBootOverlay(true),
         skip: () => {},
+        isPlaying: () => false,
         isAutoEnabled: isBootAutoEnabled,
         setAutoEnabled: setBootAutoEnabled
       };
@@ -580,6 +629,8 @@
     const imgLine = document.getElementById("bootImgLine");
     const imgNeon = document.getElementById("bootImgNeon");
     const imgNight = document.getElementById("bootImgNight");
+    const irisCanvas = document.getElementById("bootIris");
+    const irisCtx = irisCanvas ? irisCanvas.getContext("2d") : null;
     const fxCanvas = document.getElementById("bootFx");
     const cutin = document.getElementById("bootCutin");
     const subtitle = document.getElementById("bootSubtitle");
@@ -588,18 +639,77 @@
     const btnSfx = document.getElementById("bootBtnSfx");
     const btnSkip = document.getElementById("bootBtnSkip");
 
-    const fx = new BootFX(fxCanvas);
+    let fx = new BootFX(fxCanvas);
     const sfx = new BootAudio();
 
     let rafId = 0;
+    let playSeq = 0;
     let startTime = performance.now();
     let active = true;
+    _bootPlaying = true;
     let skipping = false;
     let skipStart = 0;
     let mx = 0;
     let my = 0;
     let smx = 0;
     let smy = 0;
+    let lastIrisPct = -1;
+
+    const sizeIrisCanvas = () => {
+      if (!irisCanvas) return;
+      const cw = Math.max(320, Math.round((window.innerWidth || 1280) * 0.5));
+      const ch = Math.max(180, Math.round((window.innerHeight || 720) * 0.5));
+      if (irisCanvas.width !== cw) irisCanvas.width = cw;
+      if (irisCanvas.height !== ch) irisCanvas.height = ch;
+    };
+
+    const drawIris = (rPct) => {
+      if (!irisCanvas || !irisCtx) return;
+      if (rPct >= 132) {
+        if (irisCanvas.style.display !== "none") {
+          irisCtx.clearRect(0, 0, irisCanvas.width, irisCanvas.height);
+          irisCanvas.style.display = "none";
+        }
+        return;
+      }
+      if (irisCanvas.style.display === "none") {
+        irisCanvas.style.display = "";
+      }
+      if (Math.abs(rPct - lastIrisPct) < 0.15) return;
+      lastIrisPct = rPct;
+      const iw = irisCanvas.width;
+      const ih = irisCanvas.height;
+      const cx = iw * 0.75;
+      const cy = ih * 0.15;
+      const maxR = Math.hypot(iw * 0.75, ih * 0.85);
+      const rInner = Math.max(0, (rPct - 14) / 100) * maxR;
+      const rOuter = Math.max(1, (rPct / 100) * maxR);
+      const grad = irisCtx.createRadialGradient(cx, cy, rInner, cx, cy, rOuter);
+      grad.addColorStop(0, "rgba(4,7,14,0)");
+      grad.addColorStop(1, "#04070e");
+      irisCtx.clearRect(0, 0, iw, ih);
+      irisCtx.fillStyle = grad;
+      irisCtx.fillRect(0, 0, iw, ih);
+    };
+
+    const ensureBootImages = () => {
+      [imgLine, imgNeon, imgNight].forEach((im) => {
+        if (im && !im.getAttribute("src") && im.dataset && im.dataset.src) {
+          im.src = im.dataset.src;
+        }
+      });
+    };
+
+    const predecodeBootImages = (maxWaitMs = 280) => {
+      const decodes = [imgLine, imgNeon, imgNight].map((im) => {
+        if (!im || typeof im.decode !== "function") return Promise.resolve();
+        return im.decode().catch(() => {});
+      });
+      return Promise.race([
+        Promise.all(decodes),
+        new Promise((resolve) => setTimeout(resolve, maxWaitMs))
+      ]);
+    };
 
     const syncSfxButton = () => {
       if (btnSfx) {
@@ -616,27 +726,41 @@
     const finishBoot = () => {
       if (!active) return;
       active = false;
+      _bootPlaying = false;
+      playSeq++;
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
-      sfx.stop();
+      sfx.release();
+      if (fx) fx.destroy();
+      if (fxCanvas && fxCanvas.width) {
+        fxCanvas.width = 0;
+        fxCanvas.height = 0;
+      }
+      if (irisCanvas && irisCanvas.width) {
+        irisCanvas.width = 0;
+        irisCanvas.height = 0;
+      }
+      revealWorkbenchBackground();
       overlay.classList.add("is-hidden");
       overlay.classList.remove("is-active", "is-dissolving");
       overlay.setAttribute("aria-hidden", "true");
       if (window.ColumnMathPortal && typeof window.ColumnMathPortal.openOnBoot === "function") {
-        window.ColumnMathPortal.openOnBoot();
+        window.ColumnMathPortal.openOnBoot({ startAudio: true });
       }
+      window.dispatchEvent(new CustomEvent("columnmath:boot-done"));
     };
 
     const triggerSkip = () => {
       if (!active || skipping) return;
       skipping = true;
       skipStart = performance.now();
+      revealWorkbenchBackground();
       overlay.classList.add("is-dissolving");
       sfx.fadeOutAndStop();
       if (window.ColumnMathPortal && typeof window.ColumnMathPortal.openOnBoot === "function") {
-        window.ColumnMathPortal.openOnBoot();
+        window.ColumnMathPortal.openOnBoot({ muteAudio: true });
       }
     };
 
@@ -659,27 +783,27 @@
         cam.style.transform = `translate3d(${dx.toFixed(2)}px,${dy.toFixed(2)}px,0) scale(${breathScale.toFixed(4)})`;
       }
 
-      // 径向扩展遮罩（从亚丝娜明眸处 75% 13% 向全身与剑刃扩散）
+      // 径向扩展遮罩（改由半分辨率 2D Canvas 遮罩实现，消除每帧 CSS mask-image 软光栅重绘）
       const rPct = 14 + smooth(0.0, 1.35, t) * 22 + smooth(1.35, 3.10, t) * 98;
-      const maskVal = `radial-gradient(circle at 75% 15%, #000 ${Math.max(0, rPct - 14).toFixed(1)}%, transparent ${rPct.toFixed(1)}%)`;
+      drawIris(rPct);
 
       const opLine = smooth(0.06, 0.72, t) * (1 - smooth(2.2, 3.6, t));
       if (imgLine) {
         imgLine.style.opacity = opLine.toFixed(3);
-        imgLine.style.webkitMaskImage = maskVal;
-        imgLine.style.maskImage = maskVal;
       }
 
       const opNeon = smooth(1.35, 2.70, t) * (1 - smooth(3.35, 4.45, t));
       if (imgNeon) {
         imgNeon.style.opacity = opNeon.toFixed(3);
-        imgNeon.style.webkitMaskImage = maskVal;
-        imgNeon.style.maskImage = maskVal;
       }
 
       const opNight = smooth(3.05, 4.05, t);
       if (imgNight) {
         imgNight.style.opacity = opNight.toFixed(3);
+      }
+
+      if (t >= 5.75) {
+        revealWorkbenchBackground();
       }
 
       // 左侧系统遥测小字
@@ -714,9 +838,9 @@
         subtitle.style.transform = `translate3d(0, ${((1 - sIn) * 8).toFixed(1)}px, 0)`;
       }
 
-      // 终章暖白纸张渐亮，提前铺开底层 SAO 菜单后再整体淡出，杜绝露底正文闪烁
+      // 终章暖白纸张渐亮，提前铺开底层 SAO 菜单后再整体淡出，杜绝露底正文闪烁（静音铺开，待完全结束后再启过场音频）
       if (t >= 6.45 && window.ColumnMathPortal && typeof window.ColumnMathPortal.openOnBoot === "function") {
-        window.ColumnMathPortal.openOnBoot();
+        window.ColumnMathPortal.openOnBoot({ muteAudio: true });
       }
       if (paperVeil) {
         const bloomOp = smoother(5.85, 6.85, t);
@@ -735,11 +859,19 @@
     };
 
     const startPlayback = () => {
+      ensureBootImages();
+      sizeIrisCanvas();
+      lastIrisPct = -1;
+      if (fx) fx.destroy();
+      fx = new BootFX(fxCanvas);
       active = true;
+      _bootPlaying = true;
       skipping = false;
+      const mySeq = ++playSeq;
       startTime = performance.now();
       syncThemeVeil();
       syncSfxButton();
+      document.documentElement.classList.add("boot-playing");
       overlay.classList.remove("is-hidden", "is-dissolving");
       overlay.classList.add("is-active");
       overlay.setAttribute("aria-hidden", "false");
@@ -748,7 +880,7 @@
       sfx.reset();
 
       const tick = (now) => {
-        if (!active) return;
+        if (!active || mySeq !== playSeq) return;
         if (skipping) {
           const el = (now - skipStart) / 420;
           const p = clamp(el);
@@ -770,8 +902,12 @@
       };
 
       if (rafId) cancelAnimationFrame(rafId);
-      applyFrame(pinnedSec !== null && !Number.isNaN(pinnedSec) ? pinnedSec : 0);
-      rafId = requestAnimationFrame(tick);
+      predecodeBootImages(280).then(() => {
+        if (!active || mySeq !== playSeq) return;
+        if (!skipping) startTime = performance.now();
+        applyFrame(pinnedSec !== null && !Number.isNaN(pinnedSec) ? pinnedSec : 0);
+        rafId = requestAnimationFrame(tick);
+      });
     };
 
     // 交互绑定（仅绑定一次）
@@ -823,6 +959,7 @@
     window.ColumnMathBoot = {
       replay: startPlayback,
       skip: triggerSkip,
+      isPlaying: () => _bootPlaying,
       isAutoEnabled: isBootAutoEnabled,
       setAutoEnabled: setBootAutoEnabled
     };
@@ -836,9 +973,10 @@
       if (overlay) {
         overlay.classList.remove("is-hidden");
       }
-      initBootOverlay();
+      initBootOverlay(true);
     },
     skip: function () {},
+    isPlaying: () => _bootPlaying,
     isAutoEnabled: isBootAutoEnabled,
     setAutoEnabled: setBootAutoEnabled
   };

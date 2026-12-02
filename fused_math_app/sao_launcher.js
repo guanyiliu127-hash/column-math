@@ -136,13 +136,23 @@
       const src = this.sfxSources[kind];
       if (!src) return false;
       try {
-        let base = this.sfxCache[src];
-        if (!base) {
-          base = new Audio(src);
-          base.preload = "auto";
-          this.sfxCache[src] = base;
+        let entry = this.sfxCache[src];
+        if (!entry) {
+          const pool = [];
+          for (let i = 0; i < 3; i++) {
+            const a = new Audio(src);
+            a.preload = "auto";
+            pool.push(a);
+          }
+          entry = { pool: pool, idx: 0 };
+          this.sfxCache[src] = entry;
         }
-        const clip = base.cloneNode(true);
+        const clip = entry.pool[entry.idx];
+        entry.idx = (entry.idx + 1) % entry.pool.length;
+        if (clip.readyState > 0) {
+          clip.pause();
+          clip.currentTime = 0;
+        }
         clip.volume = Math.max(0, Math.min(1, volume));
         clip.play().catch(() => {});
         return true;
@@ -422,6 +432,9 @@
         const now = this.ctx.currentTime;
         this.bgmGain.gain.cancelScheduledValues(now);
         this.bgmGain.gain.setValueAtTime(0.0001, now);
+        if (this.ctx.state === "running") {
+          this.ctx.suspend().catch(() => {});
+        }
       }
     }
   }
@@ -442,9 +455,11 @@
 
   function syncPortalStatsHud() {
     const appBridge = window.ColumnMathApp;
+    const defaultTotal = portalState.subject === "advanced_algebra" ? 1159 : 2786;
     const stats = appBridge && typeof appBridge.getMasteryStats === "function"
       ? appBridge.getMasteryStats()
-      : { mastered: 0, total: 3899, pct: 0 };
+      : { mastered: 0, total: defaultTotal, pct: 0 };
+    if (!stats.total) stats.total = defaultTotal;
 
     const pct = Math.max(0, Math.min(100, stats.pct || 0));
     const lv = 1 + Math.floor((pct / 100) * 99);
@@ -553,9 +568,11 @@
     overlay.classList.add("is-open");
     overlay.setAttribute("aria-hidden", "false");
 
-    audioEngine.playSfx("open");
-    if (audioEngine.portalBgmEnabled) {
-      audioEngine.startBgm();
+    if (!o.muteAudio) {
+      audioEngine.playSfx("open");
+      if (audioEngine.portalBgmEnabled) {
+        audioEngine.startBgm();
+      }
     }
     syncWorkspaceBgmMenuBtn();
   }
@@ -748,12 +765,21 @@
   };
 
   window.ColumnMathPortal = {
-    openOnBoot: () => {
-      if (portalState.hasShownInitial) return;
-      portalState.hasShownInitial = true;
+    openOnBoot: (opts) => {
+      const o = opts || {};
       const q = new URLSearchParams(window.location.search);
       if (q.get("noportal") === "1") return;
-      openSaoPortal({ step: 1 });
+      if (o.startAudio && portalState.isOpen) {
+        audioEngine.playSfx("open");
+        if (audioEngine.portalBgmEnabled) {
+          audioEngine.startBgm();
+        }
+        syncWorkspaceBgmMenuBtn();
+        return;
+      }
+      if (portalState.hasShownInitial) return;
+      portalState.hasShownInitial = true;
+      openSaoPortal({ step: 1, muteAudio: Boolean(o.muteAudio) });
     },
     open: (opts) => openSaoPortal(opts),
     isOpen: () => portalState.isOpen

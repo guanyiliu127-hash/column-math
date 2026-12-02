@@ -142,7 +142,7 @@
     return o.appMode === "framework" || (o.appMode === "practice" && o.practiceNavBy === "topic");
   }
 
-  function matchesFilters(item, opts, nowTs) {
+  function matchesCommonFilters(item, opts, nowTs) {
     if (opts.focusedEntryId) {
       return item.id === opts.focusedEntryId;
     }
@@ -153,14 +153,6 @@
     if (opts.statusFilter === "review" && !CM.render.isItemInReviewQueue(item.id, nowTs)) return false;
     if (opts.statusFilter === "mastered" && CM.state.userProgress.status[item.id] !== "mastered") return false;
     if (opts.statusFilter === "notes" && !CM.storage.hasEntryNote(item.id)) return false;
-
-    if (opts.appMode !== "framework" && opts.selectedSource !== "all") {
-      if (!item.sourceGroups || item.sourceGroups.indexOf(opts.selectedSource) === -1) return false;
-    }
-    if (!matchesTypeFilter(item, opts.selectedType)) return false;
-    if (opts.appMode !== "framework" && opts.selectedDiff !== "all") {
-      if (item.category !== "problem" || item.difficulty !== opts.selectedDiff) return false;
-    }
 
     if (isTopicNavActive(opts)) {
       if (opts.selectedTopic !== "all" && item.topicId !== opts.selectedTopic) return false;
@@ -183,6 +175,26 @@
           return false;
         }
       }
+    }
+    return true;
+  }
+
+  function matchesSourceFilter(item, opts) {
+    if (opts.appMode === "framework" || opts.selectedSource === "all") return true;
+    return Boolean(item.sourceGroups && item.sourceGroups.indexOf(opts.selectedSource) !== -1);
+  }
+
+  function matchesDiffFilter(item, opts) {
+    if (opts.appMode === "framework" || opts.selectedDiff === "all") return true;
+    return item.category === "problem" && item.difficulty === opts.selectedDiff;
+  }
+
+  function matchesFilters(item, opts, nowTs) {
+    if (!matchesCommonFilters(item, opts, nowTs)) return false;
+    if (!opts.focusedEntryId) {
+      if (!matchesSourceFilter(item, opts)) return false;
+      if (!matchesTypeFilter(item, opts.selectedType)) return false;
+      if (!matchesDiffFilter(item, opts)) return false;
     }
     return true;
   }
@@ -286,27 +298,29 @@
     const typeCounts = { all: 0 };
     const diffCounts = { all: 0, 基础: 0, 强化: 0, 压轴: 0 };
 
-    const snapNoSource = Object.assign({}, snap, { selectedSource: "all" });
-    const snapNoType = Object.assign({}, snap, { selectedType: "all" });
-    const snapNoDiff = Object.assign({}, snap, { selectedDiff: "all" });
-
     for (let i = 0; i < entries.length; i++) {
       const item = entries[i];
-      if (matchesFilters(item, snapNoSource, nowTs)) {
+      if (!matchesCommonFilters(item, snap, nowTs)) continue;
+
+      const okSource = snap.focusedEntryId ? true : matchesSourceFilter(item, snap);
+      const okType = snap.focusedEntryId ? true : matchesTypeFilter(item, snap.selectedType);
+      const okDiff = snap.focusedEntryId ? true : matchesDiffFilter(item, snap);
+
+      if (okType && okDiff) {
         sourceCounts.all++;
         const sgs = item.sourceGroups || [];
         for (let j = 0; j < sgs.length; j++) {
           sourceCounts[sgs[j]] = (sourceCounts[sgs[j]] || 0) + 1;
         }
       }
-      if (matchesFilters(item, snapNoType, nowTs)) {
+      if (okSource && okDiff) {
         typeCounts.all++;
         typeCounts[item.typeGroup] = (typeCounts[item.typeGroup] || 0) + 1;
         if (CM.cfg.THEOREM_FAMILY_TYPES.has(item.typeGroup)) {
           typeCounts["定理+命题+推论"] = (typeCounts["定理+命题+推论"] || 0) + 1;
         }
       }
-      if (matchesFilters(item, snapNoDiff, nowTs)) {
+      if (okSource && okType) {
         diffCounts.all++;
         if (item.category === "problem" && item.difficulty) {
           diffCounts[item.difficulty] = (diffCounts[item.difficulty] || 0) + 1;

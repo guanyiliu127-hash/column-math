@@ -103,6 +103,18 @@ html, body {
   contain: strict;
 }
 
+.wallpaper-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(250, 249, 246, var(--wp-scrim-light, 0.08));
+}
+
+[data-theme="dark"] .wallpaper-stage::after {
+  background: rgba(16, 17, 20, var(--wp-scrim-dark, 0.28));
+}
+
 body.has-wallpaper .wallpaper-stage {
   display: block;
 }
@@ -1100,6 +1112,18 @@ body.has-wallpaper .reading-column {
   font-size: 0.86em;
   color: var(--text-secondary);
 }
+.math-prose hr.md-hr {
+  border: none;
+  border-top: 1px dashed var(--hairline-strong);
+  margin: 12px 0;
+}
+.math-prose strong.md-heading {
+  display: block;
+  margin: 6px 0 4px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  color: var(--text-ink);
+}
 
 /* 极简底行：左对齐轻量「▸ 解答」+ 弱化纯文字标签 */
 .entry-action-row {
@@ -1655,7 +1679,6 @@ mark.search-hl {
   .image-lightbox,
   .note-img-del-btn,
   .modal-header,
-  .paper-summary-banner button,
   .overview-details {
     display: none !important;
   }
@@ -2596,21 +2619,43 @@ mark.search-hl {
   object-position: 66% 46%;
   opacity: 0;
   pointer-events: none;
-  will-change: opacity, transform, -webkit-mask-image, mask-image;
+  will-change: opacity, transform;
 }
 
 .boot-layer-line {
-  z-index: 2;
+  z-index: 1;
   mix-blend-mode: screen;
 }
 
 .boot-layer-neon {
-  z-index: 3;
+  z-index: 2;
   mix-blend-mode: screen;
+}
+
+.boot-iris {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+  will-change: opacity;
 }
 
 .boot-layer-night {
   z-index: 4;
+}
+
+/* 开机动画全屏播放期间暂停底层壁纸与箱庭壳层绘制，避免抢占主线程与 GPU 合成 */
+html.boot-playing .wallpaper-stage,
+html.boot-playing .hakoniwa-ambient-grid,
+html.boot-playing .hakoniwa-ambient-ring,
+html.boot-playing .hakoniwa-shell {
+  visibility: hidden;
+}
+
+html.boot-playing .hakoniwa-ambient-ring img {
+  animation-play-state: paused;
 }
 
 .boot-fx {
@@ -3344,6 +3389,17 @@ body.sao-locked .hakoniwa-ambient-ring {
   height: 100%;
   object-fit: contain;
   animation: saoTechSpin 90s linear infinite;
+}
+
+body.is-desk-mode .hakoniwa-ambient-ring img {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hakoniwa-ambient-ring img,
+  .sao-tech-ring img {
+    animation: none !important;
+  }
 }
 
 /* 主箱庭壳层 */

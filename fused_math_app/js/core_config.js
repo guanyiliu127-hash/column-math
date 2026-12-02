@@ -283,8 +283,6 @@
   const LAST_FLOOR_KEY = "column_math_last_floor_v1";
   const VALID_APP_MODES = new Set(["practice", "framework", "book"]);
 
-  const scriptLoadPromises = {};
-
   function playSaoSfx(kind) {
     try {
       if (window.ColumnMathAudio && typeof window.ColumnMathAudio.playSfx === "function") {

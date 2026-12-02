@@ -27,6 +27,8 @@
     CM.state.selectedTag = "all";
     CM.state.currentPage = 1;
     CM.state.singleIndex = 0;
+    CM.state.expandAllOnPage = false;
+    CM.state.expandedIds.clear();
     CM.ui.resetSinglePracticeTimer();
 
     CM.ui.updateSubjectHeaderUI();
@@ -79,14 +81,16 @@
       CM.state.selectedSource = "all";
       CM.state.selectedDiff = "all";
       if (CM.cfg.PROBLEM_ONLY_TYPES.has(CM.state.selectedType)) CM.state.selectedType = "all";
+      CM.state.expandAllOnPage = false;
+      CM.state.expandedIds.clear();
       CM.ui.resetSinglePracticeTimer();
     } else if (nextMode === "practice") {
       if (CM.cfg.KNOWLEDGE_ONLY_TYPES.has(CM.state.selectedType)) CM.state.selectedType = "all";
       CM.state.expandedIds.clear();
       CM.state.expandAllOnPage = false;
-      const expBtn = document.getElementById("toggleExpandAllBtn");
-      if (expBtn) expBtn.textContent = "展开";
     } else {
+      CM.state.expandAllOnPage = false;
+      CM.state.expandedIds.clear();
       CM.ui.resetSinglePracticeTimer();
     }
 
@@ -151,6 +155,17 @@
         targetCard.classList.add("is-flash-target");
       }
     }, 30);
+  }
+
+  function advanceSinglePracticeAfterMark(curId, markFn) {
+    if (!curId) return;
+    markFn(curId);
+    const nextList = CM.filter.getFilteredEntries();
+    const stillAtSameSlot = nextList[CM.state.singleIndex] && nextList[CM.state.singleIndex].id === curId;
+    if (stillAtSameSlot) {
+      CM.state.singleIndex++;
+    }
+    CM.ui.renderMainContent();
   }
 
   function bindEvents() {
@@ -307,16 +322,12 @@
         }
         if (e.key === "1" && curId) {
           e.preventDefault();
-          CM.ui.applyMarkMastered(curId);
-          CM.state.singleIndex++;
-          CM.ui.renderMainContent();
+          advanceSinglePracticeAfterMark(curId, CM.ui.applyMarkMastered);
           return;
         }
         if (e.key === "2" && curId) {
           e.preventDefault();
-          CM.ui.applyMarkReview(curId);
-          CM.state.singleIndex++;
-          CM.ui.renderMainContent();
+          advanceSinglePracticeAfterMark(curId, CM.ui.applyMarkReview);
           return;
         }
         if (e.key === "ArrowLeft") {
@@ -327,7 +338,7 @@
           }
           return;
         }
-        if (e.key === "ArrowRight") {
+        if (e.key === "ArrowRight" || (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "n")) {
           e.preventDefault();
           CM.state.singleIndex++;
           CM.ui.renderMainContent();
@@ -662,21 +673,13 @@
       if (e.target.closest("#singleMasterNextBtn")) {
         const cardEl = document.querySelector("#cardsContainer .entry-item");
         const curId = cardEl ? cardEl.getAttribute("data-entry-id") : null;
-        if (curId) {
-          CM.ui.applyMarkMastered(curId);
-          CM.state.singleIndex++;
-          CM.ui.renderMainContent();
-        }
+        advanceSinglePracticeAfterMark(curId, CM.ui.applyMarkMastered);
         return;
       }
       if (e.target.closest("#singleReviewNextBtn")) {
         const cardEl = document.querySelector("#cardsContainer .entry-item");
         const curId = cardEl ? cardEl.getAttribute("data-entry-id") : null;
-        if (curId) {
-          CM.ui.applyMarkReview(curId);
-          CM.state.singleIndex++;
-          CM.ui.renderMainContent();
-        }
+        advanceSinglePracticeAfterMark(curId, CM.ui.applyMarkReview);
       }
     });
 
@@ -869,7 +872,9 @@
       a.href = url;
       a.download = "fused_math_workbench_progress.json";
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(function () {
+        URL.revokeObjectURL(url);
+      }, 1000);
       CM.utils.showToast("已导出学习记录");
     });
 
@@ -963,6 +968,7 @@
       );
     },
     enterFromPortal: async function (subjectKey, nextMode) {
+      await runHydrationOnce();
       CM.state.focusedEntryId = null;
       CM.state.statusFilter = "all";
       CM.state.selectedTopic = "all";
@@ -1000,16 +1006,20 @@
   /* ==========================================================================
      启动入口
      ========================================================================== */
-  async function initApp() {
-    CM.storage.loadUserProgress();
-    CM.ui.loadLastFloor();
-    bindEvents();
-    CM.ui.bindHakoniwaEvents();
-    CM.ui.updateSubjectHeaderUI();
-    CM.ui.syncNavModeButtons();
+  let _hydratePromise = null;
+  function runHydrationOnce() {
+    if (!_hydratePromise) {
+      _hydratePromise = CM.storage.hydrateAsyncStorageAndDesktopSync().catch(function () {});
+    }
+    return _hydratePromise;
+  }
 
+  let _initialDataStarted = false;
+  async function startDataAndRender() {
+    if (_initialDataStarted) return;
+    _initialDataStarted = true;
     try {
-      await CM.storage.hydrateAsyncStorageAndDesktopSync();
+      await runHydrationOnce();
       await CM.filter.ensureSubjectLoaded(CM.state.activeSubject);
       CM.ui.updateProgressUI();
       CM.ui.renderSidebarFilters();
@@ -1025,6 +1035,23 @@
           "</p></div>";
       }
     }
+  }
+
+  function initApp() {
+    CM.storage.loadUserProgress();
+    CM.ui.loadLastFloor();
+    bindEvents();
+    CM.ui.bindHakoniwaEvents();
+    CM.ui.updateSubjectHeaderUI();
+    CM.ui.syncNavModeButtons();
+
+    if (window.ColumnMathBoot && typeof window.ColumnMathBoot.isPlaying === "function" && window.ColumnMathBoot.isPlaying()) {
+      window.addEventListener("columnmath:boot-done", function () {
+        startDataAndRender();
+      }, { once: true });
+      return;
+    }
+    startDataAndRender();
   }
 
   if (document.readyState === "loading") {

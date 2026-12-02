@@ -13,18 +13,16 @@
   <!-- 100% 本地离线 KaTeX 0.16.9 -->
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
   <script src="vendor/katex/katex.min.js"></script>
-  <link rel="stylesheet" href="style.css?v=35">
-  <link rel="preload" as="image" href="assets/boot/boot_line.webp">
-  <link rel="preload" as="image" href="assets/boot/boot_neon.webp">
-  <link rel="preload" as="image" href="assets/boot/boot_night.webp">
+  <link rel="stylesheet" href="style.css?v=38">
 </head>
 <body class="has-wallpaper sao-locked">
   <!-- ==================== Column math 沉浸式开机动画遮罩 ==================== -->
   <div id="bootOverlay" class="boot-overlay" aria-label="Column math 开机动画">
     <div id="bootCam" class="boot-cam">
-      <img id="bootImgLine" class="boot-layer boot-layer-line" src="assets/boot/boot_line.webp" alt="" decoding="sync">
-      <img id="bootImgNeon" class="boot-layer boot-layer-neon" src="assets/boot/boot_neon.webp" alt="" decoding="sync">
-      <img id="bootImgNight" class="boot-layer boot-layer-night" src="assets/boot/boot_night.webp" alt="Column math" decoding="sync">
+      <img id="bootImgLine" class="boot-layer boot-layer-line" data-src="assets/boot/boot_line.webp" alt="" decoding="async">
+      <img id="bootImgNeon" class="boot-layer boot-layer-neon" data-src="assets/boot/boot_neon.webp" alt="" decoding="async">
+      <canvas id="bootIris" class="boot-iris" aria-hidden="true"></canvas>
+      <img id="bootImgNight" class="boot-layer boot-layer-night" data-src="assets/boot/boot_night.webp" alt="Column math" decoding="async">
     </div>
     <canvas id="bootFx" class="boot-fx"></canvas>
     <div id="bootTelemetry" class="boot-telemetry">COLUMN MATH // INITIALIZING</div>
@@ -50,9 +48,17 @@
     (function(){
       try {
         var q = new URLSearchParams(window.location.search);
-        if (q.get("noboot") === "1" || (q.get("boot") !== "1" && localStorage.getItem("fused_math_boot_anim_v1") === "0")) {
-          var ov = document.getElementById("bootOverlay");
+        var skipBoot = q.get("noboot") === "1" || (q.get("boot") !== "1" && !q.has("t") && localStorage.getItem("fused_math_boot_anim_v1") === "0");
+        var ov = document.getElementById("bootOverlay");
+        if (skipBoot) {
+          document.documentElement.classList.remove("boot-playing");
           if (ov) { ov.classList.add("is-hidden"); ov.setAttribute("aria-hidden", "true"); }
+        } else {
+          document.documentElement.classList.add("boot-playing");
+          ["bootImgLine", "bootImgNeon", "bootImgNight"].forEach(function (id) {
+            var im = document.getElementById(id);
+            if (im && im.dataset && im.dataset.src) im.src = im.dataset.src;
+          });
         }
       } catch (e) {}
     })();
@@ -79,7 +85,7 @@
             <div class="sao-hp-track">
               <div class="sao-hp-fill" id="saoHpFill" style="width: 4%;"></div>
             </div>
-            <span class="sao-hp-numbers" id="saoHpNumbers">0 / 3899</span>
+            <span class="sao-hp-numbers" id="saoHpNumbers">0 / 2786</span>
           </div>
         </div>
       </div>
@@ -104,7 +110,7 @@
             <button type="button" class="sao-node-btn active" data-sao-subject="math_analysis" aria-pressed="true">
               <span class="sao-node-body">
                 <span class="sao-node-title">Mathematical Analysis</span>
-                <span class="sao-node-desc">9 Topics · 2,740 Entries</span>
+                <span class="sao-node-desc">9 Topics · 2,786 Entries</span>
               </span>
             </button>
 
@@ -185,8 +191,18 @@
 
   <!-- 原生 HiDPI 4K 原图壁纸层（保持线稿与公式锐利） -->
   <div class="wallpaper-stage" id="wallpaperLayer" aria-hidden="true">
-    <img class="wallpaper-img" id="wallpaperImg" src="assets/wallpaper_234.jpg" alt="" decoding="async">
+    <img class="wallpaper-img" id="wallpaperImg" data-src="assets/wallpaper_234.jpg" alt="" decoding="async">
   </div>
+  <script>
+    (function(){
+      if (!document.documentElement.classList.contains("boot-playing")) {
+        var wp = document.getElementById("wallpaperImg");
+        if (wp && !wp.getAttribute("src") && wp.dataset && wp.dataset.src) {
+          wp.src = wp.dataset.src;
+        }
+      }
+    })();
+  </script>
   <div class="hakoniwa-ambient-grid" aria-hidden="true"></div>
   <div class="hakoniwa-ambient-ring" aria-hidden="true">
     <img src="assets/sao/tech_circle.png" alt="" decoding="async">
@@ -432,7 +448,7 @@
             <span class="sao-hp-track sao-hp-track-mini">
               <span class="sao-hp-fill" id="topbarHpFill" style="width: 4%;"></span>
             </span>
-            <span class="sao-hp-numbers" id="topbarHpNumbers">0 / 3899</span>
+            <span class="sao-hp-numbers" id="topbarHpNumbers">0 / 2786</span>
           </button>
         </div>
       </header>
@@ -657,9 +673,9 @@
         <label class="wp-slider-field">
           <div class="wp-slider-head">
             <span>背景通透度</span>
-            <span class="wp-slider-val" id="wpVividVal">62%</span>
+            <span class="wp-slider-val" id="wpVividVal">92%</span>
           </div>
-          <input type="range" id="wpVividRange" min="15" max="100" step="1" value="62">
+          <input type="range" id="wpVividRange" min="15" max="100" step="1" value="92">
         </label>
         <label class="wp-slider-field">
           <div class="wp-slider-head">
@@ -731,14 +747,14 @@
   <div class="toast-msg" id="toastMsg">操作成功</div>
 
   <!-- 开机动画、SAO 过场导航与经典离线模块链 (100% file:// 兼容，无需 ES Module) -->
-  <script src="boot_intro.js?v=4"></script>
-  <script src="sao_launcher.js?v=3"></script>
-  <script src="js/core_config.js?v=3"></script>
-  <script src="js/storage_sync.js?v=2"></script>
-  <script src="js/math_render.js?v=1"></script>
-  <script src="js/filter_engine.js?v=1"></script>
-  <script src="js/graph_engine.js?v=2"></script>
-  <script src="js/hakoniwa_ui.js?v=2"></script>
-  <script src="app.js?v=16"></script>
+  <script src="boot_intro.js?v=7"></script>
+  <script src="sao_launcher.js?v=5"></script>
+  <script src="js/core_config.js?v=4"></script>
+  <script src="js/storage_sync.js?v=5"></script>
+  <script src="js/math_render.js?v=2"></script>
+  <script src="js/filter_engine.js?v=2"></script>
+  <script src="js/graph_engine.js?v=3"></script>
+  <script src="js/hakoniwa_ui.js?v=4"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>

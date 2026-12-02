@@ -16,6 +16,7 @@ dedup_and_merge.py — 考研数学知识库 v4.0 规范化去重、推论归拢
 from __future__ import annotations
 
 import copy
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,13 @@ BOILERPLATE_PROOFS = {
     "该条目主要以结论记忆为主,证明细节请参考基础教材或结合相关例题推导.",
     "该结论由基本定义或前置定理直接导出（详见本节讲义推导与下方例题应用）。",
     "该结论由基本定义或前置定理直接导出(详见本节讲义推导与下方例题应用).",
+    "本结论可由本节前置定义或上方相邻定理直接推得，详见本节配套例题应用。",
+    "**提示与解析.** 本题为讲义留作读者同步演练的巩固题，其核心变形与放缩步骤同本节上方紧邻例题及对应定理完全一致，建议对照上方基本公式与方法独立推导验证。",
+    "以上小题在原书精选汇编中仅收录题干或已将核心提示融入题目条件，建议结合本节核心定理独立推导，或点击本条目的 PDF 页码直达原书核对。",
+    "本节核心公式与方法梳理，详见上方完整讲义表述及下方配套定理与例题。",
+    "基本定义与核心概念界定，请结合本节后续定理及典型例题深入理解。",
+    "提示：请结合本节定理与核心方法独立完成推导。",
+    "本条为章节核心概念、基本公式或前置性质综述，建议结合下方定理与例题深化理解。",
 }
 
 # ============================================================================
@@ -380,18 +388,23 @@ def classify_type_group_v4(category: str, raw_type: str, bucket: str, title: str
 # ============================================================================
 # 5. supp_p 多题打包卡片精准单题拆分器（100% 零丢失解答）
 # ============================================================================
-_PAT_BULLET = re.compile(r"^\s*-\s+\*{0,2}([^：:\n]{1,48}?)\*{0,2}\s*[：:]\s*(.*)$")
+_PAT_BULLET_TOP = re.compile(r"^-\s+\*{0,2}((?:[^：:\n（(]|（[^）]*）|\([^)]*\)){1,64}?)\*{0,2}\s*[：:]\s*(.*)$")
+_PAT_BULLET_INDENT = re.compile(r"^\s*-\s+\*{0,2}((?:[^：:\n（(]|（[^）]*）|\([^)]*\)){1,64}?)\*{0,2}\s*[：:]\s*(.*)$")
 _PAT_NUM = re.compile(r"^(\d{1,2})\.\s+(.*)$")
 
 
 def _parse_labeled_blocks(text: str) -> list[tuple[str, str]]:
     lines = (text or "").strip().splitlines()
+    # 若文本使用顶格 "- ..." 作为顶级题目分割，则缩进的 "  - ..." 子项保持归属父块
+    has_top_bullet = any(_PAT_BULLET_TOP.match(ln) for ln in lines)
+    pat_bullet = _PAT_BULLET_TOP if has_top_bullet else _PAT_BULLET_INDENT
+
     blocks: list[tuple[str, str]] = []
     cur_label: str | None = None
     cur_lines: list[str] = []
     for ln in lines:
-        m1 = _PAT_BULLET.match(ln)
-        m2 = _PAT_NUM.match(ln) if not m1 else None
+        m1 = pat_bullet.match(ln)
+        m2 = _PAT_NUM.match(ln) if (not m1 and not has_top_bullet) else None
         if m1:
             if cur_label is not None:
                 blocks.append((cur_label, "\n".join(cur_lines).strip()))
@@ -413,53 +426,85 @@ def _parse_labeled_blocks(text: str) -> list[tuple[str, str]]:
     return blocks
 
 
+def _parse_label_token_info(label: str) -> tuple[bool, set[str], set[str]]:
+    """
+    将题号标签拆解为 (是否含节号前缀, 节号限定 token 集, 裸题号 token 集)。
+    若存在多个 `&`/`和`/`vs` 并联子段且含各自节号（如 "例 3.5.1 & 3.5.3 题 1–4"），分段独立提取防止串号。
+    """
+    raw = label.replace("**", "").strip()
+    raw = re.sub(r"（[^）]*）", "", raw)
+    raw = re.sub(r"\([^)]*\)", "", raw)
+    raw = re.sub(r"[–—\-~]\s*$", "", raw).strip()
+
+    sub_segments = re.split(r"\s*(?:&|和|vs)\s*", raw) if len(re.findall(r"\d+\.\d+", raw)) >= 2 else [raw]
+
+    has_sec = False
+    sec_tokens: set[str] = set()
+    bare_tokens: set[str] = set()
+
+    for seg in sub_segments:
+        s = seg.strip()
+        if not s:
+            continue
+        s = re.sub(r"第\s*(\d+)\s*题", r"题 \1", s)
+        sec_prefix = ""
+        m_sec = re.match(r"^(?:谢|程[一二三]?|习题|总习题)?\s*(\d+(?:\.\d+)+)\s*(?:题|例)?\s*(.*)$", s)
+        if m_sec:
+            has_sec = True
+            sec_prefix = m_sec.group(1) + "#"
+            s = m_sec.group(2).strip()
+            if not s:
+                # 诸如 "例 3.5.1" 自身即完整节例号
+                sec_tokens.add(sec_prefix.rstrip("#"))
+                continue
+        else:
+            s = re.sub(r"^(?:谢|程[一二三]?)\s+", "", s)
+
+        grp_prefix = ""
+        m_grp = re.match(r"^(第?[一二三]组?|综合题?)\s*[-–—]?\s*(.+)$", s)
+        if m_grp:
+            g = m_grp.group(1).replace("第", "").replace("组", "")
+            grp_prefix = g + "-"
+            s = m_grp.group(2).strip()
+
+        s = re.sub(r"^(?:例题?|习题?|补充题?|总习题?|练习题?|思考题?|题)\s*", "", s).strip()
+
+        for part in re.split(r"[,，、&和与\s]+", s):
+            part = part.strip().strip(".")
+            if not part:
+                continue
+            mr = re.match(r"^(\d+)[–—\-~](\d+)$", part)
+            if mr:
+                a, b = int(mr.group(1)), int(mr.group(2))
+                if 0 <= b - a <= 25:
+                    for x in range(a, b + 1):
+                        bare_tokens.add(f"{grp_prefix}{x}")
+                        if sec_prefix:
+                            sec_tokens.add(f"{sec_prefix}{grp_prefix}{x}")
+                else:
+                    bare_tokens.add(f"{grp_prefix}{part}")
+                    if sec_prefix:
+                        sec_tokens.add(f"{sec_prefix}{grp_prefix}{part}")
+            else:
+                bare_tokens.add(f"{grp_prefix}{part}")
+                if sec_prefix:
+                    sec_tokens.add(f"{sec_prefix}{grp_prefix}{part}")
+
+    return has_sec, sec_tokens, bare_tokens
+
+
 def _extract_label_tokens(label: str) -> set[str]:
     """将各种题号标签（如 '题 17(3)–(4)', '第 7 题（可数）', '第一组 1', '谢 5.5.2 题 1'）归一化为可匹配 token 集合。"""
-    s = label.replace("**", "").strip()
-    # 移除中文/英文括号注释（如 "（超经典！）" 或 "(3)–(4)"）
-    s = re.sub(r"（[^）]*）", "", s)
-    s = re.sub(r"\([^)]*\)", "", s)
-    s = re.sub(r"[–—\-~]\s*$", "", s).strip()
+    _, sec_toks, bare_toks = _parse_label_token_info(label)
+    return sec_toks | bare_toks
 
-    # 识别 "第 7 题"
-    s = re.sub(r"第\s*(\d+)\s*题", r"题 \1", s)
-    # 识别章节前缀如 "4.5.2 题 2" / "谢 5.5.2 题 1" / "习题 2.2 题 7" / "程三 15.1 题 27"
-    sec_prefix = ""
-    m_sec = re.match(r"^(?:谢|程[一二三]?|习题|总习题)?\s*(\d+(?:\.\d+)+)\s*(?:题|例)?\s*(.+)$", s)
-    if m_sec:
-        sec_prefix = m_sec.group(1) + "#"
-        s = m_sec.group(2).strip()
 
-    # 识别分组前缀如 "一-9", "第一组 1", "综合题 4"
-    grp_prefix = ""
-    m_grp = re.match(r"^(第?[一二三]组?|综合题?)\s*[-–—]?\s*(.+)$", s)
-    if m_grp:
-        g = m_grp.group(1).replace("第", "").replace("组", "")
-        grp_prefix = g + "-"
-        s = m_grp.group(2).strip()
-
-    s = re.sub(r"^(?:例题?|习题?|补充题?|总习题?|练习题?|思考题?|题)\s*", "", s).strip()
-
-    tokens: set[str] = set()
-    for part in re.split(r"[,，、&和与\s]+", s):
-        part = part.strip().strip(".")
-        if not part:
-            continue
-        mr = re.match(r"^(\d+)[–—\-~](\d+)$", part)
-        if mr:
-            a, b = int(mr.group(1)), int(mr.group(2))
-            if 0 <= b - a <= 25:
-                for x in range(a, b + 1):
-                    tokens.add(f"{sec_prefix}{grp_prefix}{x}")
-                    if sec_prefix:
-                        tokens.add(f"{grp_prefix}{x}")
-            else:
-                tokens.add(f"{sec_prefix}{grp_prefix}{part}")
-        else:
-            tokens.add(f"{sec_prefix}{grp_prefix}{part}")
-            if sec_prefix:
-                tokens.add(f"{grp_prefix}{part}")
-    return tokens
+def _labels_match(q_info: tuple[bool, set[str], set[str]], s_info: tuple[bool, set[str], set[str]]) -> bool:
+    q_has_sec, q_sec, q_bare = q_info
+    s_has_sec, s_sec, s_bare = s_info
+    if q_has_sec and s_has_sec:
+        return bool(q_sec & s_sec)
+    return bool((q_sec | q_bare) & (s_sec | s_bare))
 
 
 def _dollars_balanced(text: str) -> bool:
@@ -494,17 +539,17 @@ def split_supp_problem_entry(entry: dict[str, Any]) -> tuple[list[dict[str, Any]
     if len(q_real) <= 1 or len(s_real) <= 1:
         return [entry], False
 
-    s_tokens = [_extract_label_tokens(sl) for sl, _ in s_real]
+    s_tokens = [_parse_label_token_info(sl) for sl, _ in s_real]
     used_s: set[int] = set()
     matched_q: list[tuple[str, str, str]] = []
     unmatched_q: list[tuple[str, str]] = []
 
     for ql, qb in q_real:
-        qt = _extract_label_tokens(ql)
+        qt = _parse_label_token_info(ql)
         found = []
         for si, (sl, sb) in enumerate(s_real):
             st = s_tokens[si]
-            if qt and st and (qt & st):
+            if _labels_match(qt, st):
                 found.append((si, sl, sb))
                 used_s.add(si)
         if found:
@@ -1055,3 +1100,307 @@ def write_optimization_manifest(reports: list[dict[str, Any]], out_path: Path) -
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text("\n".join(lines), encoding="utf-8")
+
+
+# ============================================================================
+# 9. 公共 JSON 知识库加载器（供 build_app_data.py 与 build_derivatives.py 共用）
+# ============================================================================
+def classify_sources(subject: str, bucket: str, raw_source: str) -> tuple[list[str], str]:
+    """返回 (sourceGroups 列表, 卡片显示的精简来源标签)。"""
+    s = (raw_source or "").strip()
+    if bucket == "core":
+        if subject == "math_analysis":
+            return ["core"], "华师大第5版主线"
+        return ["core"], "王高代第5版主线"
+
+    if bucket == "fusion":
+        label = f"多书深化 · {s}" if s else "多书深化注记"
+        groups = ["fusion"]
+        if "谢惠民" in s:
+            groups.append("xie")
+        if "程艺" in s:
+            groups.append("cheng")
+        if "李扬" in s:
+            groups.append("liyang")
+        if "王高代" in s or "王萼芳" in s:
+            groups.append("wang")
+        return groups, label
+
+    if bucket in ("ly_k", "ly_p"):
+        return ["liyang"], "李扬强化讲义"
+
+    groups = []
+    if "谢惠民" in s:
+        groups.append("xie")
+    if "程艺" in s:
+        groups.append("cheng")
+    if "王萼芳" in s or "王高代" in s:
+        groups.append("wang")
+    if "李扬" in s:
+        groups.append("liyang")
+    if not groups:
+        groups = ["wang" if subject == "advanced_algebra" else "xie"]
+
+    if "谢惠民" in s and "程艺" in s:
+        label = "谢惠民 & 程艺"
+    elif "谢惠民" in s:
+        if "上册" in s or "上" in s:
+            label = "谢惠民 · 上册"
+        elif "下册" in s or "下" in s:
+            label = "谢惠民 · 下册"
+        else:
+            label = "谢惠民讲义"
+    elif "程艺" in s:
+        if "第一册" in s:
+            label = "程艺 · 第一册"
+        elif "第二册" in s:
+            label = "程艺 · 第二册"
+        elif "第三册" in s:
+            label = "程艺 · 第三册"
+        else:
+            label = "程艺讲义"
+    elif "王萼芳" in s or "王高代" in s:
+        label = "王高代第5版原书"
+    else:
+        label = s or "补充资料"
+
+    return groups, label
+
+
+def get_vol_group(subject: str, ch_num: int, ch_vol: str) -> str:
+    if subject == "math_analysis":
+        return "下册" if ch_vol == "下册" else "上册"
+    return "第1–5章" if 1 <= ch_num <= 5 else "第6–10章及附录"
+
+
+def load_raw_subject_entries(json_path: Path) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
+    """读取上游只读知识库 JSON 并生成统一结构的 chapters_meta 与原始 entries 列表。"""
+    raw = json.loads(json_path.read_text(encoding="utf-8"))
+    subject = raw["subject"]
+    prefix = "MA" if subject == "math_analysis" else "AA"
+
+    chapters_meta: list[dict[str, Any]] = []
+    entries: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    order_counter = 0
+
+    def register_entry(entry: dict[str, Any]) -> None:
+        nonlocal order_counter
+        eid = entry["id"]
+        if eid in seen_ids:
+            idx = 2
+            while f"{eid}-{idx}" in seen_ids:
+                idx += 1
+            eid = f"{eid}-{idx}"
+            entry["id"] = eid
+        seen_ids.add(eid)
+        order_counter += 1
+        entry["order"] = order_counter
+        entries.append(entry)
+
+    for ch in raw["chapters"]:
+        ch_num = ch["number"]
+        ch_slug = ch["slug"]
+        ch_title = ch["title"]
+        ch_vol = ch["volume"]
+        vol_group = get_vol_group(subject, ch_num, ch_vol)
+
+        sec_metas: list[dict[str, Any]] = []
+        ch_total = 0
+        ch_k = 0
+        ch_p = 0
+
+        for sec in ch["sections"]:
+            sec_id = sec["id"]
+            sec_title = sec["title"]
+            sec_book_pages = sec.get("book_pages", "")
+            sec_pdf_pages = sec.get("pdf_pages", "")
+            sec_refs = sec.get("xie_cheng_refs", [])
+            sec_count = 0
+
+            def add_item(
+                *,
+                eid: str,
+                category: str,
+                bucket: str,
+                raw_src: str,
+                raw_type: str,
+                code: str,
+                title: str,
+                primary: str,
+                secondary: str,
+                difficulty: str,
+                origin: str,
+                tags: list[str],
+            ) -> None:
+                nonlocal sec_count, ch_k, ch_p
+                src_groups, src_label = classify_sources(subject, bucket, raw_src)
+                register_entry({
+                    "id": eid,
+                    "subject": subject,
+                    "category": category,
+                    "bucket": bucket,
+                    "sourceGroups": src_groups,
+                    "sourceLabel": src_label,
+                    "code": code,
+                    "type": raw_type,
+                    "typeGroup": classify_type_group_v4(category, raw_type, bucket, title),
+                    "title": title,
+                    "primary": primary,
+                    "secondary": secondary,
+                    "difficulty": difficulty,
+                    "origin": origin,
+                    "tags": tags,
+                    "chapterSlug": ch_slug,
+                    "chapterNumber": ch_num,
+                    "chapterTitle": ch_title,
+                    "volGroup": vol_group,
+                    "sectionId": sec_id,
+                    "sectionTitle": sec_title,
+                })
+                sec_count += 1
+                if category == "knowledge":
+                    ch_k += 1
+                else:
+                    ch_p += 1
+
+            for idx, item in enumerate(sec.get("core_theorems", []), 1):
+                raw_type = item.get("type") or "定理"
+                code = item.get("code") or ""
+                title = item.get("title") or code or "主线核心条目"
+                display_title = f"{code} · {title}" if code and code not in title else title
+                origin_parts = [p for p in [f"书 p.{sec_book_pages}" if sec_book_pages else "", f"PDF p.{sec_pdf_pages}" if sec_pdf_pages else ""] if p]
+                add_item(
+                    eid=f"{prefix}-CORE-{sec_id}-{idx:02d}",
+                    category="knowledge",
+                    bucket="core",
+                    raw_src="",
+                    raw_type=raw_type,
+                    code=code,
+                    title=display_title,
+                    primary=item.get("statement", ""),
+                    secondary=item.get("proof_outline", ""),
+                    difficulty="",
+                    origin=" / ".join(origin_parts),
+                    tags=["主线核心", raw_type],
+                )
+
+            for idx, item in enumerate(sec.get("fusion_notes", []), 1):
+                raw_src = item.get("source", "")
+                add_item(
+                    eid=f"{prefix}-FUSION-{sec_id}-{idx:02d}",
+                    category="knowledge",
+                    bucket="fusion",
+                    raw_src=raw_src,
+                    raw_type="深化注记",
+                    code="",
+                    title=item.get("topic") or "多书融合深化注记",
+                    primary=item.get("content", ""),
+                    secondary="",
+                    difficulty="",
+                    origin=raw_src,
+                    tags=["多书深化", "思想贯通"],
+                )
+
+            for idx, item in enumerate(sec.get("supplement_knowledge", []), 1):
+                raw_type = item.get("type") or "命题"
+                code = item.get("code") or ""
+                title = item.get("title") or code
+                display_title = f"{code} · {title}" if code and code not in title else title
+                add_item(
+                    eid=item.get("id") or f"{prefix}-SUPPK-{sec_id}-{idx:02d}",
+                    category="knowledge",
+                    bucket="supp_k",
+                    raw_src=item.get("source", ""),
+                    raw_type=raw_type,
+                    code=code,
+                    title=display_title,
+                    primary=item.get("statement", ""),
+                    secondary=item.get("proof", ""),
+                    difficulty="",
+                    origin=item.get("origin", ""),
+                    tags=list(item.get("tags") or []),
+                )
+
+            for idx, item in enumerate(sec.get("liyang_knowledge", []), 1):
+                code = item.get("code") or ""
+                add_item(
+                    eid=item.get("id") or f"{prefix}-LYK-{sec_id}-{idx:02d}",
+                    category="knowledge",
+                    bucket="ly_k",
+                    raw_src=item.get("source", "李扬强化讲义"),
+                    raw_type=item.get("type") or "定理",
+                    code=code,
+                    title=item.get("title") or code,
+                    primary=item.get("statement", ""),
+                    secondary=item.get("proof", ""),
+                    difficulty="",
+                    origin=item.get("origin", ""),
+                    tags=list(item.get("tags") or []),
+                )
+
+            for idx, item in enumerate(sec.get("supplement_problems", []), 1):
+                raw_type = item.get("type") or "习题"
+                code = item.get("code") or ""
+                title = item.get("title") or code
+                display_title = f"{code} · {title}" if code and code not in title else title
+                add_item(
+                    eid=item.get("id") or f"{prefix}-SUPPP-{sec_id}-{idx:02d}",
+                    category="problem",
+                    bucket="supp_p",
+                    raw_src=item.get("source", ""),
+                    raw_type=raw_type,
+                    code=code,
+                    title=display_title,
+                    primary=item.get("question", ""),
+                    secondary=item.get("solution", ""),
+                    difficulty=item.get("difficulty") or "强化",
+                    origin=item.get("origin", ""),
+                    tags=list(item.get("tags") or []),
+                )
+
+            for idx, item in enumerate(sec.get("liyang_problems", []), 1):
+                code = item.get("code") or ""
+                add_item(
+                    eid=item.get("id") or f"{prefix}-LYP-{sec_id}-{idx:02d}",
+                    category="problem",
+                    bucket="ly_p",
+                    raw_src=item.get("source", "李扬强化讲义"),
+                    raw_type=item.get("type") or "例题",
+                    code=code,
+                    title=item.get("title") or code,
+                    primary=item.get("question", ""),
+                    secondary=item.get("solution", ""),
+                    difficulty=item.get("difficulty") or "强化",
+                    origin=item.get("origin", ""),
+                    tags=list(item.get("tags") or []),
+                )
+
+            ch_total += sec_count
+            sec_metas.append({
+                "id": sec_id,
+                "title": sec_title,
+                "book_pages": sec_book_pages,
+                "pdf_pages": sec_pdf_pages,
+                "xie_cheng_refs": sec_refs,
+                "count": sec_count,
+            })
+
+        chapters_meta.append({
+            "slug": ch_slug,
+            "number": ch_num,
+            "title": ch_title,
+            "volume": ch_vol,
+            "volGroup": vol_group,
+            "book_pages": ch.get("book_pages", ""),
+            "pdf_pages": ch.get("pdf_pages", ""),
+            "pdf_file": ch.get("pdf_file", ""),
+            "summary": ch.get("summary", ""),
+            "cross_refs": ch.get("cross_refs", []),
+            "sections": sec_metas,
+            "knowledgeCount": ch_k,
+            "problemCount": ch_p,
+            "totalCount": ch_total,
+        })
+
+    return raw, chapters_meta, entries

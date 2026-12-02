@@ -601,7 +601,7 @@
     pane.innerHTML =
       '<div class="graph-node-head">' +
       "<h4>" +
-      CM.utils.escapeHtml(node.label) +
+      CM.render.renderInlineMathText(node.label, "") +
       "</h4>" +
       "<p>" +
       CM.utils.escapeHtml(node.sub) +

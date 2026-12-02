@@ -102,18 +102,45 @@
     return displayMode ? "$$" + CM.utils.escapeHtml(tex) + "$$" : "$" + CM.utils.escapeHtml(tex) + "$";
   }
 
-  function applyHighlight(escapedText, highlightQuery) {
-    if (!highlightQuery || !highlightQuery.trim()) return escapedText;
-    const words = highlightQuery.trim().split(/\s+/).filter(Boolean);
-    let out = escapedText;
-    for (let i = 0; i < words.length; i++) {
-      const qClean = words[i].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      if (!qClean) continue;
-      try {
-        const re = new RegExp("(" + qClean + ")", "gi");
-        out = out.replace(re, '<mark class="search-hl">$1</mark>');
-      } catch (e) {}
+  function applyHighlight(htmlFragment, highlightQuery) {
+    if (!highlightQuery || !highlightQuery.trim()) return htmlFragment;
+    const words = Array.from(
+      new Set(
+        highlightQuery
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean)
+          .map(function (w) {
+            return w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          })
+      )
+    ).sort(function (a, b) {
+      return b.length - a.length;
+    });
+    if (!words.length) return htmlFragment;
+
+    let re;
+    try {
+      re = new RegExp("(" + words.join("|") + ")", "gi");
+    } catch (e) {
+      return htmlFragment;
     }
+
+    // 仅对 HTML 标签、实体与数学占位符之外的纯文本段做高亮，防止破坏公式还原或标签属性
+    const tokenRe = /(<[^>]+>|\u0000M(?:B|I)?_\d+\u0000|&(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#x[0-9a-fA-F]+);)/g;
+    const parts = String(htmlFragment).split(tokenRe);
+    for (let i = 0; i < parts.length; i += 2) {
+      if (parts[i]) {
+        parts[i] = parts[i].replace(re, '<mark class="search-hl">$1</mark>');
+      }
+    }
+    return parts.join("");
+  }
+
+  function applyInlineMarkdown(escapedText) {
+    let out = escapedText.replace(/\*\*([^*]+?)\*\*/g, "<strong>$1</strong>");
+    out = out.replace(/(^|[^\*])\*([^\s*][^*]*?[^\s*]|[^\s*])\*(?!\*)/g, "$1<em>$2</em>");
+    out = out.replace(/`([^`]+?)`/g, "<code>$1</code>");
     return out;
   }
 
@@ -134,9 +161,8 @@
     });
 
     text = CM.utils.escapeHtml(text);
+    text = applyInlineMarkdown(text);
     text = applyHighlight(text, highlightQuery);
-    text = text.replace(/\*\*([^*]+?)\*\*/g, "<strong>$1</strong>");
-    text = text.replace(/`([^`]+?)`/g, "<code>$1</code>");
 
     return text.replace(/\u0000M_(\d+)\u0000/g, function (_, idxStr) {
       const item = store[Number(idxStr)];
@@ -162,16 +188,16 @@
     });
 
     text = CM.utils.escapeHtml(text);
-    text = applyHighlight(text, highlightQuery);
-
-    text = text.replace(/\*\*([^*]+?)\*\*/g, "<strong>$1</strong>");
-    text = text.replace(/`([^`]+?)`/g, "<code>$1</code>");
-    text = text.replace(/^###\s+(.+)$/gm, "<strong>$1</strong>");
+    text = applyInlineMarkdown(text);
+    text = text.replace(/^#{1,4}\s+(.+)$/gm, '<strong class="md-heading">$1</strong>');
 
     const blocks = text.split(/\n{2,}/);
     const htmlBlocks = blocks.map(function (blk) {
       const trimmed = blk.trim();
       if (!trimmed) return "";
+      if (/^(?:-{3,}|\*{3,})$/.test(trimmed)) {
+        return '<hr class="md-hr">';
+      }
       const lines = trimmed.split("\n");
       const allBullets = lines.every(function (ln) {
         return /^[-*•]\s+/.test(ln.trim());
@@ -187,10 +213,24 @@
           "</ul>"
         );
       }
+      const allOrdered = lines.length >= 2 && lines.every(function (ln) {
+        return /^\d+\.\s+/.test(ln.trim());
+      });
+      if (allOrdered) {
+        return (
+          "<ol>" +
+          lines
+            .map(function (ln) {
+              return "<li>" + ln.trim().replace(/^\d+\.\s+/, "") + "</li>";
+            })
+            .join("") +
+          "</ol>"
+        );
+      }
       return "<p>" + lines.join("<br>") + "</p>";
     });
 
-    let html = htmlBlocks.join("");
+    let html = applyHighlight(htmlBlocks.join(""), highlightQuery);
 
     html = html.replace(/\u0000M(B|I)_(\d+)\u0000/g, function (_, kind, idxStr) {
       const item = store[Number(idxStr)];

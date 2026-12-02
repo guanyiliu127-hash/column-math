@@ -7,7 +7,7 @@
 | 目录 / 文件 | 说明 | 详细文档 |
 | :--- | :--- | :--- |
 | `fused_math_app/` | 100% 离线交互式学习与刷题工作台（本地 KaTeX 0.16.9、SRS 间隔重复、全文检索、A4 打印、桌面启动器） | [fused_math_app/README.md](fused_math_app/README.md) |
-| `fused_knowledge_base/` | 双科 35 篇（112 小节、3,292 条结构化内容）融合知识库 Markdown 与 JSON 数据源 | [fused_knowledge_base/README.md](fused_knowledge_base/README.md) |
+| `fused_knowledge_base/` | 双科 35 篇（112 小节、3,292 条上游结构化内容，经前端清洗拆分后为 3,945 条规范卡片）融合知识库 Markdown 与 JSON 数据源 | [fused_knowledge_base/README.md](fused_knowledge_base/README.md) |
 | `study_derivatives/` | 衍生学习资料：Anki 速记卡包（`.apkg` / `.txt`）、定理证明依赖图谱、高频反例速查与全库勘误报告 | [全库核对与勘误报告.md](study_derivatives/全库核对与勘误报告.md) |
 | `03_规划与目录索引/` | 原书 PDF 目录索引与页码定位辅助脚本 | [PDF_目录总索引.md](03_规划与目录索引/PDF_目录总索引.md) |
 | `启动 Column math.vbs` | Windows 一键静默启动 `fused_math_app/launcher.py` 原生桌面窗口 | — |
@@ -26,8 +26,9 @@
 
 ## 数据重建
 
-当上游 `fused_knowledge_base/` 更新后，可在项目根目录重新打包应用数据：
+当上游 `fused_knowledge_base/` 更新后，可在项目根目录重新打包应用数据与依赖图谱：
 
 ```powershell
 python fused_math_app/build_app_data.py
+python study_derivatives/build_derivatives.py
 ```

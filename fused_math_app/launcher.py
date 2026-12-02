@@ -38,6 +38,7 @@ USER_DATA_DIR = APP_DIR / "user_data"
 BACKUP_FILE = USER_DATA_DIR / "progress_backup.json"
 HISTORY_DIR = USER_DATA_DIR / "history"
 BROWSER_PROFILE_DIR = USER_DATA_DIR / "browser_profile"
+ACTIVE_PORT_FILE = USER_DATA_DIR / ".active_port"
 APP_ICON_ICO = APP_DIR / "assets" / "column_math_234.ico"
 
 DEFAULT_PORT = 18765
@@ -51,7 +52,7 @@ _launched_browser_pid = 0
 
 
 def _apply_win32_window_appearance(theme: str = "light", target_pid: int = 0) -> int:
-    """在 Windows 上同步原生长窗口标题栏颜色（DWM）及应用图标（app_icon.ico）。"""
+    """在 Windows 上同步原生长窗口标题栏颜色（DWM）及应用图标（column_math_234.ico）。"""
     if sys.platform != "win32":
         return 0
     try:
@@ -140,20 +141,60 @@ def _find_chromium_browser() -> str | None:
     return None
 
 
-def _check_existing_instance(port: int) -> bool:
+def _probe_instance_port(port: int, timeout: float = 0.15) -> int | None:
     try:
         url = f"http://127.0.0.1:{port}/api/ping"
-        with urllib.request.urlopen(url, timeout=0.6) as resp:
+        with urllib.request.urlopen(url, timeout=timeout) as resp:
             if resp.status == 200:
                 data = json.loads(resp.read().decode("utf-8"))
-                return bool(
+                if (
                     data.get("ok")
                     and data.get("mode") == "desktop"
                     and str(data.get("workspace", "")).lower() == str(WORKSPACE_ROOT).lower()
-                )
+                ):
+                    return port
     except Exception:
-        return False
-    return False
+        return None
+    return None
+
+
+def _find_existing_instance_port(preferred_port: int) -> int | None:
+    candidates: list[int] = []
+    if ACTIVE_PORT_FILE.is_file():
+        try:
+            saved = int(ACTIVE_PORT_FILE.read_text(encoding="utf-8").strip())
+            if 1024 <= saved <= 65535:
+                candidates.append(saved)
+        except Exception:
+            pass
+    if preferred_port not in candidates:
+        candidates.append(preferred_port)
+
+    if len(candidates) == 1:
+        found = _probe_instance_port(candidates[0])
+    else:
+        results: list[int] = []
+        threads: list[threading.Thread] = []
+
+        def _worker(p: int) -> None:
+            hit = _probe_instance_port(p)
+            if hit is not None:
+                results.append(hit)
+
+        for p in candidates:
+            t = threading.Thread(target=_worker, args=(p,), daemon=True)
+            t.start()
+            threads.append(t)
+        for t in threads:
+            t.join(timeout=0.22)
+        found = results[0] if results else None
+
+    if found is None and ACTIVE_PORT_FILE.is_file():
+        try:
+            ACTIVE_PORT_FILE.unlink()
+        except OSError:
+            pass
+    return found
 
 
 def _pick_free_port(preferred: int) -> int:
@@ -176,7 +217,11 @@ def _save_backup_payload(raw_bytes: bytes) -> dict:
         raise ValueError("Backup payload must be a JSON object")
 
     _ensure_dirs()
-    formatted = json.dumps(parsed, ensure_ascii=False, indent=2).encode("utf-8")
+    # 含大量笔记附图时改用紧凑 JSON，显著降低长期使用时的磁盘占用与序列化耗时
+    if len(raw_bytes) > 512 * 1024:
+        formatted = json.dumps(parsed, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    else:
+        formatted = json.dumps(parsed, ensure_ascii=False, indent=2).encode("utf-8")
 
     with _backup_lock:
         tmp_path = BACKUP_FILE.with_suffix(".json.tmp")
@@ -187,7 +232,9 @@ def _save_backup_payload(raw_bytes: bytes) -> dict:
         if now - _last_snapshot_ts >= SNAPSHOT_MIN_INTERVAL_SEC or not list(HISTORY_DIR.glob("progress_*.json")):
             stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             snap_path = HISTORY_DIR / f"progress_{stamp}.json"
-            snap_path.write_bytes(formatted)
+            snap_tmp = snap_path.with_suffix(".json.tmp")
+            snap_tmp.write_bytes(formatted)
+            os.replace(snap_tmp, snap_path)
             _last_snapshot_ts = now
 
             snaps = sorted(HISTORY_DIR.glob("progress_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
@@ -198,6 +245,42 @@ def _save_backup_payload(raw_bytes: bytes) -> dict:
                     pass
 
     return {"ok": True, "bytes": len(formatted), "path": str(BACKUP_FILE)}
+
+
+def _clean_browser_profile_bloat() -> tuple[int, float]:
+    """安全清理 Edge 独立 profile 中的非用户后台组件与遥测缓存，绝不触碰 IndexedDB/localStorage。"""
+    if not BROWSER_PROFILE_DIR.is_dir():
+        return 0, 0.0
+    bloat_dirs = [
+        "component_crx_cache",
+        "ProvenanceData",
+        "Edge Entity Extraction",
+        "Edge Wallet",
+        "Edge Shopping",
+        "Subresource Filter",
+        "EdgeLanguageDetectionModel",
+        "Speech Recognition",
+        "Safe Browsing",
+        "ZxcvbnData",
+        "hyphen-data",
+        "BrowserMetrics",
+        "DeferredBrowserMetrics",
+        "Crashpad",
+        "Edge Sidebar",
+    ]
+    removed_dirs = 0
+    freed_bytes = 0
+    for rel in bloat_dirs:
+        target = BROWSER_PROFILE_DIR / rel
+        if target.is_dir():
+            try:
+                size = sum(f.stat().st_size for f in target.rglob("*") if f.is_file())
+                shutil.rmtree(target, ignore_errors=True)
+                removed_dirs += 1
+                freed_bytes += size
+            except OSError:
+                pass
+    return removed_dirs, round(freed_bytes / (1024 * 1024), 2)
 
 
 class WorkbenchHandler(http.server.SimpleHTTPRequestHandler):
@@ -222,10 +305,21 @@ class WorkbenchHandler(http.server.SimpleHTTPRequestHandler):
         ".ico": "image/x-icon",
     }
 
+    _STATIC_CACHE_EXTS = (".woff2", ".woff", ".ttf", ".webp", ".png", ".jpg", ".jpeg", ".mp3", ".wav", ".ico")
+
     def log_message(self, format: str, *args) -> None:
         # 桌面无控制台静默运行，仅在显式开启 --verbose 时打印日志
         if getattr(self.server, "verbose", False):
             super().log_message(format, *args)
+
+    def end_headers(self) -> None:
+        path_only = getattr(self, "path", "").split("?", 1)[0].lower()
+        if not path_only.startswith("/api/") and path_only not in ("/", "/index.html", "/favicon.ico"):
+            if path_only.endswith(self._STATIC_CACHE_EXTS):
+                self.send_header("Cache-Control", "public, max-age=86400")
+            else:
+                self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
 
     def _send_json(self, status: int, obj: dict) -> None:
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -327,6 +421,16 @@ def _launch_app_window(url: str) -> subprocess.Popen | None:
             "--no-first-run",
             "--no-default-browser-check",
             "--autoplay-policy=no-user-gesture-required",
+            # 阻止 Edge/Chrome 在独立 profile 中后台下载组件/购物/钱包/遥测造成数百 MB 膨胀及后台残留
+            "--disable-background-networking",
+            "--disable-component-update",
+            "--disable-sync",
+            "--disable-extensions",
+            "--disable-default-apps",
+            "--disable-background-mode",
+            "--no-service-autorun",
+            "--disable-breakpad",
+            "--disable-features=msEdgeShoppingAssist,msWallet,msEdgeSidebarV2,msHubApps,msUndersideButton,msEdgeEntityExtraction",
         ]
         creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         return subprocess.Popen(args, creationflags=creationflags)
@@ -342,22 +446,44 @@ def main() -> int:
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="首选本地监听端口")
     parser.add_argument("--no-browser", action="store_true", help="仅启动本地服务，不拉起浏览器窗口（测试用）")
     parser.add_argument("--verbose", action="store_true", help="打印 HTTP 访问日志")
+    parser.add_argument("--clean-profile-cache", action="store_true", help="清理独立浏览器 profile 冗余组件缓存并退出")
     args = parser.parse_args()
 
     _ensure_dirs()
-
-    # 若同一工作区实例已运行，直接拉起窗口复用已有服务，避免重复驻留
-    if not args.no_browser and _check_existing_instance(args.port):
-        url = f"http://127.0.0.1:{args.port}/fused_math_app/index.html"
-        _launch_app_window(url)
+    if args.clean_profile_cache:
+        cnt, freed_mb = _clean_browser_profile_bloat()
+        print(f"CLEANED_PROFILE_CACHE dirs={cnt} freed_mb={freed_mb}", flush=True)
         return 0
 
+    # 若同一工作区实例已运行，直接拉起窗口复用已有服务，避免重复驻留
+    if not args.no_browser:
+        existing_port = _find_existing_instance_port(args.port)
+        if existing_port is not None:
+            url = f"http://127.0.0.1:{existing_port}/fused_math_app/index.html"
+            _launch_app_window(url)
+            return 0
+
+    # 仅在没有已有实例运行时，静默清理非用户遥测/组件更新缓存，防止长期膨胀
+    if not args.no_browser:
+        _clean_browser_profile_bloat()
+
     port = _pick_free_port(args.port)
+    try:
+        ACTIVE_PORT_FILE.write_text(str(port), encoding="utf-8")
+    except OSError:
+        pass
     handler_cls = functools.partial(WorkbenchHandler, directory=str(WORKSPACE_ROOT))
     server = ReusableThreadingHTTPServer(("127.0.0.1", port), handler_cls)
     server.verbose = bool(args.verbose)
 
     app_url = f"http://127.0.0.1:{port}/fused_math_app/index.html"
+
+    def _cleanup_active_port() -> None:
+        try:
+            if ACTIVE_PORT_FILE.is_file() and ACTIVE_PORT_FILE.read_text(encoding="utf-8").strip() == str(port):
+                ACTIVE_PORT_FILE.unlink()
+        except OSError:
+            pass
 
     if args.no_browser:
         print(f"WORKBENCH_READY http://127.0.0.1:{port}", flush=True)
@@ -367,6 +493,7 @@ def main() -> int:
             pass
         finally:
             server.server_close()
+            _cleanup_active_port()
         return 0
 
     srv_thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -389,6 +516,7 @@ def main() -> int:
     finally:
         server.shutdown()
         server.server_close()
+        _cleanup_active_port()
 
     return 0
 

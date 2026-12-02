@@ -10,3 +10,7 @@ fused_math_app/user_data/
 
 # ==== 早期单科应用（已被 fused_math_app 取代，数据含版权 OCR 原文） ====
 04_早期单科应用/
+
+# ==== Python 字节码缓存 ====
+__pycache__/
+*.pyc

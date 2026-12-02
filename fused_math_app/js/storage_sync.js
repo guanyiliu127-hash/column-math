@@ -4,50 +4,8 @@
 (function () {
   "use strict";
   const CM = window.ColumnMath;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  const IDB_WALLPAPER_KEY = "customWallpaper";
+  let _idbPromise = null;
 
   function ensureProgressShape(rawObj) {
     const src = rawObj && typeof rawObj === "object" ? rawObj : {};
@@ -83,8 +41,10 @@
   }
 
   function openProgressIDB() {
-    return new Promise(function (resolve, reject) {
+    if (_idbPromise) return _idbPromise;
+    _idbPromise = new Promise(function (resolve, reject) {
       if (typeof indexedDB === "undefined") {
+        _idbPromise = null;
         reject(new Error("IndexedDB unavailable"));
         return;
       }
@@ -96,22 +56,32 @@
         }
       };
       req.onsuccess = function () {
-        resolve(req.result);
+        const db = req.result;
+        db.onversionchange = function () {
+          try { db.close(); } catch (e) {}
+          _idbPromise = null;
+        };
+        db.onclose = function () {
+          _idbPromise = null;
+        };
+        resolve(db);
       };
       req.onerror = function () {
+        _idbPromise = null;
         reject(req.error || new Error("IndexedDB open failed"));
       };
     });
+    return _idbPromise;
   }
 
-  async function idbGetProgress() {
+  async function idbGetKV(key) {
     try {
       const db = await openProgressIDB();
       return await new Promise(function (resolve) {
         const tx = db.transaction(CM.cfg.IDB_STORE, "readonly");
-        const req = tx.objectStore(CM.cfg.IDB_STORE).get(CM.cfg.IDB_PROGRESS_KEY);
+        const req = tx.objectStore(CM.cfg.IDB_STORE).get(key);
         req.onsuccess = function () {
-          resolve(req.result || null);
+          resolve(req.result !== undefined ? req.result : null);
         };
         req.onerror = function () {
           resolve(null);
@@ -122,12 +92,12 @@
     }
   }
 
-  async function idbSetProgress(progressObj) {
+  async function idbSetKV(key, value) {
     try {
       const db = await openProgressIDB();
       return await new Promise(function (resolve) {
         const tx = db.transaction(CM.cfg.IDB_STORE, "readwrite");
-        tx.objectStore(CM.cfg.IDB_STORE).put(progressObj, CM.cfg.IDB_PROGRESS_KEY);
+        tx.objectStore(CM.cfg.IDB_STORE).put(value, key);
         tx.oncomplete = function () {
           resolve(true);
         };
@@ -138,6 +108,45 @@
     } catch (e) {
       return false;
     }
+  }
+
+  async function idbDeleteKV(key) {
+    try {
+      const db = await openProgressIDB();
+      return await new Promise(function (resolve) {
+        const tx = db.transaction(CM.cfg.IDB_STORE, "readwrite");
+        tx.objectStore(CM.cfg.IDB_STORE).delete(key);
+        tx.oncomplete = function () {
+          resolve(true);
+        };
+        tx.onerror = function () {
+          resolve(false);
+        };
+      });
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function idbGetProgress() {
+    return idbGetKV(CM.cfg.IDB_PROGRESS_KEY);
+  }
+
+  function idbSetProgress(progressObj) {
+    return idbSetKV(CM.cfg.IDB_PROGRESS_KEY, progressObj);
+  }
+
+  function writeSlimProgressToLocalStorage(prog) {
+    try {
+      const slim = {
+        starred: prog.starred,
+        status: prog.status,
+        notes: prog.notes,
+        reviewMeta: prog.reviewMeta,
+        meta: prog.meta
+      };
+      localStorage.setItem(CM.cfg.STORAGE_KEY, JSON.stringify(slim));
+    } catch (e) {}
   }
 
   function syncBackupReminderUI() {
@@ -156,20 +165,45 @@
   }
 
   let desktopBackupTimer = null;
+  let desktopBackupDirty = false;
+  function buildBackupPayloadString() {
+    return JSON.stringify({
+      updatedAt: (CM.state.userProgress.meta && CM.state.userProgress.meta.updatedAt) || Date.now(),
+      userProgress: CM.state.userProgress
+    });
+  }
+
+  function flushDesktopBackupBeacon() {
+    if (!CM.state.desktopServerMode || !desktopBackupDirty) return;
+    desktopBackupDirty = false;
+    if (desktopBackupTimer) {
+      clearTimeout(desktopBackupTimer);
+      desktopBackupTimer = null;
+    }
+    try {
+      if (navigator.sendBeacon) {
+        const blob = new Blob([buildBackupPayloadString()], { type: "application/json" });
+        navigator.sendBeacon("/api/backup", blob);
+      }
+    } catch (e) {}
+  }
+
   function scheduleDesktopBackupPush() {
     if (!CM.state.desktopServerMode) return;
+    desktopBackupDirty = true;
     if (desktopBackupTimer) clearTimeout(desktopBackupTimer);
     desktopBackupTimer = setTimeout(function () {
+      desktopBackupTimer = null;
+      desktopBackupDirty = false;
       fetch("/api/backup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          updatedAt: (CM.state.userProgress.meta && CM.state.userProgress.meta.updatedAt) || Date.now(),
-          userProgress: CM.state.userProgress
-        })
+        body: buildBackupPayloadString()
       }).catch(function () {});
-    }, 650);
+    }, 1000);
   }
+
+  window.addEventListener("pagehide", flushDesktopBackupBeacon);
 
   function applyIdRedirects(redirectsMap) {
     if (!redirectsMap || typeof redirectsMap !== "object") return false;
@@ -244,11 +278,23 @@
         }
       }
     } catch (e) {}
-    applyWallpaperUI();
+    applyWallpaperUI({ skipPresets: true });
     syncBackupReminderUI();
   }
 
   async function hydrateAsyncStorageAndDesktopSync() {
+    // 0. 若自定义壁纸存于 IndexedDB，异步恢复
+    if (CM.state.wallpaper && CM.state.wallpaper.customDataUrl === "__IDB__") {
+      const wpDataUrl = await idbGetKV(IDB_WALLPAPER_KEY);
+      if (typeof wpDataUrl === "string" && wpDataUrl) {
+        CM.state.wallpaper.customDataUrl = wpDataUrl;
+        applyWallpaperUI({ skipPresets: true });
+      } else {
+        CM.state.wallpaper.customDataUrl = "";
+        applyWallpaperUI({ skipPresets: true });
+      }
+    }
+
     // 1. 从 IndexedDB 恢复（完整含大图附图与草稿图）
     const idbData = await idbGetProgress();
     if (idbData && typeof idbData === "object") {
@@ -280,9 +326,7 @@
                 if (localEmpty || diskTs > localTs) {
                   CM.state.userProgress = diskProg;
                   await idbSetProgress(CM.state.userProgress);
-                  try {
-                    localStorage.setItem(CM.cfg.STORAGE_KEY, JSON.stringify(CM.state.userProgress));
-                  } catch (e) {}
+                  writeSlimProgressToLocalStorage(CM.state.userProgress);
                   CM.utils.showToast("已从本地硬盘自动同步最新进度与笔记");
                 }
               } else if (countProgressItems(CM.state.userProgress) > 0) {
@@ -298,10 +342,31 @@
   }
 
   function saveWallpaperConfig() {
+    const wp = CM.state.wallpaper || CM.cfg.DEFAULT_WALLPAPER_CFG;
+    const rawCustom = wp.customDataUrl || "";
+    const useIdb = rawCustom && rawCustom !== "__IDB__" && rawCustom.length > 200000;
+
+    if (useIdb) {
+      idbSetKV(IDB_WALLPAPER_KEY, rawCustom);
+    } else if (!rawCustom) {
+      idbDeleteKV(IDB_WALLPAPER_KEY);
+    }
+
     try {
-      localStorage.setItem(CM.cfg.WALLPAPER_KEY, JSON.stringify(CM.state.wallpaper));
+      const toStore = useIdb ? Object.assign({}, wp, { customDataUrl: "__IDB__" }) : wp;
+      localStorage.setItem(CM.cfg.WALLPAPER_KEY, JSON.stringify(toStore));
     } catch (e) {
-      CM.utils.showToast("自定义图片体积过大，本次仅临时生效（建议压缩至 2MB 以内）");
+      if (rawCustom && rawCustom !== "__IDB__") {
+        idbSetKV(IDB_WALLPAPER_KEY, rawCustom).then(function (ok) {
+          if (ok) {
+            try {
+              localStorage.setItem(CM.cfg.WALLPAPER_KEY, JSON.stringify(Object.assign({}, wp, { customDataUrl: "__IDB__" })));
+              return;
+            } catch (e2) {}
+          }
+          CM.utils.showToast("自定义图片体积过大，本次仅临时生效");
+        });
+      }
     }
   }
 
@@ -381,13 +446,13 @@
     CM.utils.showToast("已切换壁纸：" + preset.title);
   }
 
-  function applyWallpaperUI() {
+  function applyWallpaperUI(opts) {
     const wp = CM.state.wallpaper || CM.cfg.DEFAULT_WALLPAPER_CFG;
     wp.enabled = true;
     const root = document.documentElement;
     document.body.classList.add("has-wallpaper");
 
-    const imgUrl = resolveWallpaperUrl(wp);
+    const imgUrl = wp.customDataUrl === "__IDB__" ? resolveWallpaperUrl({ presetId: wp.presetId }) : resolveWallpaperUrl(wp);
     root.style.setProperty("--wp-image", 'url("' + imgUrl.replace(/"/g, '\\"') + '")');
 
     const fitMode = wp.fit === "contain" ? "contain" : "cover";
@@ -409,7 +474,9 @@
     // 原生 <img> HiDPI 渲染：blur=0 与 zoom=100 时彻底禁用 filter/transform，避免浏览器降采样变糊
     const wpImg = document.getElementById("wallpaperImg");
     if (wpImg) {
-      if (wpImg.getAttribute("src") !== imgUrl) {
+      if (document.documentElement.classList.contains("boot-playing")) {
+        wpImg.dataset.src = imgUrl;
+      } else if (wpImg.getAttribute("src") !== imgUrl) {
         wpImg.setAttribute("src", imgUrl);
       }
       wpImg.style.objectFit = fitMode;
@@ -448,7 +515,9 @@
     if (vividVal) vividVal.textContent = vivid + "%";
     if (paperVal) paperVal.textContent = Math.round(Number(paperAlpha) * 100) + "%";
     if (blurVal) blurVal.textContent = blurPx + "px";
-    renderWallpaperPresets();
+    if (!(opts && opts.skipPresets)) {
+      renderWallpaperPresets();
+    }
   }
 
   function saveUserProgress(skipChangeBump) {
@@ -464,20 +533,17 @@
     // 1. 主存储：IndexedDB（支持大容量笔记附图与手写演草图）
     idbSetProgress(CM.state.userProgress);
 
-    // 2. 兼容镜像：localStorage（若附图体积超出 localStorage 配额，自动降级仅同步文字/进度，绝不丢数据）
-    try {
-      localStorage.setItem(CM.cfg.STORAGE_KEY, JSON.stringify(CM.state.userProgress));
-    } catch (e) {
+    // 2. 兼容镜像：localStorage（存在附图时跳过重型 base64 序列化，避免主线程卡顿与配额异常）
+    const imgBuckets = CM.state.userProgress.noteImages;
+    const hasImages = Boolean(imgBuckets && Object.keys(imgBuckets).length > 0);
+    if (hasImages && typeof indexedDB !== "undefined") {
+      writeSlimProgressToLocalStorage(CM.state.userProgress);
+    } else {
       try {
-        const slim = {
-          starred: CM.state.userProgress.starred,
-          status: CM.state.userProgress.status,
-          notes: CM.state.userProgress.notes,
-          reviewMeta: CM.state.userProgress.reviewMeta,
-          meta: CM.state.userProgress.meta
-        };
-        localStorage.setItem(CM.cfg.STORAGE_KEY, JSON.stringify(slim));
-      } catch (e2) {}
+        localStorage.setItem(CM.cfg.STORAGE_KEY, JSON.stringify(CM.state.userProgress));
+      } catch (e) {
+        writeSlimProgressToLocalStorage(CM.state.userProgress);
+      }
     }
 
     // 3. 桌面端静默自动硬盘备份
@@ -726,22 +792,12 @@
       });
     }
 
-    const wpFitModeGroup = document.getElementById("wpFitModeGroup");
-    if (wpFitModeGroup) {
-      wpFitModeGroup.addEventListener("click", function (e) {
-        const btn = e.target.closest("[data-wp-fit]");
-        if (!btn) return;
-        CM.state.wallpaper.fit = btn.getAttribute("data-wp-fit") === "cover" ? "cover" : "contain";
-        applyWallpaperUI();
-        saveWallpaperConfig();
-      });
-    }
-
+    const saveWallpaperDebounced = CM.utils.debounce(saveWallpaperConfig, 200);
     const rangeSpecs = [
       { id: "wpZoomRange", prop: "zoom", fallback: 100 },
       { id: "wpPosYRange", prop: "posY", fallback: 50, allowZero: true },
-      { id: "wpVividRange", prop: "vivid", fallback: 62 },
-      { id: "wpPaperRange", prop: "paper", fallback: 48, allowZero: true },
+      { id: "wpVividRange", prop: "vivid", fallback: 92 },
+      { id: "wpPaperRange", prop: "paper", fallback: 26, allowZero: true },
       { id: "wpBlurRange", prop: "blur", fallback: 0, allowZero: true }
     ];
     rangeSpecs.forEach(function (spec) {
@@ -750,10 +806,24 @@
       el.addEventListener("input", function () {
         const num = Number(el.value);
         CM.state.wallpaper[spec.prop] = (spec.allowZero ? isNaN(num) : !num) ? spec.fallback : num;
-        applyWallpaperUI();
+        applyWallpaperUI({ skipPresets: true });
+        saveWallpaperDebounced();
+      });
+      el.addEventListener("change", function () {
         saveWallpaperConfig();
       });
     });
+
+    const wpFitModeEl = document.getElementById("wpFitModeGroup");
+    if (wpFitModeEl) {
+      wpFitModeEl.addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-wp-fit]");
+        if (!btn) return;
+        CM.state.wallpaper.fit = btn.getAttribute("data-wp-fit") === "cover" ? "cover" : "contain";
+        applyWallpaperUI({ skipPresets: true });
+        saveWallpaperConfig();
+      });
+    }
 
     const wpFileInput = document.getElementById("wpFileInput");
     const wpUploadBtn = document.getElementById("wpUploadBtn");
