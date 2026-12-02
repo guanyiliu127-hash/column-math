@@ -12,7 +12,7 @@
 | `03_规划与目录索引/` | 原书 PDF 目录索引与页码定位辅助脚本 | [PDF_目录总索引.md](03_规划与目录索引/PDF_目录总索引.md) |
 | `启动 Column math.vbs` | Windows 一键静默启动 `fused_math_app/launcher.py` 原生桌面窗口 | — |
 
-> 注：原书版权 PDF（`01_原书PDF资料/`）、讲义 OCR 全文（`02_讲义Markdown全文/`）、演示视频与版权动漫素材（`05_演示视频与壁纸素材/`、`fused_math_app/assets/`）以及个人学习进度与笔记缓存（`fused_math_app/user_data/`）已通过 `.gitignore` 排除，不纳入 Git 版本控制。
+> 注：原书版权 PDF（`01_原书PDF资料/`）、讲义 OCR 全文（`02_讲义Markdown全文/`）、早期单科应用（`04_早期单科应用/`）以及个人学习进度与浏览器缓存（`fused_math_app/user_data/`）已通过 `.gitignore` 排除，不纳入 Git 版本控制；`fused_math_app/assets/` 与演示视频已随仓库一并提供，克隆后即可直接体验完整开机动画与音效。
 
 ## 快速使用
 
