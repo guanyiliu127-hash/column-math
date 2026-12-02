@@ -152,6 +152,7 @@
     if (opts.statusFilter === "starred" && !CM.state.userProgress.starred[item.id]) return false;
     if (opts.statusFilter === "review" && !CM.render.isItemInReviewQueue(item.id, nowTs)) return false;
     if (opts.statusFilter === "mastered" && CM.state.userProgress.status[item.id] !== "mastered") return false;
+    if (opts.statusFilter === "unmastered" && CM.state.userProgress.status[item.id] === "mastered") return false;
     if (opts.statusFilter === "notes" && !CM.storage.hasEntryNote(item.id)) return false;
 
     if (isTopicNavActive(opts)) {

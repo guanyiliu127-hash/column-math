@@ -7,15 +7,35 @@
   const IDB_WALLPAPER_KEY = "customWallpaper";
   let _idbPromise = null;
 
+  function fallbackXpProfileShape(rawProfile) {
+    const src = rawProfile && typeof rawProfile === "object" ? rawProfile : {};
+    const bonusSrc = src.bonusExp && typeof src.bonusExp === "object" ? src.bonusExp : {};
+    return {
+      bonusExp: {
+        checkIn: Math.max(0, Math.round(Number(bonusSrc.checkIn) || 0)),
+        timelyReview: Math.max(0, Math.round(Number(bonusSrc.timelyReview) || 0))
+      },
+      streakDays: Math.max(0, Math.round(Number(src.streakDays) || 0)),
+      lastCheckInDate: typeof src.lastCheckInDate === "string" ? src.lastCheckInDate : "",
+      selectedTitleId: typeof src.selectedTitleId === "string" && src.selectedTitleId ? src.selectedTitleId : "auto",
+      lastKnownLevel: Math.max(0, Math.round(Number(src.lastKnownLevel) || 0)),
+      growthLog: Array.isArray(src.growthLog) ? src.growthLog.slice(0, 40) : []
+    };
+  }
+
   function ensureProgressShape(rawObj) {
     const src = rawObj && typeof rawObj === "object" ? rawObj : {};
     const metaSrc = src.meta && typeof src.meta === "object" ? src.meta : {};
+    const shapeXp = CM.progression && typeof CM.progression.ensureXpProfileShape === "function"
+      ? CM.progression.ensureXpProfileShape
+      : fallbackXpProfileShape;
     return {
       starred: src.starred && typeof src.starred === "object" ? src.starred : {},
       status: src.status && typeof src.status === "object" ? src.status : {},
       notes: src.notes && typeof src.notes === "object" ? src.notes : {},
       noteImages: src.noteImages && typeof src.noteImages === "object" ? src.noteImages : {},
       reviewMeta: src.reviewMeta && typeof src.reviewMeta === "object" ? src.reviewMeta : {},
+      xpProfile: shapeXp(src.xpProfile),
       meta: {
         updatedAt: Number(metaSrc.updatedAt) || 0,
         lastExportAt: Number(metaSrc.lastExportAt) || 0,
@@ -143,6 +163,7 @@
         status: prog.status,
         notes: prog.notes,
         reviewMeta: prog.reviewMeta,
+        xpProfile: prog.xpProfile,
         meta: prog.meta
       };
       localStorage.setItem(CM.cfg.STORAGE_KEY, JSON.stringify(slim));
@@ -597,6 +618,7 @@
 
   function attachImageToNote(entryId, dataUrl, cardEl) {
     if (!entryId || !dataUrl) return;
+    const hadBefore = hasEntryNote(entryId);
     if (!Array.isArray(CM.state.userProgress.noteImages[entryId])) {
       CM.state.userProgress.noteImages[entryId] = [];
     }
@@ -606,8 +628,11 @@
       createdAt: Date.now()
     });
     CM.state.openNoteIds.add(entryId);
-    saveUserProgress();
     const item = CM.state.entryIndex.get(entryId);
+    if (!hadBefore && CM.progression && typeof CM.progression.recordStudyEvent === "function") {
+      CM.progression.recordStudyEvent({ triggerCheckIn: true, noteItem: item || { id: entryId } });
+    }
+    saveUserProgress();
     const targetCards = cardEl
       ? [cardEl]
       : Array.from(document.querySelectorAll('.entry-item[data-entry-id="' + CSS.escape(entryId) + '"]'));
@@ -681,14 +706,40 @@
         notes: Object.assign({}, incoming.notes || {}),
         noteImages: Object.assign({}, incoming.noteImages || {}),
         reviewMeta: Object.assign({}, incoming.reviewMeta || {}),
+        xpProfile: incoming.xpProfile || {},
         meta: { updatedAt: Date.now(), lastExportAt: Date.now(), changesSinceExport: 0 }
       });
+      CM.state.userProgress.xpProfile.lastKnownLevel = 0;
       CM.utils.showToast("已完全覆盖进度、笔记与附图");
     } else {
       Object.assign(CM.state.userProgress.starred, incoming.starred || {});
       Object.assign(CM.state.userProgress.status, incoming.status || {});
       Object.assign(CM.state.userProgress.notes, incoming.notes || {});
       Object.assign(CM.state.userProgress.reviewMeta, incoming.reviewMeta || {});
+      const curXp = fallbackXpProfileShape(CM.state.userProgress.xpProfile);
+      const inXp = fallbackXpProfileShape(incoming.xpProfile);
+      const mergedLogMap = new Map();
+      curXp.growthLog.concat(inXp.growthLog).forEach(function (ev) {
+        if (!ev) return;
+        const k = (ev.ts || 0) + "|" + (ev.title || "");
+        if (!mergedLogMap.has(k)) mergedLogMap.set(k, ev);
+      });
+      const mergedLogs = Array.from(mergedLogMap.values())
+        .sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); })
+        .slice(0, 40);
+      CM.state.userProgress.xpProfile = ensureProgressShape({
+        xpProfile: {
+          bonusExp: {
+            checkIn: Math.max(curXp.bonusExp.checkIn, inXp.bonusExp.checkIn),
+            timelyReview: Math.max(curXp.bonusExp.timelyReview, inXp.bonusExp.timelyReview)
+          },
+          streakDays: Math.max(curXp.streakDays, inXp.streakDays),
+          lastCheckInDate: curXp.lastCheckInDate >= inXp.lastCheckInDate ? curXp.lastCheckInDate : inXp.lastCheckInDate,
+          selectedTitleId: curXp.selectedTitleId !== "auto" ? curXp.selectedTitleId : inXp.selectedTitleId,
+          lastKnownLevel: 0,
+          growthLog: mergedLogs
+        }
+      }).xpProfile;
       const inImgs = incoming.noteImages || {};
       Object.keys(inImgs).forEach(function (k) {
         if (!Array.isArray(inImgs[k])) return;
@@ -714,6 +765,9 @@
 
     CM.state.pendingImportData = null;
     document.getElementById("importModeModal").classList.remove("open");
+    if (CM.progression && typeof CM.progression.syncLevelBaselineSilently === "function") {
+      CM.progression.syncLevelBaselineSilently();
+    }
     saveUserProgress(true);
     CM.ui.renderSidebarFilters();
     CM.ui.renderMainContent();

@@ -71,6 +71,7 @@
       if (el) el.textContent = String(v);
     };
     setTxt("countAll", modeTotal);
+    setTxt("countUnmastered", Math.max(0, modeTotal - masteredCount));
     setTxt("countStarred", starCount);
     setTxt("countReview", dueCount > 0 ? reviewCount + " (" + dueCount + ")" : reviewCount);
     setTxt("countMastered", masteredCount);
@@ -82,19 +83,40 @@
       queueDot.style.display = dueCount > 0 ? "" : "none";
     }
 
+    const snap = CM.progression && typeof CM.progression.computeProgressionSnapshot === "function"
+      ? CM.progression.computeProgressionSnapshot(false)
+      : null;
+
     const pct = totalAll > 0 ? Math.round((totalMasteredAll / totalAll) * 100) : 0;
-    const lv = 1 + Math.floor((pct / 100) * 99);
-    const fillWidth = Math.max(4, pct) + "%";
-    const hpText = totalMasteredAll + " / " + totalAll;
+    const lv = snap ? snap.level : 1 + Math.floor((pct / 100) * 99);
+    const fillWidth = snap
+      ? (snap.level >= 100 ? "100%" : Math.max(3, snap.levelPct) + "%")
+      : Math.max(4, pct) + "%";
+    const hpText = snap
+      ? (snap.level >= 100 ? snap.totalExp + " EXP · MAX" : snap.inLevelExp + " / " + snap.inLevelNeed + " EXP")
+      : totalMasteredAll + " / " + totalAll;
 
     setTxt("topbarLevelBadge", "LV." + lv);
+    setTxt("topbarTitleBadge", snap && snap.activeTitle ? snap.activeTitle.name : "起始之街旅人");
     setTxt("topbarHpNumbers", hpText);
 
     const topBar = document.getElementById("topbarHpFill");
     if (topBar) topBar.style.width = fillWidth;
 
     const footBtn = document.getElementById("openDashboardFooterBtn");
-    const lvTitle = "全科已掌握 " + hpText + " (" + pct + "%) · 点击查看各章进度仪表盘";
+    const lvTitle = snap
+      ? "全局 LV." +
+        snap.level +
+        "「" +
+        snap.activeTitle.name +
+        "」· 总经验 " +
+        snap.totalExp +
+        " EXP（全库掌握 " +
+        snap.totalMasteredAll +
+        "/" +
+        snap.totalEntriesAll +
+        "）· 点击打开战力档案与六维雷达"
+      : "全科已掌握 " + totalMasteredAll + " / " + totalAll + " (" + pct + "%) · 点击查看各章进度仪表盘";
     if (footBtn) footBtn.title = lvTitle;
     const topLvBtn = document.getElementById("workbenchLevelPill");
     if (topLvBtn) topLvBtn.title = lvTitle;
@@ -410,6 +432,21 @@
         chips.join("") +
         '<button type="button" class="plain-link-btn" data-clear-filter="all">返回全部条目</button>';
       return;
+    }
+
+    if (CM.state.statusFilter !== "all") {
+      const stLabelMap = {
+        unmastered: "未掌握",
+        review: "待复盘队列",
+        starred: "重点收藏",
+        mastered: "已掌握",
+        notes: "个人笔记"
+      };
+      chips.push(
+        '<button type="button" class="active-filter-chip" data-clear-filter="status">队列：' +
+          CM.utils.escapeHtml(stLabelMap[CM.state.statusFilter] || CM.state.statusFilter) +
+          " ×</button>"
+      );
     }
 
     if (CM.state.searchQuery.trim()) {
@@ -1096,6 +1133,7 @@
       };
       const statusNames = {
         all: "",
+        unmastered: "未掌握",
         starred: "重点收藏",
         review: "待复盘",
         mastered: "已掌握",
@@ -1403,15 +1441,53 @@
     }
   }
 
+  let _levelUpBannerTimer = null;
+  function showLevelUpBanner(info) {
+    const banner = document.getElementById("saoLevelUpBanner");
+    if (!banner || !info) return;
+    const lvEl = document.getElementById("saoLevelUpLv");
+    const titleEl = document.getElementById("saoLevelUpTitle");
+    const subEl = document.getElementById("saoLevelUpSub");
+    if (lvEl) lvEl.textContent = "LV." + info.prevLevel + " → LV." + info.newLevel;
+    if (titleEl) {
+      titleEl.textContent = info.unlockedTitle
+        ? "解锁新称号「" + info.unlockedTitle.name + "」"
+        : info.activeTitle
+          ? info.activeTitle.name
+          : "能力境界提升";
+    }
+    if (subEl) {
+      subEl.textContent = info.unlockedTitle
+        ? info.unlockedTitle.desc + " · 点击打开角色档案"
+        : "点击查看六维能力雷达与战力明细";
+    }
+    banner.setAttribute("aria-hidden", "false");
+    banner.classList.add("is-show");
+    CM.utils.playSaoSfx("teleport");
+    if (_levelUpBannerTimer) clearTimeout(_levelUpBannerTimer);
+    _levelUpBannerTimer = setTimeout(function () {
+      banner.classList.remove("is-show");
+      banner.setAttribute("aria-hidden", "true");
+    }, 4800);
+  }
+
   function applyMarkMastered(id) {
     const now = Date.now();
+    const item = CM.state.entryIndex.get(id);
     const curStatus = CM.state.userProgress.status[id];
     const prevMeta = CM.state.userProgress.reviewMeta[id];
     const wasDue = CM.render.isItemDueNow(id, now);
+    const prevEntryExp =
+      CM.progression && item
+        ? CM.progression.getEntryEarnedExp(item, CM.state.userProgress.status, CM.state.userProgress.reviewMeta)
+        : 0;
 
     if (curStatus === "mastered" && !wasDue) {
       delete CM.state.userProgress.status[id];
       delete CM.state.userProgress.reviewMeta[id];
+      if (CM.progression && typeof CM.progression.syncLevelBaselineSilently === "function") {
+        CM.progression.syncLevelBaselineSilently();
+      }
       CM.utils.showToast("已取消掌握");
     } else {
       const nextCount = Math.min(((prevMeta && prevMeta.count) || 0) + 1, CM.cfg.SRS_INTERVALS.length);
@@ -1423,7 +1499,24 @@
         lastReviewedAt: now,
         nextReviewAt: now + days * CM.cfg.DAY_MS
       };
-      CM.utils.showToast("已掌握 · 第 " + nextCount + " 轮（" + days + " 天后复盘）");
+
+      let expSuffix = "";
+      if (CM.progression && typeof CM.progression.recordStudyEvent === "function") {
+        const nextEntryExp = item
+          ? CM.progression.getEntryEarnedExp(item, CM.state.userProgress.status, CM.state.userProgress.reviewMeta)
+          : 0;
+        const evRes = CM.progression.recordStudyEvent({
+          triggerCheckIn: true,
+          timelyReviewItem: wasDue ? item : null,
+          masteredItem: item,
+          nextRound: nextCount,
+          deltaEntryExp: Math.max(0, Math.round(nextEntryExp - prevEntryExp))
+        });
+        if (evRes && evRes.netDeltaExp > 0) {
+          expSuffix = " · +" + evRes.netDeltaExp + " EXP";
+        }
+      }
+      CM.utils.showToast("已掌握 · 第 " + nextCount + " 轮（" + days + " 天后复盘）" + expSuffix);
     }
     syncCardStatusDOM(id);
     CM.storage.saveUserProgress();
@@ -1544,8 +1637,15 @@
   }
 
   const handleNoteInputDebounced = CM.utils.debounce(function (id, val, cardEl) {
+    const hadBefore = CM.storage.hasEntryNote(id);
     if (val && val.trim()) CM.state.userProgress.notes[id] = val;
     else delete CM.state.userProgress.notes[id];
+    if (!hadBefore && val && val.trim() && CM.progression && typeof CM.progression.recordStudyEvent === "function") {
+      CM.progression.recordStudyEvent({
+        triggerCheckIn: true,
+        noteItem: CM.state.entryIndex.get(id) || { id: id }
+      });
+    }
     CM.storage.saveUserProgress();
     if (cardEl) {
       const noteBtn = cardEl.querySelector('[data-action="toggle-note"]');
@@ -1557,101 +1657,525 @@
     }
   }, 240);
 
-  function openDashboardModal() {
-    const ds = CM.getActiveDataset();
-    const cfg = CM.cfg.SUBJECT_CONFIG[CM.state.activeSubject];
-    const entries = ds.entries || [];
-    const chapters = ds.chapters || [];
-    const nowTs = Date.now();
+  const dashboardState = {
+    tab: "profile",
+    chapSubject: "math_analysis"
+  };
 
-    document.getElementById("dashboardTitle").textContent = cfg.shortName + " · 各章掌握度总览";
+  function formatRelativeTs(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    const pad = function (n) { return n < 10 ? "0" + n : String(n); };
+    return (d.getMonth() + 1) + "/" + d.getDate() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
 
-    let mastered = 0;
-    let review = 0;
-    let due = 0;
-    let starred = 0;
-    let notes = 0;
-    const chapStats = {};
+  function renderDashboardProfileTab(snap) {
+    const ma = snap.subjectStats.math_analysis;
+    const aa = snap.subjectStats.advanced_algebra;
+    const weakest = snap.weakestAxis || snap.radar[0];
+    const expPctText = snap.level >= 100
+      ? "已满级 · 溢出 " + snap.inLevelExp + " EXP"
+      : snap.inLevelExp + " / " + snap.inLevelNeed + " EXP (" + snap.levelPct + "%)";
 
-    for (let i = 0; i < entries.length; i++) {
-      const e = entries[i];
-      if (!chapStats[e.chapterSlug]) chapStats[e.chapterSlug] = { mastered: 0, review: 0 };
-      if (CM.state.userProgress.status[e.id] === "mastered") {
-        mastered++;
-        chapStats[e.chapterSlug].mastered++;
-      }
-      if (CM.render.isItemInReviewQueue(e.id, nowTs)) {
-        review++;
-        chapStats[e.chapterSlug].review++;
-        if (CM.render.isItemDueNow(e.id, nowTs)) due++;
-      }
-      if (CM.state.userProgress.starred[e.id]) starred++;
-      if (CM.storage.hasEntryNote(e.id)) notes++;
+    const heroHtml =
+      '<div class="prof-hero-card">' +
+      '<div class="prof-hero-main">' +
+      '<div class="prof-lv-box">' +
+      '<div class="prof-lv-kicker">GLOBAL RANK</div>' +
+      '<div class="prof-lv-num">LV.' + snap.level + "</div>" +
+      '<div class="prof-lv-code">' + CM.utils.escapeHtml(snap.activeTitle.code) + "</div>" +
+      "</div>" +
+      '<div class="prof-hero-info">' +
+      '<div class="prof-title-line">' +
+      '<span class="prof-active-title">' + CM.utils.escapeHtml(snap.activeTitle.name) + "</span>" +
+      '<span class="prof-streak-pill' + (snap.checkedInToday ? " is-checked" : "") + '">' +
+      (snap.checkedInToday ? "今日已攻略" : "今日待打卡") +
+      " · 连续 " + snap.streakDays + " 天</span>" +
+      "</div>" +
+      '<div class="prof-title-desc">' + CM.utils.escapeHtml(snap.activeTitle.desc) + "</div>" +
+      '<div class="prof-exp-row">' +
+      '<div class="prof-exp-track"><div class="prof-exp-fill" style="width:' +
+      (snap.level >= 100 ? 100 : Math.max(3, snap.levelPct)) +
+      '%;"></div></div>' +
+      '<span class="prof-exp-text">' + CM.utils.escapeHtml(expPctText) + "</span>" +
+      "</div>" +
+      '<div class="prof-hero-meta">' +
+      "<span>总经验 <strong>" + snap.totalExp + "</strong> / " + snap.lv100Exp + " EXP</span>" +
+      "<span>全库已掌握 <strong>" + snap.totalMasteredAll + "</strong> / " + snap.totalEntriesAll + " (" + snap.globalMasteryPct + "%)</span>" +
+      "<span>全库到期复盘 <strong>" + snap.totalDueAll + "</strong> 条</span>" +
+      (snap.nextTitle
+        ? "<span>下一称号 <strong>" + CM.utils.escapeHtml(snap.nextTitle.name) + "</strong> (LV." + snap.nextTitle.minLv + ")</span>"
+        : "") +
+      "</div>" +
+      "</div>" +
+      "</div>" +
+      '<div class="prof-subj-strip">' +
+      [ma, aa].map(function (st) {
+        return (
+          '<div class="prof-subj-box">' +
+          '<div class="prof-subj-head">' +
+          '<span class="prof-subj-name">' + CM.utils.escapeHtml(st.label) + "</span>" +
+          '<span class="prof-subj-pct">' + st.weightedPct + "% 战力 · " + st.mastered + "/" + st.total + "</span>" +
+          "</div>" +
+          '<div class="dash-bar-outer"><div class="dash-bar-inner" style="width:' + Math.max(2, st.pct) + '%;"></div></div>' +
+          '<div class="prof-subj-sub">覆盖率 ' + st.pct + "% · 到期复盘 " + st.due + " · 笔记 " + st.notes + "</div>" +
+          "</div>"
+        );
+      }).join("") +
+      "</div>" +
+      "</div>";
+
+    const weakTopicsHtml = snap.weakTopics.length
+      ? snap.weakTopics.map(function (wt) {
+          return (
+            '<button type="button" class="prof-weak-row" data-dash-jump="topic" data-jump-subj="' +
+            CM.utils.escapeHtml(wt.subjectKey) +
+            '" data-jump-topic="' +
+            CM.utils.escapeHtml(wt.topicId) +
+            '">' +
+            '<div class="prof-weak-left">' +
+            '<span class="prof-weak-subj">' + CM.utils.escapeHtml(wt.subjectLabel) + "</span>" +
+            '<span class="prof-weak-title">' + CM.utils.escapeHtml(wt.title) + "</span>" +
+            "</div>" +
+            '<div class="prof-weak-right">' +
+            '<span class="prof-weak-pct">' + wt.weightedPct + "%</span>" +
+            '<span class="prof-weak-rem">未掌握 ' + wt.unmastered + " 条 →</span>" +
+            "</div>" +
+            "</button>"
+          );
+        }).join("")
+      : '<div class="prof-empty-hint">全专题已全面掌握！建议前往复盘队列巩固高轮次记忆。</div>';
+
+    const radarSectionHtml =
+      '<div class="prof-radar-grid">' +
+      '<div class="prof-radar-panel">' +
+      '<div class="prof-section-head"><span>SIX-AXIS RADAR // 考研六维能力雷达</span><span class="prof-section-note">双科加权实时评估</span></div>' +
+      '<div class="prof-radar-svg-wrap">' + CM.progression.buildRadarSvg(snap.radar, 320) + "</div>" +
+      '<div class="prof-axis-list">' +
+      snap.radar.map(function (ax) {
+        return (
+          '<button type="button" class="prof-axis-chip" data-dash-jump="axis" data-axis-key="' +
+          CM.utils.escapeHtml(ax.key) +
+          '" title="' + CM.utils.escapeHtml(ax.detail) + ' · 点击前往特训">' +
+          '<div class="prof-axis-top"><span>' + CM.utils.escapeHtml(ax.label) + '</span><span class="prof-axis-score">' + ax.score + "%</span></div>" +
+          '<div class="dash-bar-outer"><div class="dash-bar-inner" style="width:' + Math.max(3, ax.score) + '%;"></div></div>' +
+          "</button>"
+        );
+      }).join("") +
+      "</div>" +
+      "</div>" +
+      '<div class="prof-diag-panel">' +
+      '<div class="prof-section-head"><span>TACTICAL DIAGNOSIS // 短板诊断与一键特训</span></div>' +
+      '<div class="prof-diag-callout">' +
+      '<div class="prof-diag-kicker">当前最弱能力维</div>' +
+      '<div class="prof-diag-title">' + CM.utils.escapeHtml(weakest.label) + "（" + weakest.score + "%）</div>" +
+      '<div class="prof-diag-desc">' + CM.utils.escapeHtml(weakest.detail) + "</div>" +
+      '<div class="prof-diag-actions">' +
+      '<button type="button" class="sao-chamfer-btn is-primary" data-dash-jump="axis" data-axis-key="' +
+      CM.utils.escapeHtml(weakest.key) +
+      '"><span>一键攻克「' + CM.utils.escapeHtml(weakest.label) + "」</span></button>" +
+      (snap.totalDueAll > 0
+        ? '<button type="button" class="sao-chamfer-btn" data-dash-jump="due_reviews"><span>清理到期复盘 (' + snap.totalDueAll + ")</span></button>"
+        : "") +
+      "</div>" +
+      "</div>" +
+      '<div class="prof-section-head prof-sub-head"><span>WEAKEST SECTORS // 最薄弱专题直达（未掌握）</span></div>' +
+      '<div class="prof-weak-list">' + weakTopicsHtml + "</div>" +
+      "</div>" +
+      "</div>";
+
+    const titleGalleryHtml =
+      '<div class="prof-title-gallery">' +
+      '<div class="prof-section-head">' +
+      "<span>SAO TITLES // 阶梯称号切换（已解锁 " + snap.unlockedTitles.length + " / " + snap.allTitles.length + "）</span>" +
+      '<button type="button" class="sao-win-mini-btn' + (snap.selectedTitleId === "auto" ? " is-active" : "") + '" data-select-title="auto">跟随最高等级</button>' +
+      "</div>" +
+      '<div class="prof-title-grid">' +
+      snap.allTitles.map(function (t) {
+        const unlocked = snap.level >= t.minLv;
+        const equipped = snap.activeTitle.id === t.id;
+        return (
+          '<button type="button" class="prof-title-card' +
+          (unlocked ? " is-unlocked" : " is-locked") +
+          (equipped ? " is-equipped" : "") +
+          '" data-select-title="' + CM.utils.escapeHtml(t.id) + '"' +
+          (unlocked ? "" : " disabled") +
+          ' title="' + CM.utils.escapeHtml(t.desc) + '">' +
+          '<div class="prof-title-card-top"><span>LV.' + t.minLv + '</span><span>' + (equipped ? "佩戴中" : unlocked ? "已解锁" : "未解锁") + "</span></div>" +
+          '<div class="prof-title-card-name">' + CM.utils.escapeHtml(t.name) + "</div>" +
+          "</button>"
+        );
+      }).join("") +
+      "</div>" +
+      "</div>";
+
+    return heroHtml + radarSectionHtml + titleGalleryHtml;
+  }
+
+  function renderDashboardChaptersTab(subjKey, snap) {
+    const targetSubj = CM.cfg.SUBJECT_CONFIG[subjKey] ? subjKey : CM.state.activeSubject;
+    const cfg = CM.cfg.SUBJECT_CONFIG[targetSubj];
+    const st = snap && snap.subjectStats ? snap.subjectStats[targetSubj] : null;
+
+    const switcherHtml =
+      '<div class="prof-chap-toolbar">' +
+      '<div class="mode-segmented">' +
+      ["math_analysis", "advanced_algebra"].map(function (sk) {
+        const c = CM.cfg.SUBJECT_CONFIG[sk];
+        return (
+          '<button type="button" class="mode-seg-btn' + (sk === targetSubj ? " active" : "") + '" data-dash-subj="' + sk + '">' +
+          CM.utils.escapeHtml(c.shortName) +
+          "</button>"
+        );
+      }).join("") +
+      "</div>" +
+      '<span class="prof-section-note">点击任意章节行可直达该章融合书本流</span>' +
+      "</div>";
+
+    if (!st || !st.loaded) {
+      return switcherHtml + '<div class="empty-state"><p>正在后台加载「' + CM.utils.escapeHtml(cfg.shortName) + '」数据，请稍候...</p></div>';
     }
-
-    const totalPct = entries.length ? Math.round((mastered / entries.length) * 100) : 0;
 
     const kpiHtml =
       '<div class="dash-kpi-grid">' +
-      '<div><div class="dash-kpi-label">总条目</div><div class="dash-kpi-value">' +
-      entries.length +
-      "</div></div>" +
-      '<div><div class="dash-kpi-label">已掌握</div><div class="dash-kpi-value">' +
-      mastered +
-      " (" +
-      totalPct +
-      "%)</div></div>" +
-      '<div><div class="dash-kpi-label">待复盘 / 到期</div><div class="dash-kpi-value">' +
-      review +
-      (due > 0 ? " / " + due : "") +
-      "</div></div>" +
-      '<div><div class="dash-kpi-label">收藏</div><div class="dash-kpi-value">' +
-      starred +
-      "</div></div>" +
-      '<div><div class="dash-kpi-label">笔记</div><div class="dash-kpi-value">' +
-      notes +
-      "</div></div>" +
+      '<div><div class="dash-kpi-label">总条目</div><div class="dash-kpi-value">' + st.total + "</div></div>" +
+      '<div><div class="dash-kpi-label">已掌握</div><div class="dash-kpi-value">' + st.mastered + " (" + st.pct + "%)</div></div>" +
+      '<div><div class="dash-kpi-label">待复盘 / 到期</div><div class="dash-kpi-value">' + st.review + (st.due > 0 ? " / " + st.due : "") + "</div></div>" +
+      '<div><div class="dash-kpi-label">收藏</div><div class="dash-kpi-value">' + st.starred + "</div></div>" +
+      '<div><div class="dash-kpi-label">笔记</div><div class="dash-kpi-value">' + st.notes + "</div></div>" +
       "</div>";
 
     const rowsHtml =
       '<div class="dash-chap-list">' +
-      chapters
-        .map(function (c) {
-          const cs = chapStats[c.slug] || { mastered: 0, review: 0 };
-          const pct = c.totalCount ? Math.round((cs.mastered / c.totalCount) * 100) : 0;
-          return (
-            '<div class="dash-chap-row" data-jump-chap="' +
-            CM.utils.escapeHtml(c.slug) +
-            '">' +
-            '<div><div class="dash-chap-name">' +
-            CM.utils.escapeHtml(c.title) +
-            '</div><div class="dash-chap-sub">' +
-            CM.utils.escapeHtml(c.volume) +
-            " · " +
-            c.knowledgeCount +
-            " 知识 / " +
-            c.problemCount +
-            " 题 · 待复盘 " +
-            cs.review +
-            "</div></div>" +
-            '<div class="dash-bar-outer"><div class="dash-bar-inner" style="width:' +
-            pct +
-            '%;"></div></div>' +
-            '<div class="dash-chap-nums">' +
-            cs.mastered +
-            " / " +
-            c.totalCount +
-            " (" +
-            pct +
-            "%)</div>" +
-            "</div>"
-          );
-        })
-        .join("") +
+      (st.chapterRows || []).map(function (c) {
+        return (
+          '<div class="dash-chap-row" data-jump-chap="' +
+          CM.utils.escapeHtml(c.slug) +
+          '" data-jump-subj="' +
+          CM.utils.escapeHtml(targetSubj) +
+          '">' +
+          '<div><div class="dash-chap-name">' +
+          CM.utils.escapeHtml(c.title) +
+          '</div><div class="dash-chap-sub">' +
+          CM.utils.escapeHtml(c.volume) +
+          " · " + c.knowledgeCount + " 知识 / " + c.problemCount + " 题 · 待复盘 " + c.review +
+          (c.due > 0 ? "（到期 " + c.due + "）" : "") +
+          "</div></div>" +
+          '<div class="dash-bar-outer"><div class="dash-bar-inner" style="width:' + c.pct + '%;"></div></div>' +
+          '<div class="dash-chap-nums">' + c.mastered + " / " + c.totalCount + " (" + c.pct + "%)</div>" +
+          "</div>"
+        );
+      }).join("") +
       "</div>";
 
-    document.getElementById("dashboardModalBody").innerHTML = kpiHtml + rowsHtml;
-    document.getElementById("dashboardModal").classList.add("open");
+    return switcherHtml + kpiHtml + rowsHtml;
+  }
+
+  function renderDashboardRulesTab(snap) {
+    const expCardsHtml =
+      '<div class="dash-kpi-grid">' +
+      '<div><div class="dash-kpi-label">核心掌握经验 (90%主体)</div><div class="dash-kpi-value">' + snap.coreEarnedExp + " / " + snap.coreMaxExp + "</div></div>" +
+      '<div><div class="dash-kpi-label">额外经验生效 / 上限</div><div class="dash-kpi-value">' + snap.bonusEffectiveExp + " / " + snap.bonusCap + "</div></div>" +
+      '<div><div class="dash-kpi-label">连续打卡累计</div><div class="dash-kpi-value">' + snap.checkInRawExp + " EXP</div></div>" +
+      '<div><div class="dash-kpi-label">按时复盘加分</div><div class="dash-kpi-value">' + snap.timelyReviewRawExp + " EXP</div></div>" +
+      '<div><div class="dash-kpi-label">个人笔记沉淀</div><div class="dash-kpi-value">' + snap.noteRawExp + " EXP</div></div>" +
+      "</div>";
+
+    const rulesHtml =
+      '<div class="prof-rules-box">' +
+      '<div class="prof-section-head"><span>EXP MECHANICS // 经验与等级计算规则</span></div>' +
+      '<ul class="prof-rules-list">' +
+      "<li><strong>双科全局等级（LV.1–LV.100）</strong>：合并数学分析（2,786 条）与高等代数（1,159 条）统一计算；升级曲线采用前快后稳的凸函数，前期快速获得正反馈，<code>LV.100</code> 严格对应接近 100% 全库高轮次掌握。</li>" +
+      "<li><strong>难度权重 × SRS 深度阶梯</strong>：条目基础分按难度区分（<code>基础 10</code> / <code>强化 16</code> / <code>压轴 25</code>）；首次点亮「已掌握」仅获 <code>50%</code>，完成第 2 / 3 / 4 / 5 轮 SRS 间隔复盘分别解锁 <code>68% / 82% / 92% / 100%</code>。</li>" +
+      "<li><strong>防灌水额外经验池（封顶 ~10%）</strong>：每日首次有效学习自动记连续打卡（<code>20 + min(streak,10)×3</code> EXP）、到期复盘按时清理奖励（<code>+50% 基础分</code>）、撰写笔记（<code>+4/条</code>），均受全池 10% 上限与自身掌握分比例约束，杜绝空刷满级。</li>" +
+      "</ul>" +
+      "</div>";
+
+    const logsHtml =
+      '<div class="prof-log-box">' +
+      '<div class="prof-section-head"><span>GROWTH LOG // 近期成长记录（最近 ' + snap.growthLog.length + " 条）</span></div>" +
+      (snap.growthLog.length
+        ? '<div class="prof-log-list">' +
+          snap.growthLog.map(function (ev) {
+            const kindLabelMap = {
+              levelup: "LEVEL UP",
+              checkin: "CHECK-IN",
+              review: "ON-TIME SRS",
+              mastered: "MASTERED",
+              note: "NOTE"
+            };
+            return (
+              '<div class="prof-log-item is-' + CM.utils.escapeHtml(ev.kind || "mastered") + '">' +
+              '<span class="prof-log-badge">' + CM.utils.escapeHtml(kindLabelMap[ev.kind] || "STUDY") + "</span>" +
+              '<div class="prof-log-body">' +
+              '<div class="prof-log-title">' + CM.utils.escapeHtml(ev.title) + "</div>" +
+              (ev.detail ? '<div class="prof-log-detail">' + CM.utils.escapeHtml(ev.detail) + "</div>" : "") +
+              "</div>" +
+              '<div class="prof-log-right">' +
+              (ev.deltaExp > 0 ? '<span class="prof-log-exp">+' + ev.deltaExp + " EXP</span>" : "") +
+              '<span class="prof-log-time">' + formatRelativeTs(ev.ts) + "</span>" +
+              "</div>" +
+              "</div>"
+            );
+          }).join("") +
+          "</div>"
+        : '<div class="prof-empty-hint">暂无成长日志，点亮任意条目的「已掌握」或完成复盘后将自动记录！</div>') +
+      "</div>";
+
+    return expCardsHtml + rulesHtml + logsHtml;
+  }
+
+  function renderDashboardModalBody() {
+    const bodyEl = document.getElementById("dashboardModalBody");
+    const titleEl = document.getElementById("dashboardTitle");
+    if (!bodyEl) return;
+
+    const snap = CM.progression
+      ? CM.progression.computeProgressionSnapshot(false)
+      : null;
+    if (!snap) return;
+
+    if (titleEl) {
+      titleEl.textContent = "SAO 玩家档案 · LV." + snap.level + " " + snap.activeTitle.name;
+    }
+
+    const tabsHtml =
+      '<div class="prof-modal-tabs" role="tablist">' +
+      '<button type="button" class="prof-modal-tab' + (dashboardState.tab === "profile" ? " active" : "") + '" data-dash-tab="profile">角色战力与六维雷达</button>' +
+      '<button type="button" class="prof-modal-tab' + (dashboardState.tab === "chapters" ? " active" : "") + '" data-dash-tab="chapters">双科各章掌握度</button>' +
+      '<button type="button" class="prof-modal-tab' + (dashboardState.tab === "rules" ? " active" : "") + '" data-dash-tab="rules">经验规则与成长日志</button>' +
+      "</div>";
+
+    let contentHtml = "";
+    if (dashboardState.tab === "chapters") {
+      contentHtml = renderDashboardChaptersTab(dashboardState.chapSubject, snap);
+    } else if (dashboardState.tab === "rules") {
+      contentHtml = renderDashboardRulesTab(snap);
+    } else {
+      contentHtml = renderDashboardProfileTab(snap);
+    }
+
+    bodyEl.innerHTML = tabsHtml + contentHtml;
+  }
+
+  function openDashboardModal(initialTab) {
+    if (initialTab === "profile" || initialTab === "chapters" || initialTab === "rules") {
+      dashboardState.tab = initialTab;
+    } else if (!dashboardState.tab) {
+      dashboardState.tab = "profile";
+    }
+    dashboardState.chapSubject = CM.state.activeSubject;
+    renderDashboardModalBody();
+    const modal = document.getElementById("dashboardModal");
+    if (modal) modal.classList.add("open");
+  }
+
+  async function jumpFromDiagnosis(jumpOpts) {
+    const modal = document.getElementById("dashboardModal");
+    if (modal) modal.classList.remove("open");
+
+    if (jumpOpts.subjectKey && jumpOpts.subjectKey !== CM.state.activeSubject) {
+      await CM.actions.switchSubject(jumpOpts.subjectKey);
+    }
+
+    CM.state.focusedEntryId = null;
+    CM.state.searchQuery = "";
+    const searchInp = document.getElementById("searchInput");
+    if (searchInp) searchInp.value = "";
+    CM.state.selectedSource = "all";
+    CM.state.selectedType = "all";
+    CM.state.selectedDiff = jumpOpts.diff || "all";
+    CM.state.selectedVol = "all";
+    CM.state.selectedChap = jumpOpts.chap || "all";
+    CM.state.selectedSec = "all";
+    CM.state.selectedTopic = jumpOpts.topic || "all";
+    CM.state.selectedStage = "all";
+    CM.state.selectedTag = "all";
+    CM.state.statusFilter = jumpOpts.statusFilter || "all";
+    CM.state.currentPage = 1;
+    CM.state.singleIndex = 0;
+
+    CM.actions.switchAppMode(jumpOpts.mode || "book", {
+      practiceNavBy: jumpOpts.practiceNavBy || "topic",
+      selectedTopic: jumpOpts.topic || "all",
+      selectedChap: jumpOpts.chap || "all"
+    });
+    setLayerDepth("desk");
+  }
+
+  async function handleDashboardModalClick(e) {
+    const tabBtn = e.target.closest("[data-dash-tab]");
+    if (tabBtn) {
+      dashboardState.tab = tabBtn.getAttribute("data-dash-tab") || "profile";
+      CM.utils.playSaoSfx("select");
+      renderDashboardModalBody();
+      const modalBody = document.getElementById("dashboardModalBody");
+      if (modalBody) modalBody.scrollTop = 0;
+      return;
+    }
+
+    const subjBtn = e.target.closest("[data-dash-subj]");
+    if (subjBtn) {
+      const sk = subjBtn.getAttribute("data-dash-subj");
+      if (sk && CM.cfg.SUBJECT_CONFIG[sk]) {
+        dashboardState.chapSubject = sk;
+        CM.utils.playSaoSfx("select");
+        if (!CM.state.datasets[sk]) {
+          renderDashboardModalBody();
+          try {
+            await CM.filter.ensureSubjectLoaded(sk);
+          } catch (err) {}
+        }
+        renderDashboardModalBody();
+      }
+      return;
+    }
+
+    const titleBtn = e.target.closest("[data-select-title]");
+    if (titleBtn && !titleBtn.disabled) {
+      const tid = titleBtn.getAttribute("data-select-title");
+      if (CM.progression && CM.progression.setSelectedTitle(tid)) {
+        CM.utils.playSaoSfx("select");
+        CM.storage.saveUserProgress(true);
+        renderDashboardModalBody();
+        CM.utils.showToast("已切换佩戴称号");
+      }
+      return;
+    }
+
+    const jumpBtn = e.target.closest("[data-dash-jump]");
+    if (jumpBtn) {
+      const jKind = jumpBtn.getAttribute("data-dash-jump");
+      const snap = CM.progression ? CM.progression.computeProgressionSnapshot(false) : null;
+      CM.utils.playSaoSfx("select");
+
+      if (jKind === "due_reviews") {
+        // 优先跳转到有到期复盘的学科
+        const targetSubj =
+          snap && snap.subjectStats[CM.state.activeSubject].due > 0
+            ? CM.state.activeSubject
+            : snap && snap.subjectStats.math_analysis.due > 0
+              ? "math_analysis"
+              : "advanced_algebra";
+        await jumpFromDiagnosis({
+          subjectKey: targetSubj,
+          mode: "book",
+          statusFilter: "review"
+        });
+        return;
+      }
+
+      if (jKind === "topic") {
+        const targetSubj = jumpBtn.getAttribute("data-jump-subj") || CM.state.activeSubject;
+        const targetTopicId = jumpBtn.getAttribute("data-jump-topic") || "all";
+        const matchedTopic = snap && snap.weakTopics.find(function (wt) {
+          return wt.subjectKey === targetSubj && wt.topicId === targetTopicId;
+        });
+        const targetMode = matchedTopic && matchedTopic.knowledgeUnmastered === 0 && matchedTopic.problemUnmastered > 0
+          ? "practice"
+          : "framework";
+        await jumpFromDiagnosis({
+          subjectKey: targetSubj,
+          mode: targetMode,
+          practiceNavBy: "topic",
+          topic: targetTopicId,
+          statusFilter: "unmastered"
+        });
+        return;
+      }
+
+      if (jKind === "axis") {
+        const axKey = jumpBtn.getAttribute("data-axis-key");
+        if (axKey === "retentionPower") {
+          const targetSubj =
+            snap && snap.subjectStats[CM.state.activeSubject].due > 0
+              ? CM.state.activeSubject
+              : snap && snap.subjectStats.math_analysis.due > 0
+                ? "math_analysis"
+                : "advanced_algebra";
+          await jumpFromDiagnosis({
+            subjectKey: targetSubj,
+            mode: "book",
+            statusFilter: snap && snap.totalReviewAll > 0 ? "review" : "mastered"
+          });
+          return;
+        }
+        if (axKey === "hardPower") {
+          const orderSubjs = [CM.state.activeSubject, CM.state.activeSubject === "math_analysis" ? "advanced_algebra" : "math_analysis"];
+          let pickedSubj = CM.state.activeSubject;
+          let pickedDiff = "压轴";
+          let found = false;
+          ["压轴", "强化"].forEach(function (df) {
+            if (found) return;
+            orderSubjs.forEach(function (sk) {
+              if (found) return;
+              const ds = CM.state.datasets[sk];
+              const list = (ds && ds.entries) || [];
+              if (list.some(function (it) { return it.category === "problem" && it.difficulty === df && CM.state.userProgress.status[it.id] !== "mastered"; })) {
+                pickedSubj = sk;
+                pickedDiff = df;
+                found = true;
+              }
+            });
+          });
+          await jumpFromDiagnosis({
+            subjectKey: pickedSubj,
+            mode: "practice",
+            practiceNavBy: "topic",
+            diff: pickedDiff,
+            statusFilter: "unmastered"
+          });
+          return;
+        }
+        if (axKey === "theoryPower") {
+          const weakT = snap && (snap.weakTopics.find(function (wt) { return wt.knowledgeUnmastered > 0; }) || snap.weakTopics[0]);
+          await jumpFromDiagnosis({
+            subjectKey: weakT ? weakT.subjectKey : CM.state.activeSubject,
+            mode: "framework",
+            topic: weakT ? weakT.topicId : "all",
+            statusFilter: "unmastered"
+          });
+          return;
+        }
+        if (axKey === "problemPower") {
+          const weakT = snap && (snap.weakTopics.find(function (wt) { return wt.problemUnmastered > 0; }) || snap.weakTopics[0]);
+          await jumpFromDiagnosis({
+            subjectKey: weakT ? weakT.subjectKey : CM.state.activeSubject,
+            mode: "practice",
+            practiceNavBy: "topic",
+            topic: weakT ? weakT.topicId : "all",
+            statusFilter: "unmastered"
+          });
+          return;
+        }
+        const targetSubj = axKey === "aaPower" ? "advanced_algebra" : "math_analysis";
+        const subjWeakTopic = snap && snap.weakTopics.find(function (wt) { return wt.subjectKey === targetSubj; });
+        const subjMode = subjWeakTopic && subjWeakTopic.knowledgeUnmastered === 0 && subjWeakTopic.problemUnmastered > 0
+          ? "practice"
+          : "framework";
+        await jumpFromDiagnosis({
+          subjectKey: targetSubj,
+          mode: subjMode,
+          practiceNavBy: "topic",
+          topic: subjWeakTopic ? subjWeakTopic.topicId : "all",
+          statusFilter: "unmastered"
+        });
+      }
+      return;
+    }
+
+    const row = e.target.closest("[data-jump-chap]");
+    if (row) {
+      const chapSlug = row.getAttribute("data-jump-chap") || "all";
+      const subj = row.getAttribute("data-jump-subj") || CM.state.activeSubject;
+      CM.utils.playSaoSfx("select");
+      await jumpFromDiagnosis({
+        subjectKey: subj,
+        mode: "book",
+        chap: chapSlug,
+        statusFilter: "all"
+      });
+    }
   }
 
 
@@ -2908,6 +3432,15 @@
     window.addEventListener("columnmath:portal-closed", function () {
       requestAnimationFrame(redrawHubBridges);
     });
+
+    const lvBanner = document.getElementById("saoLevelUpBanner");
+    if (lvBanner) {
+      lvBanner.addEventListener("click", function () {
+        lvBanner.classList.remove("is-show");
+        lvBanner.setAttribute("aria-hidden", "true");
+        openDashboardModal("profile");
+      });
+    }
   }
 
   function applyToggleStar(id) {
@@ -2965,7 +3498,7 @@
     toggleCardProof, syncCardNoteUI, syncCardStatusDOM, applyMarkMastered,
     applyMarkReview, applyToggleStar, copyEntryMarkdown, toggleNotePreview,
     handleCardInteraction, handleNoteInputDebounced,
-    openDashboardModal, openPdfSettingModal, toAnkiMathJaxHtml, exportCurrentToAnkiTsv,
+    openDashboardModal, handleDashboardModalClick, showLevelUpBanner, openPdfSettingModal, toAnkiMathJaxHtml, exportCurrentToAnkiTsv,
     loadLastFloor, saveLastFloor, openCascadePanel, closeCascadePanel, setLayerDepth,
     toggleLayer2Structure, syncLayer2StructurePanel, renderSpatialBreadcrumb,
     drawSpireBridgeLines, renderLayer1Hub, openLayer4Inspector, closeLayer4Drawer,

@@ -13,6 +13,7 @@
     render: {},
     filter: {},
     graph: {},
+    progression: {},
     ui: {},
     actions: {}
   });
@@ -348,6 +349,17 @@
       notes: {},
       noteImages: {},
       reviewMeta: {},
+      xpProfile: {
+        bonusExp: {
+          checkIn: 0,
+          timelyReview: 0
+        },
+        streakDays: 0,
+        lastCheckInDate: "",
+        selectedTitleId: "auto",
+        lastKnownLevel: 0,
+        growthLog: []
+      },
       meta: {
         updatedAt: 0,
         lastExportAt: 0,

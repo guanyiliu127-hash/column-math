@@ -243,6 +243,7 @@
       if (!btn) return;
       const which = btn.getAttribute("data-clear-filter");
       if (which === "focus" || which === "all") CM.state.focusedEntryId = null;
+      if (which === "status" || which === "all") CM.state.statusFilter = "all";
       if (which === "search" || which === "all") {
         CM.state.searchQuery = "";
         if (searchInput) searchInput.value = "";
@@ -252,6 +253,8 @@
       if (which === "diff" || which === "all") CM.state.selectedDiff = "all";
       if (which === "tag" || which === "all") CM.state.selectedTag = "all";
       CM.state.currentPage = 1;
+      CM.state.singleIndex = 0;
+      CM.ui.syncNavModeButtons();
       CM.ui.renderSidebarFilters();
       if (CM.state.layerDepth !== "desk" || CM.ui.ensureActiveScopeOrHub(false)) {
         CM.ui.renderMainContent();
@@ -274,6 +277,11 @@
       }
 
       if (e.key === "Escape") {
+        const lvBanner = document.getElementById("saoLevelUpBanner");
+        if (lvBanner && lvBanner.classList.contains("is-show")) {
+          lvBanner.classList.remove("is-show");
+          lvBanner.setAttribute("aria-hidden", "true");
+        }
         const openModals = document.querySelectorAll(".modal-backdrop.open");
         if (openModals.length > 0) {
           openModals.forEach(function (m) {
@@ -743,11 +751,9 @@
     if (topLvPill) topLvPill.addEventListener("click", CM.ui.openDashboardModal);
 
     document.getElementById("dashboardModalBody").addEventListener("click", function (e) {
-      const row = e.target.closest("[data-jump-chap]");
-      if (!row) return;
-      document.getElementById("dashboardModal").classList.remove("open");
-      switchAppMode("book", { selectedChap: row.getAttribute("data-jump-chap") || "all" });
-      CM.ui.setLayerDepth("desk");
+      if (CM.ui && typeof CM.ui.handleDashboardModalClick === "function") {
+        CM.ui.handleDashboardModalClick(e);
+      }
     });
 
     document.getElementById("printCurrentBtn").addEventListener("click", function () {
@@ -990,16 +996,31 @@
       }
       CM.ui.setLayerDepth("hub");
     },
-    getMasteryStats: function () {
-      const ds = CM.getActiveDataset();
-      const entries = ds.entries || [];
+    getMasteryStats: function (subjectKey) {
+      const targetSubj = CM.cfg.SUBJECT_CONFIG[subjectKey] ? subjectKey : CM.state.activeSubject;
+      const ds = CM.state.datasets[targetSubj];
+      const entries = (ds && ds.entries) || [];
       const total = entries.length || 0;
       let mastered = 0;
       for (let i = 0; i < entries.length; i++) {
         if (CM.state.userProgress.status[entries[i].id] === "mastered") mastered++;
       }
       const pct = total > 0 ? Math.round((mastered / total) * 100) : 0;
-      return { mastered: mastered, total: total, pct: pct };
+      const progSnap =
+        CM.progression && typeof CM.progression.computeProgressionSnapshot === "function"
+          ? CM.progression.computeProgressionSnapshot(false)
+          : null;
+      return {
+        mastered: mastered,
+        total: total,
+        pct: pct,
+        globalLevel: progSnap ? progSnap.level : 1,
+        levelPct: progSnap ? progSnap.levelPct : pct,
+        inLevelExp: progSnap ? progSnap.inLevelExp : 0,
+        inLevelNeed: progSnap ? progSnap.inLevelNeed : 100,
+        activeTitleName: progSnap && progSnap.activeTitle ? progSnap.activeTitle.name : "起始之街旅人",
+        totalExp: progSnap ? progSnap.totalExp : 0
+      };
     }
   };
 
@@ -1021,11 +1042,26 @@
     try {
       await runHydrationOnce();
       await CM.filter.ensureSubjectLoaded(CM.state.activeSubject);
+      if (CM.progression && typeof CM.progression.syncLevelBaselineSilently === "function") {
+        CM.progression.syncLevelBaselineSilently();
+      }
       CM.ui.updateProgressUI();
       CM.ui.renderSidebarFilters();
       CM.ui.renderSubfilterBar();
       CM.ui.setLayerDepth("hub");
       window.dispatchEvent(new CustomEvent("columnmath:ready"));
+
+      // 静默后台预加载另一学科，保证双科全局等级与六维能力雷达实时精准
+      const otherSubj = CM.state.activeSubject === "math_analysis" ? "advanced_algebra" : "math_analysis";
+      setTimeout(function () {
+        CM.filter.ensureSubjectLoaded(otherSubj).then(function () {
+          if (CM.progression && typeof CM.progression.syncLevelBaselineSilently === "function") {
+            CM.progression.syncLevelBaselineSilently();
+          }
+          CM.ui.updateProgressUI();
+          window.dispatchEvent(new CustomEvent("columnmath:ready"));
+        }).catch(function () {});
+      }, 120);
     } catch (err) {
       const container = document.getElementById("cardsContainer");
       if (container) {

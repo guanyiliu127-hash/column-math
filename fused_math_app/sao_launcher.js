@@ -457,18 +457,20 @@
     const appBridge = window.ColumnMathApp;
     const defaultTotal = portalState.subject === "advanced_algebra" ? 1159 : 2786;
     const stats = appBridge && typeof appBridge.getMasteryStats === "function"
-      ? appBridge.getMasteryStats()
-      : { mastered: 0, total: defaultTotal, pct: 0 };
+      ? appBridge.getMasteryStats(portalState.subject)
+      : { mastered: 0, total: defaultTotal, pct: 0, globalLevel: 1, activeTitleName: "起始之街旅人" };
     if (!stats.total) stats.total = defaultTotal;
 
     const pct = Math.max(0, Math.min(100, stats.pct || 0));
-    const lv = 1 + Math.floor((pct / 100) * 99);
+    const lv = stats.globalLevel || (1 + Math.floor((pct / 100) * 99));
     const lvEl = document.getElementById("saoLevelBadge");
+    const titleEl = document.getElementById("saoTitleBadge");
     const fill = document.getElementById("saoHpFill");
     const hpText = document.getElementById("saoHpNumbers");
     if (lvEl) lvEl.textContent = "LV." + lv;
+    if (titleEl && stats.activeTitleName) titleEl.textContent = stats.activeTitleName;
     if (fill) fill.style.width = Math.max(4, pct) + "%";
-    if (hpText) hpText.textContent = stats.mastered + " / " + stats.total;
+    if (hpText) hpText.textContent = stats.mastered + " / " + stats.total + " (" + pct + "%)";
   }
 
   function syncPortalBgmBtn() {
@@ -542,6 +544,7 @@
     if (subLabel) subLabel.textContent = subName;
     if (ctaText) ctaText.textContent = subName + " · " + (modeNames[portalState.mode] || "Knowledge Base");
 
+    syncPortalStatsHud();
     // 延迟预加载至过场动画落定后执行，保证页面切换保持满帧流畅
     scheduleSubjectPreload(portalState.subject);
   }
