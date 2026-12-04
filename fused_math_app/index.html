@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
   <script src="vendor/katex/katex.min.js"></script>
   <link rel="stylesheet" href="style.css?v=39">
+  <link rel="stylesheet" href="tutor_panel.css?v=1">
 </head>
 <body class="has-wallpaper sao-locked">
   <!-- ==================== Column math 沉浸式开机动画遮罩 ==================== -->
@@ -405,6 +406,7 @@
             <button type="button" class="menu-item" id="printCurrentBtn">打印或存为 PDF</button>
             <button type="button" class="menu-item" id="exportAnkiCurrentBtn">导出 Anki 词库</button>
             <button type="button" class="menu-item" id="openPdfSettingBtn">PDF 原书路径</button>
+            <button type="button" class="menu-item" id="openApiSettingBtn">推演接口配置</button>
             <button type="button" class="menu-item" id="openWallpaperSettingBtn">背景与透明度</button>
             <div class="menu-divider"></div>
             <button type="button" class="menu-item" id="themeToggleBtn">深浅主题</button>
@@ -545,8 +547,10 @@
               <button type="button" class="sao-win-mini-btn" id="closeLayer4Btn">CLOSE</button>
             </div>
             <div class="layer4-tab-bar" role="tablist">
-              <button type="button" class="layer4-tab active" data-l4-tab="inspector" role="tab">条目详览与笔记</button>
-              <button type="button" class="layer4-tab" data-l4-tab="graph" role="tab">逻辑图谱速查</button>
+              <button type="button" class="layer4-tab active" data-l4-tab="inspector" role="tab">详览笔记</button>
+              <button type="button" class="layer4-tab" data-l4-tab="graph" role="tab">逻辑图谱</button>
+              <button type="button" class="layer4-tab" data-l4-tab="tutor" role="tab">演草推敲</button>
+              <button type="button" class="layer4-tab" data-l4-tab="memory" role="tab">错因档案</button>
             </div>
             <div class="layer4-body" id="layer4Body">
               <div class="layer4-empty">
@@ -767,6 +771,7 @@
   <script src="js/math_render.js?v=2"></script>
   <script src="js/filter_engine.js?v=3"></script>
   <script src="js/graph_engine.js?v=3"></script>
+  <script src="js/tutor_engine.js?v=1"></script>
   <script src="js/hakoniwa_ui.js?v=5"></script>
   <script src="app.js?v=19"></script>
 </body>

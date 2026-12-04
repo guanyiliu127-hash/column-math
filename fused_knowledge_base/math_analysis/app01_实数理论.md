@@ -16,10 +16,10 @@ liyang_problems: 0
 
 # 附录Ⅰ 实数理论（Dedekind 分割与 Cantor 构造融合）
 
-> **主线教材**：华东师范大学《数学分析》第五版（上册附录）· 书本 p.263-274 · [原 PDF 第 274-285 页](file:///c:/Users/Administor/Desktop/考研数学/01_原书PDF资料/01_数学分析教材/华东师范大学数学分析+第5版+上+华东师范大学数学系.pdf)  
+> **主线教材**：华东师范大学《数学分析》第五版（上册附录）· 书本 p.263-274 · [原 PDF 第 274-285 页](../../原书PDF资料/数学分析教材/华东师范大学数学分析+第5版+上+华东师范大学数学系.pdf)  
 > **融合状态**：已全量深度视觉精读入库（华师大主线 + 谢惠民 + 程艺 + 李扬四书全文融合）  
 > **本章统计**：1 个主线小节 · 主线定理 1 · 多书深化 1 · 谢/程命题 2 · 谢/程习题 2 · 李扬结论 0 · 李扬例题 0  
-> **返回导航**：[本学科总纲](file:///c:/Users/Administor/Desktop/考研数学/fused_knowledge_base/math_analysis/INDEX.md) | [融合知识库总览](file:///c:/Users/Administor/Desktop/考研数学/fused_knowledge_base/README.md)
+> **返回导航**：[本学科总纲](INDEX.md) | [融合知识库总览](../README.md)
 
 ## 本章主线导览与跨书对照
 

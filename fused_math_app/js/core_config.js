@@ -182,17 +182,17 @@
 
   // 工作区 11 本原书 PDF 文件精准映射表（相对于工作区根目录）
   const PDF_FILES = {
-    ecnu_vol1: "01_原书PDF资料/01_数学分析教材/华东师范大学数学分析+第5版+上+华东师范大学数学系.pdf",
-    ecnu_vol2: "01_原书PDF资料/01_数学分析教材/华东师范大学数学分析+第5版+下+华东师范大学数学系.pdf",
-    xie_vol1: "01_原书PDF资料/02_数学分析习题与答案/【习题集】谢惠民第二版-上-加书签、颜色加深、清晰化.pdf",
-    xie_vol2: "01_原书PDF资料/02_数学分析习题与答案/【习题集】谢惠民第二版-下-加书签、颜色加深、修复.pdf",
-    xie_ans: "01_原书PDF资料/02_数学分析习题与答案/【答案】谢惠民答案-重排.pdf",
-    cheng_vol1: "01_原书PDF资料/01_数学分析教材/数学分析讲义（第一册） (程艺、陈卿、李平) (Z-Library).pdf",
-    cheng_vol2: "01_原书PDF资料/01_数学分析教材/数学分析讲义（第二册） (程艺，陈卿，李平) (Z-Library).pdf",
-    cheng_vol3: "01_原书PDF资料/01_数学分析教材/数学分析讲义（第三册） (程艺，陈卿，李平，许斌) (Z-Library).pdf",
-    liyang_ma1: "01_原书PDF资料/04_李扬强化讲义PDF/2027李扬+数学分析强化讲义上册_new0815.pdf",
-    liyang_ma2: "01_原书PDF资料/04_李扬强化讲义PDF/27李扬_数学分析强化讲义下册_1006.pdf",
-    wang_aa: "01_原书PDF资料/03_高等代数教材/高等代数+第五版+王萼芳(缺206,207页).pdf"
+    ecnu_vol1: "原书PDF资料/数学分析教材/华东师范大学数学分析+第5版+上+华东师范大学数学系.pdf",
+    ecnu_vol2: "原书PDF资料/数学分析教材/华东师范大学数学分析+第5版+下+华东师范大学数学系.pdf",
+    xie_vol1: "原书PDF资料/数学分析习题与答案/【习题集】谢惠民第二版-上-加书签、颜色加深、清晰化.pdf",
+    xie_vol2: "原书PDF资料/数学分析习题与答案/【习题集】谢惠民第二版-下-加书签、颜色加深、修复.pdf",
+    xie_ans: "原书PDF资料/数学分析习题与答案/【答案】谢惠民答案-重排.pdf",
+    cheng_vol1: "原书PDF资料/数学分析教材/数学分析讲义（第一册） (程艺、陈卿、李平) (Z-Library).pdf",
+    cheng_vol2: "原书PDF资料/数学分析教材/数学分析讲义（第二册） (程艺，陈卿，李平) (Z-Library).pdf",
+    cheng_vol3: "原书PDF资料/数学分析教材/数学分析讲义（第三册） (程艺，陈卿，李平，许斌) (Z-Library).pdf",
+    liyang_ma1: "原书PDF资料/李扬强化讲义PDF/2027李扬+数学分析强化讲义上册_new0815.pdf",
+    liyang_ma2: "原书PDF资料/李扬强化讲义PDF/27李扬_数学分析强化讲义下册_1006.pdf",
+    wang_aa: "原书PDF资料/高等代数教材/高等代数+第五版+王萼芳(缺206,207页).pdf"
   };
 
   const KATEX_MACROS = {
@@ -331,6 +331,7 @@
     selectedTag: "all",
     searchQuery: "",
     focusedEntryId: null,
+    preFocusScope: null,
 
     currentPage: 1,
     pageSize: 30,
@@ -340,6 +341,7 @@
     previewNoteIds: new Set(),
 
     pendingImportData: null,
+    pendingImportTutorMemory: null,
     pendingNoteImageEntryId: null,
     desktopServerMode: false,
 

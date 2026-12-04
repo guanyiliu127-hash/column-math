@@ -16,6 +16,7 @@
     } catch (e) {}
 
     CM.state.focusedEntryId = null;
+    CM.state.preFocusScope = null;
     CM.state.selectedTopic = "all";
     CM.state.selectedStage = "all";
     CM.state.selectedSource = "all";
@@ -72,6 +73,7 @@
     if (!CM.cfg.VALID_APP_MODES.has(nextMode)) return;
     const o = opts || {};
     CM.state.focusedEntryId = null;
+    CM.state.preFocusScope = null;
     CM.state.appMode = nextMode;
     try {
       localStorage.setItem(CM.cfg.APP_MODE_KEY, nextMode);
@@ -206,11 +208,19 @@
       }
     });
 
-    // 3. 点击空白收起级联浮板
+    // 3. 点击空白收起级联浮板（捕获阶段标记 rail 内点击，防止重绘 innerHTML 剥离 e.target 导致误关）
+    const saoRailEl = document.getElementById("saoActionRail");
+    const railClickEvents = typeof WeakSet !== "undefined" ? new WeakSet() : null;
+    if (saoRailEl && railClickEvents) {
+      saoRailEl.addEventListener("click", function (e) {
+        railClickEvents.add(e);
+      }, true);
+    }
     document.addEventListener("click", function (e) {
-      if (!e.target.closest("#saoActionRail")) {
-        CM.ui.closeCascadePanel();
+      if ((railClickEvents && railClickEvents.has(e)) || (e.target && e.target.closest && e.target.closest("#saoActionRail"))) {
+        return;
       }
+      CM.ui.closeCascadePanel();
     });
 
     // 4. 筛选弹出面板内重置 & 已选筛选回显条清除
@@ -242,6 +252,7 @@
       const btn = e.target.closest("[data-clear-filter]");
       if (!btn) return;
       const which = btn.getAttribute("data-clear-filter");
+      const prevFocusId = CM.state.focusedEntryId;
       if (which === "focus" || which === "all") CM.state.focusedEntryId = null;
       if (which === "status" || which === "all") CM.state.statusFilter = "all";
       if (which === "search" || which === "all") {
@@ -254,9 +265,19 @@
       if (which === "tag" || which === "all") CM.state.selectedTag = "all";
       CM.state.currentPage = 1;
       CM.state.singleIndex = 0;
+
+      let canStayDesk = CM.state.layerDepth !== "desk";
+      if (CM.state.layerDepth === "desk") {
+        if ((which === "focus" || which === "all") && prevFocusId) {
+          canStayDesk = CM.ui.restoreScopeAfterFocus(prevFocusId, which === "all");
+        } else {
+          canStayDesk = CM.ui.ensureActiveScopeOrHub(false);
+        }
+      }
       CM.ui.syncNavModeButtons();
       CM.ui.renderSidebarFilters();
-      if (CM.state.layerDepth !== "desk" || CM.ui.ensureActiveScopeOrHub(false)) {
+      CM.ui.renderSubfilterBar();
+      if (canStayDesk) {
         CM.ui.renderMainContent();
       }
     });
@@ -301,8 +322,12 @@
           return;
         }
         if (CM.state.focusedEntryId) {
+          const prevFocused = CM.state.focusedEntryId;
           CM.state.focusedEntryId = null;
+          CM.ui.restoreScopeAfterFocus(prevFocused, true);
+          CM.ui.syncNavModeButtons();
           CM.ui.renderSidebarFilters();
+          CM.ui.renderSubfilterBar();
           CM.ui.renderMainContent();
           CM.utils.showToast("已退出单条定位");
           return;
@@ -539,6 +564,7 @@
       if (topicBtn) {
         CM.utils.playSaoSfx("select");
         CM.state.focusedEntryId = null;
+        CM.state.preFocusScope = null;
         CM.state.selectedTopic = topicBtn.getAttribute("data-topic-filter") || "all";
         CM.state.selectedStage = "all";
         CM.state.currentPage = 1;
@@ -557,6 +583,7 @@
       if (!btn) return;
       CM.utils.playSaoSfx("select");
       CM.state.focusedEntryId = null;
+      CM.state.preFocusScope = null;
       CM.state.selectedChap = btn.getAttribute("data-chap-filter");
       CM.state.selectedSec = "all";
       CM.state.currentPage = 1;
@@ -867,11 +894,13 @@
       CM.state.userProgress.meta.changesSinceExport = 0;
       CM.storage.saveUserProgress(true);
 
-      const payload = {
-        schema: "fused_math_workbench_v4",
-        exportedAt: new Date().toISOString(),
-        userProgress: CM.state.userProgress
-      };
+      const payload = typeof CM.storage.buildExportPayload === "function"
+        ? CM.storage.buildExportPayload()
+        : {
+            schema: "fused_math_workbench_v4",
+            exportedAt: new Date().toISOString(),
+            userProgress: CM.state.userProgress
+          };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -899,7 +928,8 @@
             const parsed = JSON.parse(String(reader.result || "{}"));
             const incoming = parsed.userProgress || parsed;
             if (!incoming || typeof incoming !== "object") throw new Error("格式无效");
-            CM.storage.openImportModeModal(incoming, file.name);
+            const incomingTutorMem = parsed.tutorMemory || (incoming && incoming.tutorMemory) || null;
+            CM.storage.openImportModeModal(incoming, file.name, incomingTutorMem);
           } catch (err) {
             CM.utils.showToast("导入失败：JSON 格式无效");
           }
@@ -1078,6 +1108,9 @@
     CM.ui.loadLastFloor();
     bindEvents();
     CM.ui.bindHakoniwaEvents();
+    if (CM.tutor && typeof CM.tutor.init === "function") {
+      CM.tutor.init();
+    }
     CM.ui.updateSubjectHeaderUI();
     CM.ui.syncNavModeButtons();
 

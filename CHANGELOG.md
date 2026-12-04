@@ -4,6 +4,26 @@
 
 ---
 
+## [v4.3.0] - 2026-12-04 · 演草推敲 AI 助教、Trace Forest 错因档案与 2028 离线规划台
+
+### 新增功能 (Features)
+- **Layer 04 演草推敲边注式助教**（`fused_math_app/tutor_service.py` + `js/tutor_engine.js` + `tutor_panel.css`）：
+  - Layer 04 侧窗升级为四标签页（`详览笔记 / 逻辑图谱 / 演草推敲 / 错因档案`）。
+  - 内置 **提示思路（hint）/ 核验推导（verify）/ 同源变式（variant）** 三档推演模式：纯 Python 标准库提供 OpenAI 兼容 SSE 流式代理，自动注入当前条目原文、SKG 逻辑图谱邻域依赖（1–2 跳）与历史错因/反思；推演正文中的条目编号（如 `MA-CORE-7.1-01`）自动转为原文直达按钮。
+  - 新增 `SYS -> 推演接口配置` 弹窗（支持连通性测试与本地模型端点），密钥仅存于本机 `fused_math_app/user_data/ai_config.json` 且不纳入 Git；纯 `file://` 打开时自动只读降级，原有离线能力不受影响。
+- **Trace Forest 终身记忆与错因档案联动**：
+  - 一键将演草对话提炼归档为结构化学习轨迹（`traces`）、薄弱点档案（`Dw`：`unknown / partially_known / known_well`）与教学偏好反思（`Dr`），支持 BM25 跨条目检索召回及 `user_data/history/` 滚动快照保护。
+  - 错因档案反哺主界面：卡片头显示「待巩固」微标，在「未掌握 / 待复盘」队列中优先置顶存在待巩固薄弱点的条目，并联动 `progression_engine.js` 短板专题排行与 JSON 备份合并/覆盖导入导出。
+- **`Column plan 2028` 全离线重写**（`规划与目录索引/2028.html`）：
+  - 移除 Tailwind / Chart.js / Google Fonts 等全部外网 CDN 依赖，采用与主工作台一致的暖白/深色纸墨样式、本地 SAO 字体与 184 天（高代 70 天 + 数分 114 天）进度打卡及本地 PDF 映射。
+
+### 仓库清理与可复现性优化 (Repository & Reproducibility)
+- **目录规范化**：移除项目根文件夹及 `原书PDF资料/` 下子目录的数字序号前缀（`01_`–`05_`），同步更新全部代码、`.gitignore`、Markdown 相对路径索引及 `README.md` 复现指南。
+- **精简媒体产物**：仅保留最新 `Column_math_v4.2_全功能演示.mp4`，清理旧版演示视频、剪映中间底片/字幕/脚本及冗余壁纸原图。
+- **跨平台与便携性修复**：`launcher.py` 兼容 Windows/macOS/Linux 浏览器探测与默认打开方式；`build_boot_audio.py` 移除本机绝对路径硬编码；全库 Markdown 文档中的 `file:///c:/Users/...` 链接全部转换为跨平台相对路径。
+
+---
+
 ## [v4.2.0] - 2026-12-02 · 全局等级重塑、考研六维能力雷达与短板一键特训
 
 本次更新针对原有仅按单科“已掌握占比”线性换算的 `LV.` 展示进行了彻底重构，赋予等级系统真实的考研掌握深度度量、防灌水机制与可落地的学习反馈闭环。

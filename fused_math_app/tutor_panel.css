@@ -1,0 +1,644 @@
+/* ==========================================================================
+   tutor_panel.css — Column math v4.3.0 纸墨极简演草推敲与错因档案样式
+   设计原则：
+     1. 严格复用 style.css 的浅色暖白纸张 (:root) 与深色 ([data-theme="dark"]) 变量
+     2. 纯学术边注排版（2px 左侧竖线区分推导草稿与推演批注），零聊天气泡
+     3. 零彩色徽章、零发光边框、零紫蓝渐变、零装饰图标
+   ========================================================================== */
+
+/* Layer 04 四标签等分栏（覆写原 2 列布局） */
+.layer4-tab-bar {
+  grid-template-columns: repeat(4, 1fr);
+  flex-shrink: 0;
+}
+
+.layer4-tab {
+  padding: 8px 4px;
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 6px 单色状态微圆点 */
+.tutor-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: 0 0 6px;
+  vertical-align: middle;
+}
+
+.tutor-dot.is-review {
+  background-color: var(--dot-review);
+}
+
+.tutor-dot.is-mastered {
+  background-color: var(--dot-mastered);
+}
+
+.tutor-dot.is-idle {
+  background-color: var(--hairline-strong);
+}
+
+/* 只读降级与提示盒 */
+.tutor-readonly-box {
+  padding: 14px;
+  border: 1px solid var(--hairline);
+  border-left: 2px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+.tutor-readonly-compact {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.tutor-sec-kicker {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+  margin-bottom: 6px;
+}
+
+.tutor-readonly-text {
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.tutor-readonly-text code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-ink);
+}
+
+/* 演草推敲主容器 */
+.tutor-panel-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  gap: 10px;
+}
+
+.tutor-entry-header {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hairline);
+  flex-shrink: 0;
+}
+
+.tutor-entry-id-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.tutor-entry-id {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.tutor-dw-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.tutor-entry-title {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-ink);
+  line-height: 1.45;
+}
+
+.tutor-config-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--hairline);
+  border-left: 2px solid var(--dot-review);
+  background: var(--bg-surface);
+  font-size: 12px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.tutor-inline-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--text-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.tutor-inline-link:hover {
+  color: var(--text-muted);
+}
+
+/* 推演批注与错因档案中的条目编号内联直达链接 */
+.tutor-entry-ref-link {
+  display: inline;
+  padding: 0 2px;
+  margin: 0 1px;
+  border: none;
+  border-bottom: 1px solid var(--hairline-strong);
+  background: transparent;
+  color: var(--text-ink);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  font-weight: 600;
+  line-height: inherit;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.tutor-entry-ref-link:hover {
+  background: var(--bg-hover);
+  border-bottom-color: var(--text-ink);
+}
+
+/* 单色三档分段模式切换 */
+.tutor-mode-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sidebar);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.tutor-mode-btn {
+  border: none;
+  border-right: 1px solid var(--hairline);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 8px;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.tutor-mode-btn:last-child {
+  border-right: none;
+}
+
+.tutor-mode-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-ink);
+}
+
+.tutor-mode-btn.is-active {
+  background: var(--bg-active);
+  color: var(--text-ink);
+  font-weight: 700;
+}
+
+.tutor-mode-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* 学术边注式流式区（无圆角气泡） */
+.tutor-marginalia-stream {
+  flex: 1;
+  min-height: 120px;
+  overflow-y: auto;
+  padding: 4px 2px 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tutor-history-fold {
+  border-bottom: 1px solid var(--hairline);
+  padding-bottom: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.tutor-history-fold summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  user-select: none;
+}
+
+.tutor-history-list {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tutor-history-item {
+  padding-left: 10px;
+  border-left: 1.5px solid var(--hairline-strong);
+}
+
+.tutor-history-meta {
+  font-family: var(--font-mono);
+  font-size: 10.8px;
+  color: var(--text-faint);
+  margin-bottom: 2px;
+}
+
+.tutor-history-summary {
+  font-size: 12.2px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.tutor-stream-empty {
+  padding: 16px 4px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.tutor-marginalia-item {
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--hairline-strong);
+}
+
+.tutor-marginalia-item.is-user {
+  border-left-color: var(--hairline-strong);
+}
+
+.tutor-marginalia-item.is-assistant {
+  border-left-color: var(--text-ink);
+}
+
+.tutor-marginalia-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+  margin-bottom: 4px;
+}
+
+.tutor-marginalia-prose {
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  line-height: 1.78;
+  color: var(--text-ink);
+  word-break: break-word;
+}
+
+.tutor-marginalia-item.is-user .tutor-marginalia-prose {
+  color: var(--text-secondary);
+}
+
+.tutor-marginalia-prose p {
+  margin: 0 0 8px;
+}
+
+.tutor-marginalia-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.tutor-muted-line {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.tutor-error-note {
+  padding: 8px 10px;
+  border: 1px solid var(--hairline-strong);
+  border-left: 2px solid var(--dot-review);
+  background: var(--bg-surface);
+  color: var(--text-ink);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* 底部输入与操作区 */
+.tutor-composer {
+  flex-shrink: 0;
+  border-top: 1px solid var(--hairline);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tutor-status-line {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.tutor-draft-input {
+  width: 100%;
+  min-height: 76px;
+  max-height: 180px;
+  resize: vertical;
+  padding: 8px 10px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-ink);
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  outline: none;
+}
+
+.tutor-draft-input:focus {
+  border-color: var(--text-ink);
+}
+
+.tutor-draft-input::placeholder {
+  color: var(--text-faint);
+}
+
+.tutor-composer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tutor-composer-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tutor-btn {
+  padding: 5px 10px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.tutor-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--text-ink);
+  color: var(--text-ink);
+}
+
+.tutor-btn.is-primary {
+  background: var(--text-ink);
+  color: var(--text-inverse);
+  border-color: var(--text-ink);
+  font-weight: 600;
+}
+
+.tutor-btn.is-primary:hover:not(:disabled) {
+  opacity: 0.88;
+  background: var(--text-ink);
+  color: var(--text-inverse);
+}
+
+.tutor-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 错因档案面板 */
+.memory-panel-root {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.memory-stats-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--hairline);
+  background: var(--bg-surface);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.memory-stats-strip strong {
+  font-family: var(--font-mono);
+  color: var(--text-ink);
+}
+
+.memory-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.memory-dw-list,
+.memory-dr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.memory-dw-item {
+  padding: 10px 12px;
+  border: 1px solid var(--hairline);
+  border-left: 2px solid var(--dot-review);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.memory-dw-item.is-resolved {
+  border-left-color: var(--dot-mastered);
+  opacity: 0.84;
+}
+
+.memory-dw-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.memory-dw-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-ink);
+}
+
+.memory-dw-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.memory-dw-desc {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.memory-dw-desc p {
+  margin: 0;
+}
+
+.memory-card-links {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.tutor-evidence-details {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.tutor-evidence-details summary {
+  cursor: pointer;
+  user-select: none;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.tutor-evidence-steps {
+  margin: 4px 0 0 16px;
+  padding: 0;
+  font-size: 11.8px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.memory-item-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.memory-dr-item {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--hairline);
+  border-left: 2px solid var(--hairline-strong);
+  background: var(--bg-surface);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.memory-dr-content {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+/* 卡片头与诊断栏微圆点（联动 progression_engine） */
+.card-dw-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* 推演接口配置弹窗（paper-ink 表单 + .sao-win-head） */
+.tutor-config-body {
+  padding-top: 16px;
+}
+
+.tutor-config-dialog .setting-input {
+  background: var(--bg-surface);
+  color: var(--text-ink);
+  border-color: var(--hairline-strong);
+}
+
+[data-theme="dark"] .tutor-config-dialog .setting-input {
+  background: var(--bg-canvas);
+  color: var(--text-ink);
+  border-color: var(--hairline-strong);
+}
+
+.tutor-config-dialog .setting-input::placeholder {
+  color: var(--text-faint);
+  opacity: 0.9;
+}
+
+.tutor-config-dialog .setting-input:focus {
+  border-color: var(--text-ink);
+}
+
+@media (max-width: 440px) {
+  .layer4-tab {
+    padding: 7px 2px;
+    font-size: 11px;
+  }
+}
+
+.tutor-cfg-key-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.tutor-cfg-hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.tutor-cfg-clear-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.tutor-cfg-status {
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  border: 1px solid var(--hairline);
+  border-left: 2px solid var(--dot-mastered);
+  background: var(--bg-surface);
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.tutor-cfg-status.is-error {
+  border-left-color: var(--dot-review);
+  color: var(--text-ink);
+}

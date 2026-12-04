@@ -241,6 +241,10 @@
 
     const topicBuckets = [];
     const chapBuckets = [];
+    const weaknessBoostMap =
+      CM.tutor && typeof CM.tutor.getWeaknessBoostMap === "function"
+        ? CM.tutor.getWeaknessBoostMap()
+        : {};
 
     ["math_analysis", "advanced_algebra"].forEach(function (subjKey) {
       const ds = CM.state.datasets[subjKey];
@@ -270,6 +274,8 @@
           due: 0,
           knowledgeUnmastered: 0,
           problemUnmastered: 0,
+          weaknessCount: 0,
+          weaknessBoost: 0,
           weightedEarned: 0,
           weightedMax: 0
         };
@@ -289,6 +295,8 @@
           unmastered: 0,
           review: 0,
           due: 0,
+          weaknessCount: 0,
+          weaknessBoost: 0,
           weightedEarned: 0,
           weightedMax: 0
         };
@@ -306,6 +314,7 @@
         const meta = reviewMetaMap[item.id];
         const round = isMastered ? Math.max(1, Math.min(5, (meta && meta.count) || 1)) : 0;
         const earned = isMastered ? baseW * getSrsRoundMultiplier(round) : 0;
+        const dwBoost = weaknessBoostMap[item.id] || 0;
 
         st.coreMax += baseW;
         st.coreEarned += earned;
@@ -354,6 +363,10 @@
             else tb.problemUnmastered++;
           }
           if (isDue) tb.due++;
+          if (dwBoost > 0) {
+            tb.weaknessCount++;
+            tb.weaknessBoost += dwBoost;
+          }
         }
         if (item.chapterSlug && cMap[item.chapterSlug]) {
           const cb = cMap[item.chapterSlug];
@@ -364,6 +377,10 @@
           else cb.unmastered++;
           if (inQueue) cb.review++;
           if (isDue) cb.due++;
+          if (dwBoost > 0) {
+            cb.weaknessCount++;
+            cb.weaknessBoost += dwBoost;
+          }
         }
       }
 
@@ -477,16 +494,24 @@
     })[0];
 
     const weakTopics = topicBuckets
-      .filter(function (tb) { return tb.unmastered > 0; })
+      .filter(function (tb) { return tb.unmastered > 0 || tb.weaknessBoost > 0; })
       .sort(function (a, b) {
+        const effA = a.weightedPct - Math.min(45, (a.weaknessBoost || 0) * 12);
+        const effB = b.weightedPct - Math.min(45, (b.weaknessBoost || 0) * 12);
+        if (effA !== effB) return effA - effB;
+        if ((b.weaknessBoost || 0) !== (a.weaknessBoost || 0)) return (b.weaknessBoost || 0) - (a.weaknessBoost || 0);
         if (a.weightedPct !== b.weightedPct) return a.weightedPct - b.weightedPct;
         return b.unmastered - a.unmastered;
       })
       .slice(0, 3);
 
     const weakChapters = chapBuckets
-      .filter(function (cb) { return cb.unmastered > 0; })
+      .filter(function (cb) { return cb.unmastered > 0 || cb.weaknessBoost > 0; })
       .sort(function (a, b) {
+        const effA = a.weightedPct - Math.min(45, (a.weaknessBoost || 0) * 12);
+        const effB = b.weightedPct - Math.min(45, (b.weaknessBoost || 0) * 12);
+        if (effA !== effB) return effA - effB;
+        if ((b.weaknessBoost || 0) !== (a.weaknessBoost || 0)) return (b.weaknessBoost || 0) - (a.weaknessBoost || 0);
         if (a.weightedPct !== b.weightedPct) return a.weightedPct - b.weightedPct;
         return b.unmastered - a.unmastered;
       })
@@ -606,7 +631,7 @@
     const o = opts || {};
     const nowTs = Date.now();
     const profile = getXpProfile();
-    const beforeSnap = computeProgressionSnapshot(true);
+    const beforeSnap = o.beforeSnap || computeProgressionSnapshot(true);
     const prevKnownLv = profile.lastKnownLevel > 0 ? profile.lastKnownLevel : beforeSnap.level;
 
     let bonusGain = 0;

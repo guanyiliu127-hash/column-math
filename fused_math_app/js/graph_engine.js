@@ -616,6 +616,9 @@
 
   async function jumpToEntryFromGraph(entryId, subjectKey) {
     document.getElementById("graphModal").classList.remove("open");
+    if (CM.ui && typeof CM.ui.savePreFocusScopeIfNeeded === "function") {
+      CM.ui.savePreFocusScopeIfNeeded();
+    }
     if (subjectKey && subjectKey !== CM.state.activeSubject) {
       await CM.actions.switchSubject(subjectKey);
     }

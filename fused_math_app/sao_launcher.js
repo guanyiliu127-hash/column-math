@@ -46,6 +46,7 @@
       this.workspaceBgmEnabled = safeGet(WORKSPACE_BGM_KEY) === "1";
 
       this.isPlayingBgm = false;
+      this.isFadingOutBgm = false;
       this.bgmSourceMode = "none"; // "mp3" | "synth" | "none"
       this.mp3Audio = null;
       this.mp3Available = null; // null = unknown, true/false
@@ -243,8 +244,33 @@
         clearTimeout(this.fadeOutTimeout);
         this.fadeOutTimeout = null;
       }
-      if (this.isPlayingBgm) return;
+      if (this.isPlayingBgm && !this.isFadingOutBgm) return;
+      const wasFadingOut = this.isFadingOutBgm;
+      this.isFadingOutBgm = false;
       this.isPlayingBgm = true;
+
+      if (wasFadingOut && this.bgmSourceMode === "mp3" && this.mp3Audio) {
+        try {
+          if (this.mp3Audio.paused) await this.mp3Audio.play();
+          let v = Math.max(0.01, this.mp3Audio.volume || 0.01);
+          this.fadeTimer = setInterval(() => {
+            v = Math.min(0.38, v + 0.03);
+            if (this.mp3Audio) this.mp3Audio.volume = v;
+            if (v >= 0.38) {
+              clearInterval(this.fadeTimer);
+              this.fadeTimer = null;
+            }
+          }, 60);
+        } catch (e) {}
+        return;
+      }
+      if (wasFadingOut && this.bgmSourceMode === "synth" && this.ctx && this.bgmGain) {
+        const now = this.ctx.currentTime;
+        this.bgmGain.gain.cancelScheduledValues(now);
+        this.bgmGain.gain.setValueAtTime(Math.max(0.0001, this.bgmGain.gain.value), now);
+        this.bgmGain.gain.linearRampToValueAtTime(0.24, now + 0.6);
+        return;
+      }
 
       const hasMp3 = await this.probeCustomMp3();
       if (!this.isPlayingBgm) return;
@@ -374,6 +400,7 @@
 
     fadeOutBgm(durationMs = 800) {
       if (!this.isPlayingBgm) return;
+      this.isFadingOutBgm = true;
       if (this.fadeTimer) {
         clearInterval(this.fadeTimer);
         this.fadeTimer = null;
@@ -413,6 +440,7 @@
 
     stopBgmImmediate() {
       this.isPlayingBgm = false;
+      this.isFadingOutBgm = false;
       this.bgmSourceMode = "none";
       if (this.fadeTimer) {
         clearInterval(this.fadeTimer);
@@ -436,6 +464,7 @@
           this.ctx.suspend().catch(() => {});
         }
       }
+      syncWorkspaceBgmMenuBtn();
     }
   }
 
@@ -483,7 +512,8 @@
   function syncWorkspaceBgmMenuBtn() {
     const btn = document.getElementById("togglePortalBgmBtn");
     if (!btn) return;
-    btn.textContent = audioEngine.isPlayingBgm ? "背景音乐：开" : "背景音乐：关";
+    const isActive = Boolean(audioEngine.isPlayingBgm && !audioEngine.isFadingOutBgm);
+    btn.textContent = isActive ? "背景音乐：开" : "背景音乐：关";
   }
 
   let preloadTimer = null;
@@ -750,7 +780,7 @@
     fadeOutBgm: (ms) => audioEngine.fadeOutBgm(ms),
     toggleWorkspaceBgm: () => {
       audioEngine.unlock();
-      if (audioEngine.isPlayingBgm) {
+      if (audioEngine.isPlayingBgm && !audioEngine.isFadingOutBgm) {
         audioEngine.workspaceBgmEnabled = false;
         safeSet(WORKSPACE_BGM_KEY, "0");
         audioEngine.fadeOutBgm(420);
@@ -762,9 +792,9 @@
         audioEngine.playSfx("select");
       }
       syncWorkspaceBgmMenuBtn();
-      return audioEngine.isPlayingBgm;
+      return Boolean(audioEngine.isPlayingBgm && !audioEngine.isFadingOutBgm);
     },
-    isBgmPlaying: () => audioEngine.isPlayingBgm
+    isBgmPlaying: () => Boolean(audioEngine.isPlayingBgm && !audioEngine.isFadingOutBgm)
   };
 
   window.ColumnMathPortal = {

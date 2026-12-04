@@ -2,8 +2,8 @@
 按需将工作区中任意 PDF 的指定页码范围渲染为 PNG 图片，供视觉精读使用。
 
 用法示例:
-    python 03_规划与目录索引/pdf_index/render_pages.py "01_原书PDF资料/01_数学分析教材/华东师范大学数学分析+第5版+下+华东师范大学数学系.pdf" 9 12
-    python 03_规划与目录索引/pdf_index/render_pages.py "01_原书PDF资料/02_数学分析习题与答案/【习题集】谢惠民第二版-上-加书签、颜色加深、清晰化.pdf" 18 22 --dpi 180 --out _rendered_pages
+    python 规划与目录索引/pdf_index/render_pages.py "原书PDF资料/数学分析教材/华东师范大学数学分析+第5版+下+华东师范大学数学系.pdf" 9 12
+    python 规划与目录索引/pdf_index/render_pages.py "原书PDF资料/数学分析习题与答案/【习题集】谢惠民第二版-上-加书签、颜色加深、清晰化.pdf" 18 22 --dpi 180 --out _rendered_pages
 """
 import argparse
 import os

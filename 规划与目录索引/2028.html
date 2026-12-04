@@ -1,0 +1,4428 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Column plan 2028 · 数学专业考研规划工作台</title>
+  <meta name="application-name" content="Column plan 2028" />
+  <meta name="theme-color" id="themeColorMeta" content="#faf9f6" />
+  <link rel="icon" type="image/png" sizes="192x192" href="../fused_math_app/assets/column_math_234_192.png" />
+  <link rel="icon" type="image/x-icon" href="../fused_math_app/assets/column_math_234.ico" />
+  <style>
+    /* ==========================================================================
+       Column math Aesthetic System · 精装数学讲义 + SAO 白银象牙与琥珀金箱庭
+       100% 本地离线，无任何外部 CDN 依赖、无 Emoji 杂色装饰
+       ========================================================================== */
+    @font-face {
+      font-family: "SAO UI";
+      src: url("../fused_math_app/assets/sao/SAOUITT-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "SAO UI";
+      src: url("../fused_math_app/assets/sao/SAOUITT-Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-canvas: #faf9f6;
+      --bg-sidebar: #f3f2ee;
+      --bg-surface: #ffffff;
+      --bg-hover: rgba(24, 24, 23, 0.045);
+      --bg-active: rgba(24, 24, 23, 0.08);
+
+      --text-ink: #0c0c0b;
+      --text-secondary: #262624;
+      --text-muted: #4a4945;
+      --text-faint: #6c6a64;
+      --text-inverse: #faf9f6;
+
+      --hairline: #dad7ce;
+      --hairline-strong: #b8b5aa;
+
+      --dot-mastered: #3d7a5a;
+      --dot-review: #b87333;
+      --dot-star: #9c7c2c;
+      --dot-note: #4b6c8c;
+
+      --sao-panel: rgba(249, 250, 252, 0.94);
+      --sao-panel-solid: #fafbfc;
+      --sao-panel-muted: rgba(238, 240, 244, 0.92);
+      --sao-head-top: #f2f4f7;
+      --sao-head-bot: #e3e6ec;
+      --sao-border: #c5cad3;
+      --sao-border-strong: #9ca3af;
+      --sao-amber: #e08a0b;
+      --sao-amber-bright: #f5a623;
+      --sao-amber-tint: rgba(245, 166, 35, 0.14);
+      --sao-green: #2fa84f;
+      --sao-danger: #b91c1c;
+      --sao-shadow: 0 12px 28px rgba(17, 22, 31, 0.12);
+      --sao-chamfer: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+      --sao-chamfer-sm: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+
+      --wp-paper-alpha: 0.92;
+      --wp-scrim-light: 0.14;
+      --wp-scrim-dark: 0.34;
+
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, "Times New Roman", serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #141413;
+      --bg-sidebar: #191918;
+      --bg-surface: #1e1e1c;
+      --bg-hover: rgba(255, 255, 255, 0.055);
+      --bg-active: rgba(255, 255, 255, 0.1);
+
+      --text-ink: #f7f6f2;
+      --text-secondary: #deddd6;
+      --text-muted: #b0afa7;
+      --text-faint: #7d7c75;
+      --text-inverse: #141413;
+
+      --hairline: #32322f;
+      --hairline-strong: #4a4a46;
+
+      --dot-mastered: #5aa37a;
+      --dot-review: #d6934d;
+      --dot-star: #c9a84c;
+      --dot-note: #6f95ba;
+
+      --sao-panel: rgba(24, 26, 32, 0.94);
+      --sao-panel-solid: #1b1d24;
+      --sao-panel-muted: rgba(33, 36, 44, 0.92);
+      --sao-head-top: #2c303a;
+      --sao-head-bot: #21242c;
+      --sao-border: rgba(255, 255, 255, 0.17);
+      --sao-border-strong: rgba(255, 255, 255, 0.32);
+      --sao-amber: #f5a623;
+      --sao-amber-bright: #fbbf24;
+      --sao-amber-tint: rgba(245, 166, 35, 0.2);
+      --sao-danger: #f87171;
+      --sao-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--bg-canvas);
+      color: var(--text-ink);
+      font-size: 14.5px;
+      line-height: 1.65;
+      -webkit-font-smoothing: auto;
+      overflow: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--hairline-strong); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* ==================== 壁纸与空间环境网格层 ==================== */
+    .wallpaper-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      display: none;
+    }
+
+    body.has-wallpaper .wallpaper-stage {
+      display: block;
+    }
+
+    .wallpaper-stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: rgba(250, 249, 246, var(--wp-scrim-light));
+    }
+
+    [data-theme="dark"] .wallpaper-stage::after {
+      background: rgba(16, 17, 20, var(--wp-scrim-dark));
+    }
+
+    .wallpaper-img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: center 45%;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .hakoniwa-ambient-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(148, 155, 168, 0.085) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 155, 168, 0.085) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    [data-theme="dark"] .hakoniwa-ambient-grid {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.038) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.038) 1px, transparent 1px);
+    }
+
+    .hakoniwa-ambient-ring {
+      position: fixed;
+      right: -120px;
+      bottom: -140px;
+      width: min(500px, 56vmin);
+      height: min(500px, 56vmin);
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.075;
+    }
+
+    .hakoniwa-ambient-ring img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      animation: saoTechSpin 96s linear infinite;
+    }
+
+    @keyframes saoTechSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hakoniwa-ambient-ring img { animation: none !important; }
+    }
+
+    /* ==================== 主箱庭壳层 ==================== */
+    .hakoniwa-shell {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* ==================== 左侧 SAO 垂直圆形主控轨 ==================== */
+    .sao-rail {
+      position: relative;
+      z-index: 60;
+      width: 68px;
+      flex: 0 0 68px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 0;
+      background: linear-gradient(180deg, rgba(244, 245, 248, 0.86) 0%, rgba(235, 238, 243, 0.78) 100%);
+      border-right: 1px solid var(--sao-border);
+      user-select: none;
+    }
+
+    [data-theme="dark"] .sao-rail {
+      background: linear-gradient(180deg, rgba(22, 24, 30, 0.9) 0%, rgba(18, 20, 25, 0.86) 100%);
+    }
+
+    .sao-rail-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sao-rail-divider {
+      width: 28px;
+      height: 1px;
+      background: var(--sao-border-strong);
+      margin: 2px 0;
+      opacity: 0.65;
+    }
+
+    .sao-orb-btn {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--sao-border-strong);
+      background: var(--sao-panel-solid);
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+      box-shadow: 0 3px 10px rgba(15, 20, 28, 0.08);
+    }
+
+    .sao-orb-ring {
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1px solid transparent;
+      pointer-events: none;
+      transition: border-color 0.14s ease;
+    }
+
+    .sao-orb-code {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      line-height: 1;
+    }
+
+    .sao-orb-btn:hover {
+      border-color: var(--sao-amber);
+      color: var(--text-ink);
+      transform: translateX(2px);
+    }
+
+    .sao-orb-btn:hover .sao-orb-ring {
+      border-color: rgba(245, 166, 35, 0.45);
+    }
+
+    .sao-orb-btn[data-rail-label]:hover::after {
+      content: attr(data-rail-label);
+      position: absolute;
+      left: calc(100% + 12px);
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 4px 10px;
+      white-space: nowrap;
+      font-family: "SAO UI", var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      background: var(--sao-panel-solid);
+      color: var(--text-ink);
+      border: 1px solid var(--sao-border-strong);
+      border-left: 3px solid var(--sao-amber);
+      clip-path: var(--sao-chamfer-sm);
+      box-shadow: var(--sao-shadow);
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    .sao-rail.has-open-cascade .sao-orb-btn[data-rail-label]:hover::after {
+      display: none;
+    }
+
+    .sao-orb-btn.is-active,
+    .sao-orb-btn.is-panel-open {
+      background: var(--sao-amber-bright);
+      border-color: #c77605;
+      color: #ffffff;
+    }
+
+    .sao-orb-btn.is-active .sao-orb-ring,
+    .sao-orb-btn.is-panel-open .sao-orb-ring {
+      border-color: var(--sao-amber-bright);
+    }
+
+    /* 级联浮窗群 */
+    .sao-cascade-dock {
+      position: fixed;
+      top: 60px;
+      left: 78px;
+      z-index: 80;
+      pointer-events: none;
+    }
+
+    .sao-cascade-panel {
+      display: none;
+      width: 316px;
+      max-height: calc(100vh - 82px);
+      overflow-y: auto;
+      pointer-events: auto;
+      background: var(--sao-panel);
+      border: 1px solid var(--sao-border-strong);
+      clip-path: var(--sao-chamfer);
+      box-shadow: var(--sao-shadow);
+      animation: saoCascadeIn 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sao-cascade-panel.open {
+      display: block;
+    }
+
+    @keyframes saoCascadeIn {
+      from { opacity: 0; transform: translate3d(-8px, 0, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    /* ==================== 统一 SAO 窗体标题栏 ==================== */
+    .sao-win-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: linear-gradient(180deg, var(--sao-head-top) 0%, var(--sao-head-bot) 100%);
+      border-bottom: 1px solid var(--sao-border);
+      box-shadow: inset 4px 0 0 var(--sao-amber);
+    }
+
+    .sao-win-tag {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--sao-amber);
+      white-space: nowrap;
+    }
+
+    .sao-win-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-ink);
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sao-win-mini-btn {
+      padding: 3px 9px;
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      border: 1px solid var(--sao-border-strong);
+      background: var(--sao-panel-solid);
+      color: var(--text-secondary);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+    }
+
+    .sao-win-mini-btn:hover {
+      border-color: var(--sao-amber);
+      color: var(--text-ink);
+    }
+
+    .sao-win-mini-btn.is-accent {
+      background: var(--sao-amber-tint);
+      border-color: var(--sao-amber);
+      color: var(--sao-amber);
+    }
+
+    .sao-win-mini-btn.is-accent:hover {
+      background: var(--sao-amber);
+      color: #ffffff;
+    }
+
+    .sao-sys-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 8px;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      text-align: left;
+      padding: 7px 10px;
+      border: none;
+      border-left: 2px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12.6px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .menu-item:hover {
+      background: var(--sao-amber-tint);
+      border-left-color: var(--sao-amber);
+      color: var(--text-ink);
+    }
+
+    .menu-item-meta {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .menu-divider {
+      height: 1px;
+      background: var(--hairline);
+      margin: 4px 6px;
+    }
+
+    /* ==================== 主视口与顶部空间坐标条 ==================== */
+    .hakoniwa-viewport {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .sao-coord-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 20px;
+      background: linear-gradient(180deg, rgba(246, 247, 249, 0.92) 0%, rgba(235, 238, 243, 0.85) 100%);
+      border-bottom: 1px solid var(--sao-border);
+      z-index: 30;
+    }
+
+    [data-theme="dark"] .sao-coord-bar {
+      background: linear-gradient(180deg, rgba(28, 30, 36, 0.94) 0%, rgba(22, 24, 30, 0.88) 100%);
+    }
+
+    .sao-coord-left,
+    .sao-coord-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .sao-mobile-rail-btn {
+      display: none;
+      padding: 4px 10px;
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--sao-border-strong);
+      background: var(--sao-panel-solid);
+      color: var(--text-ink);
+      cursor: pointer;
+    }
+
+    .spatial-breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .crumb-sep {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11px;
+      color: var(--text-faint);
+    }
+
+    .crumb-node {
+      padding: 3px 9px;
+      font-family: "SAO UI", var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      border: 1px solid var(--sao-border);
+      background: var(--sao-panel-solid);
+      color: var(--text-secondary);
+      cursor: pointer;
+      clip-path: var(--sao-chamfer-sm);
+      transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+    }
+
+    .crumb-node:hover {
+      border-color: var(--sao-amber);
+      color: var(--text-ink);
+    }
+
+    .crumb-node.is-current {
+      background: var(--sao-amber-tint);
+      border-color: var(--sao-amber);
+      color: var(--text-ink);
+      font-weight: 700;
+    }
+
+    .result-stats-text {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .sao-cmd-btn {
+      padding: 4px 10px;
+      font-family: "SAO UI", var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid var(--sao-border-strong);
+      background: var(--sao-panel-solid);
+      color: var(--text-secondary);
+      cursor: pointer;
+      clip-path: var(--sao-chamfer-sm);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+    }
+
+    .sao-cmd-btn:hover,
+    .sao-cmd-btn.is-active {
+      border-color: var(--sao-amber);
+      background: var(--sao-amber-tint);
+      color: var(--text-ink);
+    }
+
+    .sao-player-hud {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px;
+      border: 1px solid var(--sao-border-strong);
+      background: var(--sao-panel-solid);
+      clip-path: var(--sao-chamfer-sm);
+      cursor: pointer;
+      transition: border-color 0.14s ease;
+    }
+
+    .sao-player-hud:hover {
+      border-color: var(--sao-amber);
+    }
+
+    .sao-hud-lv {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 1px 6px;
+      color: #b4690e;
+      background: rgba(245, 166, 35, 0.14);
+      border: 1px solid rgba(245, 166, 35, 0.42);
+    }
+
+    [data-theme="dark"] .sao-hud-lv {
+      color: #fbbf24;
+      background: rgba(245, 166, 35, 0.18);
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    .sao-hud-title-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 1px 7px;
+      border: 1px solid var(--sao-border);
+      background: var(--sao-panel-muted);
+      white-space: nowrap;
+    }
+
+    .sao-hp-track-mini {
+      width: 66px;
+      height: 7px;
+      flex: 0 0 auto;
+      background: rgba(25, 28, 36, 0.14);
+      clip-path: polygon(0 0, 100% 0, 94% 100%, 0 100%);
+      overflow: hidden;
+    }
+
+    [data-theme="dark"] .sao-hp-track-mini {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .sao-hp-fill {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #68e358 0%, #34c759 100%);
+      transition: width 0.35s ease;
+    }
+
+    .sao-hp-numbers {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11.2px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* ==================== 主工作舞台 (Layer 02 + 03 + 04) ==================== */
+    .hakoniwa-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 18px 12px;
+      overflow: hidden;
+    }
+
+    .layer34-workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .layer3-desk-window {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--sao-panel);
+      border: 1px solid var(--sao-border-strong);
+      box-shadow: var(--sao-shadow);
+      clip-path: var(--sao-chamfer);
+      overflow: hidden;
+    }
+
+    body.has-wallpaper .layer3-desk-window {
+      background: rgba(249, 250, 252, 0.86);
+    }
+
+    [data-theme="dark"] body.has-wallpaper .layer3-desk-window {
+      background: rgba(24, 26, 32, 0.86);
+    }
+
+    .layer3-head-left,
+    .layer3-head-right,
+    .layer2-head-left,
+    .layer2-head-actions,
+    .layer4-head-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .active-breadcrumb {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .desk-hit-badge {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .content-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px 22px 42px;
+    }
+
+    .reading-column {
+      max-width: 860px;
+      margin: 0 auto;
+      background-color: var(--bg-canvas);
+      padding: 22px 32px 36px;
+      border-top: 2px solid var(--sao-amber);
+    }
+
+    body.has-wallpaper .reading-column {
+      background-color: rgba(250, 249, 246, var(--wp-paper-alpha));
+    }
+
+    [data-theme="dark"] body.has-wallpaper .reading-column {
+      background-color: rgba(20, 21, 24, var(--wp-paper-alpha));
+    }
+
+    /* ==================== Layer 02 结构浮板 ==================== */
+    .layer2-structure-panel {
+      max-width: 860px;
+      margin: 0 auto 14px;
+      background: var(--sao-panel-solid);
+      border: 1px solid var(--sao-border-strong);
+      clip-path: var(--sao-chamfer);
+      overflow: hidden;
+    }
+
+    .layer2-structure-panel.is-collapsed .layer2-body {
+      display: none;
+    }
+
+    .layer2-body {
+      padding: 12px 16px 14px;
+    }
+
+    .l2-toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .l2-field-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .l2-inline-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border: 1px solid var(--sao-border);
+      background: var(--sao-panel-muted);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .l2-inline-field label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .l2-inline-field input,
+    .l2-inline-field select {
+      border: none;
+      background: transparent;
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11.8px;
+      font-weight: 600;
+      color: var(--text-ink);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .l2-filter-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .search-box {
+      position: relative;
+      min-width: 0;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 12px;
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 6px 24px 6px 26px;
+      font-size: 12.5px;
+      color: var(--text-ink);
+      background: var(--sao-panel-solid);
+      border: 1px solid var(--sao-border-strong);
+      outline: none;
+      transition: border-color 0.14s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--sao-amber);
+    }
+
+    .search-input::placeholder {
+      color: var(--text-faint);
+    }
+
+    .search-clear-btn {
+      position: absolute;
+      right: 5px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 14px;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
+    }
+
+    .search-clear-btn:hover {
+      color: var(--text-ink);
+    }
+
+    .minimal-select {
+      padding: 6px 10px;
+      font-size: 12.2px;
+      color: var(--text-ink);
+      background: var(--sao-panel-solid);
+      border: 1px solid var(--sao-border-strong);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .minimal-select:focus {
+      border-color: var(--sao-amber);
+    }
+
+    .subfilter-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 6px 0 2px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .subfilter-bar::-webkit-scrollbar { height: 3px; }
+
+    .sec-link-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 4px 2px;
+      border-bottom: 2px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .sec-link-btn:hover {
+      color: var(--text-ink);
+    }
+
+    .sec-link-btn.active {
+      color: var(--text-ink);
+      font-weight: 700;
+      border-bottom-color: var(--sao-amber);
+    }
+
+    .sec-link-cnt {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-faint);
+    }
+
+    /* ==================== 精装讲义标题 ==================== */
+    .chapter-overview-card {
+      padding: 4px 0 18px;
+      margin-bottom: 18px;
+      border-bottom: 1.5px solid var(--text-ink);
+    }
+
+    .overview-eyebrow {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--sao-amber);
+      margin-bottom: 4px;
+    }
+
+    .overview-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .overview-title {
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--text-ink);
+      letter-spacing: 0.01em;
+    }
+
+    .overview-meta {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .overview-desc {
+      font-family: var(--font-serif);
+      font-size: 13.8px;
+      line-height: 1.75;
+      color: var(--text-secondary);
+    }
+
+    /* ==================== KPI 统计条 ==================== */
+    .dash-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .dash-kpi-card {
+      border: 1px solid var(--sao-border);
+      border-top: 2px solid var(--sao-amber);
+      background: var(--sao-panel-muted);
+      padding: 10px 12px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .dash-kpi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .dash-kpi-pct {
+      font-family: "SAO UI", var(--font-mono);
+      font-weight: 700;
+      color: var(--sao-amber);
+    }
+
+    .dash-kpi-value {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text-ink);
+      letter-spacing: 0.02em;
+      line-height: 1.2;
+    }
+
+    .dash-kpi-sub {
+      font-size: 11.2px;
+      color: var(--text-muted);
+    }
+
+    .dash-bar-outer {
+      height: 6px;
+      background: rgba(24, 28, 36, 0.13);
+      clip-path: polygon(0 0, 100% 0, 97% 100%, 0 100%);
+      overflow: hidden;
+    }
+
+    [data-theme="dark"] .dash-bar-outer {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .dash-bar-inner {
+      height: 100%;
+      background: linear-gradient(90deg, #57d66b 0%, #2fb84d 100%);
+      transition: width 0.3s ease;
+    }
+
+    /* ==================== 极简讲义分节与三栏备忘 ==================== */
+    .section-heading-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 8px;
+      margin: 24px 0 12px;
+      border-bottom: 1px solid var(--hairline-strong);
+    }
+
+    .section-heading-row:first-child {
+      margin-top: 0;
+    }
+
+    .section-heading-title {
+      font-family: var(--font-serif);
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--text-ink);
+      padding-left: 10px;
+      box-shadow: inset 3px 0 0 var(--sao-amber);
+    }
+
+    .section-heading-note {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .ledger-triptych {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      margin-bottom: 22px;
+    }
+
+    .ledger-col {
+      padding: 14px 16px;
+      border-right: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .ledger-col:first-child {
+      padding-left: 0;
+    }
+
+    .ledger-col:last-child {
+      border-right: none;
+      padding-right: 0;
+    }
+
+    .ledger-kicker {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--sao-amber);
+      margin-bottom: 4px;
+    }
+
+    .ledger-title {
+      font-family: var(--font-serif);
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-ink);
+      margin-bottom: 6px;
+    }
+
+    .ledger-body {
+      font-size: 12.8px;
+      line-height: 1.72;
+      color: var(--text-secondary);
+    }
+
+    .ledger-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ledger-foot {
+      padding-top: 8px;
+      border-top: 1px dashed var(--hairline);
+      font-size: 11.8px;
+      color: var(--text-muted);
+    }
+
+    .inline-code-math {
+      font-family: var(--font-serif);
+      font-style: italic;
+      padding: 0 3px;
+      color: var(--text-ink);
+      border-bottom: 1px solid var(--hairline-strong);
+    }
+
+    .plain-tag-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .plain-tag-item {
+      padding: 1px 8px;
+      border: 1px solid var(--hairline-strong);
+      font-size: 11.5px;
+    }
+
+    /* ==================== 五阶段艾恩葛朗特阶梯节点 ==================== */
+    .stage-spire-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .spire-floor-node {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid var(--sao-border-strong);
+      background: var(--sao-panel-solid);
+      clip-path: var(--sao-chamfer);
+      transition: border-color 0.14s ease, transform 0.14s ease;
+    }
+
+    .spire-floor-node:hover {
+      border-color: var(--sao-amber);
+      transform: translateY(-1px);
+    }
+
+    .spire-floor-node.is-done {
+      border-color: var(--dot-mastered);
+    }
+
+    .spire-floor-badge {
+      flex: 0 0 72px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      background: linear-gradient(180deg, var(--sao-head-top) 0%, var(--sao-head-bot) 100%);
+      border-right: 1px solid var(--sao-border);
+      box-shadow: inset 4px 0 0 var(--sao-amber);
+      padding: 10px 6px;
+      cursor: pointer;
+      border-top: none;
+      border-bottom: none;
+      border-left: none;
+    }
+
+    .spire-floor-node.is-done .spire-floor-badge {
+      box-shadow: inset 4px 0 0 var(--sao-green);
+    }
+
+    .spire-fl-num {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-ink);
+      letter-spacing: 0.05em;
+    }
+
+    .spire-fl-tag {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--sao-amber);
+    }
+
+    .spire-floor-node.is-done .spire-fl-tag {
+      color: var(--dot-mastered);
+    }
+
+    .spire-floor-content {
+      flex: 1;
+      min-width: 0;
+      padding: 11px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .spire-floor-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .spire-floor-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-ink);
+    }
+
+    .spire-floor-counts {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .spire-floor-course {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .spire-floor-sub {
+      font-size: 12.4px;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    .spire-floor-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 4px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--hairline);
+    }
+
+    /* ==================== 章节完成度分布面板 ==================== */
+    .analytics-pane {
+      border: 1px solid var(--sao-border);
+      background: var(--sao-panel-muted);
+      padding: 14px 16px;
+    }
+
+    .analytics-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .analytics-title {
+      font-family: var(--font-serif);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-ink);
+    }
+
+    .chap-bars-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 20px;
+    }
+
+    .chap-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .chap-bar-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .chap-bar-nums {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* ==================== 无卡片讲义流式日程 (.entries-stream) ==================== */
+    .entries-stream {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stream-chapter-divider {
+      padding: 18px 0 7px;
+      margin-top: 8px;
+      border-bottom: 1.5px solid var(--text-ink);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .stream-chapter-divider:first-child {
+      padding-top: 4px;
+      margin-top: 0;
+    }
+
+    .stream-chapter-title {
+      font-family: var(--font-serif);
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text-ink);
+    }
+
+    .stream-chapter-stat {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .entry-item {
+      padding: 15px 0 14px 12px;
+      border-bottom: 1px solid var(--hairline);
+      border-left: 2px solid transparent;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .entry-item:hover {
+      border-left-color: rgba(245, 166, 35, 0.72);
+    }
+
+    .entry-item.is-done {
+      border-left-color: var(--dot-mastered);
+    }
+
+    .entry-item.is-l4-focused {
+      border-left-color: var(--sao-amber);
+      background: rgba(245, 166, 35, 0.045);
+    }
+
+    .entry-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 5px;
+      min-height: 22px;
+    }
+
+    .entry-meta-line {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0 7px;
+    }
+
+    .day-code {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11.8px;
+      font-weight: 700;
+      color: var(--text-ink);
+      letter-spacing: 0.04em;
+    }
+
+    .day-date {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11.2px;
+      color: var(--text-faint);
+    }
+
+    .meta-sep {
+      color: var(--text-faint);
+      user-select: none;
+    }
+
+    .pdf-link {
+      color: var(--sao-amber);
+      text-decoration: none;
+      border-bottom: 1px dashed rgba(224, 138, 11, 0.55);
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11.5px;
+      padding-bottom: 0.5px;
+      transition: color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .pdf-link:hover {
+      color: var(--text-ink);
+      border-bottom-style: solid;
+      border-bottom-color: var(--text-ink);
+    }
+
+    .page-plain {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .status-dot-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.2px;
+      color: var(--text-muted);
+    }
+
+    .s-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .s-dot.mastered { background: var(--dot-mastered); }
+    .s-dot.star { background: var(--dot-star); }
+    .s-dot.review { background: var(--dot-review); }
+    .s-dot.note { background: var(--dot-note); }
+
+    .entry-tools {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .icon-tool-btn {
+      padding: 2px 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      cursor: pointer;
+      opacity: 0.52;
+      transition: opacity 0.14s ease, color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .entry-item:hover .icon-tool-btn,
+    .entry-item:focus-within .icon-tool-btn {
+      opacity: 0.92;
+    }
+
+    .icon-tool-btn:hover {
+      opacity: 1 !important;
+      color: var(--text-ink);
+      background: var(--bg-hover);
+      border-color: var(--hairline);
+    }
+
+    .icon-tool-btn.is-active {
+      opacity: 0.96;
+      font-weight: 600;
+    }
+
+    .icon-tool-btn.active-mastered {
+      color: var(--dot-mastered);
+      border-color: rgba(61, 122, 90, 0.35);
+    }
+
+    .icon-tool-btn.active-note {
+      color: var(--dot-note);
+    }
+
+    .math-prose {
+      font-family: var(--font-serif);
+      font-size: 14.2px;
+      font-weight: 500;
+      line-height: 1.78;
+      color: var(--text-ink);
+      word-break: break-word;
+    }
+
+    .entry-item.is-done .math-prose {
+      color: var(--text-secondary);
+    }
+
+    .card-note-box {
+      margin-top: 9px;
+      padding: 5px 0 4px 14px;
+      border-left: 1.5px solid var(--dot-note);
+      font-size: 12.6px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      white-space: pre-wrap;
+    }
+
+    .card-note-label {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--dot-note);
+      letter-spacing: 0.06em;
+      margin-right: 6px;
+    }
+
+    .qed-footer {
+      text-align: right;
+      font-family: var(--font-serif);
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 18px;
+      user-select: none;
+    }
+
+    .empty-state {
+      padding: 48px 0;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+
+    /* ==================== 方法论骨架与图谱 ==================== */
+    .framework-skeleton-card {
+      border: none;
+      border-left: 3px solid var(--sao-amber);
+      padding: 4px 0 6px 14px;
+      margin-bottom: 20px;
+    }
+
+    .skel-title {
+      font-family: var(--font-serif);
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--text-ink);
+    }
+
+    .skel-subtitle {
+      margin-top: 4px;
+      font-size: 12.8px;
+      color: var(--text-secondary);
+      line-height: 1.68;
+    }
+
+    .skel-chain {
+      display: flex;
+      align-items: stretch;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .skel-node {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 6px 10px;
+      border: 1px solid var(--sao-border-strong);
+      background: var(--sao-panel-muted);
+      clip-path: var(--sao-chamfer-sm);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .skel-node:hover {
+      border-color: var(--sao-amber);
+      background: var(--sao-amber-tint);
+    }
+
+    .skel-node-tier {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 9.8px;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .skel-node-label {
+      font-size: 12.2px;
+      font-weight: 700;
+      color: var(--text-ink);
+    }
+
+    .skel-arrow {
+      align-self: center;
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    .algebra-formula-box {
+      border: 1px solid var(--sao-border-strong);
+      background: var(--sao-panel-muted);
+      padding: 12px 14px;
+      margin: 12px 0 16px;
+      font-size: 12.8px;
+      line-height: 1.75;
+    }
+
+    .algebra-formula-eq {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      color: var(--text-ink);
+      margin-bottom: 6px;
+    }
+
+    .algebra-formula-branch {
+      padding-left: 12px;
+      border-left: 2px solid var(--sao-amber);
+      color: var(--text-secondary);
+      font-size: 12.4px;
+    }
+
+    /* 单词十遍画圈 */
+    .vocab-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .vocab-add-group {
+      display: flex;
+      gap: 6px;
+      flex: 1;
+      max-width: 380px;
+    }
+
+    .vocab-stream-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .vocab-item {
+      border: 1px solid var(--sao-border);
+      background: var(--sao-panel-solid);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .vocab-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .vocab-item-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .vocab-item-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .vocab-pass-count {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .vocab-del-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-faint);
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 3px;
+    }
+
+    .vocab-del-btn:hover {
+      color: var(--sao-danger);
+    }
+
+    .vocab-circles-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .vocab-circle-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid var(--hairline-strong);
+      background: transparent;
+      color: var(--text-faint);
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 10.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+    }
+
+    .vocab-circle-btn:hover {
+      border-color: var(--sao-amber);
+      color: var(--text-ink);
+    }
+
+    .vocab-circle-btn.is-filled {
+      background: var(--dot-mastered);
+      border-color: var(--dot-mastered);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    /* ==================== Layer 04 侧挂延伸层 ==================== */
+    .layer4-extension-drawer {
+      width: 0;
+      flex: 0 0 0;
+      opacity: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      background: var(--sao-panel);
+      border: 1px solid var(--sao-border-strong);
+      box-shadow: var(--sao-shadow);
+      clip-path: var(--sao-chamfer);
+      overflow: hidden;
+      transition: width 0.18s cubic-bezier(0.22, 1, 0.36, 1), flex-basis 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+    }
+
+    .layer4-extension-drawer.open {
+      width: clamp(330px, 31vw, 430px);
+      flex: 0 0 clamp(330px, 31vw, 430px);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .layer4-tab-bar {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      background: var(--sao-panel-muted);
+      border-bottom: 1px solid var(--sao-border);
+    }
+
+    .layer4-tab {
+      padding: 8px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .layer4-tab.active {
+      color: var(--text-ink);
+      background: var(--sao-panel-solid);
+      border-bottom-color: var(--sao-amber);
+    }
+
+    .layer4-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px 16px 22px;
+    }
+
+    .l4-sec {
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .l4-sec:last-child {
+      border-bottom: none;
+    }
+
+    .l4-sec-label {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      color: var(--sao-amber);
+      margin-bottom: 8px;
+    }
+
+    .l4-stepper-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .l4-stepper-pos {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .l4-day-title {
+      font-family: var(--font-serif);
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text-ink);
+      margin-bottom: 4px;
+    }
+
+    .l4-day-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .l4-task-box {
+      padding: 10px 12px;
+      border-left: 2px solid var(--sao-amber);
+      background: var(--sao-panel-muted);
+      font-family: var(--font-serif);
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: var(--text-ink);
+      margin-bottom: 12px;
+    }
+
+    .note-textarea {
+      width: 100%;
+      min-height: 128px;
+      padding: 9px 11px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--text-ink);
+      background: var(--sao-panel-solid);
+      border: 1px solid var(--sao-border-strong);
+      resize: vertical;
+      outline: none;
+    }
+
+    .note-textarea:focus {
+      border-color: var(--sao-amber);
+    }
+
+    .l4-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .ghost-btn {
+      padding: 5px 11px;
+      font-size: 12.2px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--sao-panel-solid);
+      border: 1px solid var(--sao-border-strong);
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+    }
+
+    .ghost-btn:hover:not(:disabled) {
+      border-color: var(--sao-amber);
+      background: var(--sao-amber-tint);
+      color: var(--text-ink);
+    }
+
+    .ghost-btn.primary-text {
+      border-color: var(--sao-amber);
+      background: var(--sao-amber-bright);
+      color: #ffffff;
+    }
+
+    .ghost-btn.primary-text:hover:not(:disabled) {
+      filter: brightness(0.94);
+    }
+
+    .ghost-btn.danger-text {
+      color: var(--sao-danger);
+    }
+
+    .ghost-btn.danger-text:hover {
+      border-color: var(--sao-danger);
+      background: rgba(185, 28, 28, 0.08);
+    }
+
+    /* ==================== 确认弹窗与轻提示 ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(14, 16, 20, 0.56);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: min(440px, 100%);
+      border: 1px solid var(--sao-border-strong);
+      background: var(--sao-panel-solid);
+      clip-path: var(--sao-chamfer);
+      box-shadow: var(--sao-shadow);
+      overflow: hidden;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .toast-msg {
+      position: fixed;
+      bottom: 22px;
+      right: 24px;
+      z-index: 300;
+      padding: 8px 16px;
+      background: var(--sao-panel-solid);
+      color: var(--text-ink);
+      border: 1px solid var(--sao-border-strong);
+      border-left: 4px solid var(--sao-amber);
+      clip-path: var(--sao-chamfer-sm);
+      box-shadow: var(--sao-shadow);
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .mobile-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      z-index: 55;
+    }
+
+    .mobile-backdrop.open {
+      display: block;
+    }
+
+    .view-panel {
+      display: none;
+    }
+
+    .view-panel.is-active {
+      display: block;
+    }
+
+    /* ==================== 响应式适配 ==================== */
+    @media (max-width: 1120px) {
+      .layer4-extension-drawer.open {
+        position: fixed;
+        top: 52px;
+        right: 12px;
+        bottom: 12px;
+        width: min(410px, calc(100vw - 88px));
+        z-index: 75;
+      }
+
+      .dash-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .ledger-triptych {
+        grid-template-columns: 1fr;
+      }
+
+      .ledger-col {
+        padding: 12px 0;
+        border-right: none;
+        border-bottom: 1px solid var(--hairline);
+      }
+
+      .ledger-col:last-child {
+        border-bottom: none;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .sao-rail {
+        width: 56px;
+        flex: 0 0 56px;
+      }
+
+      .sao-orb-btn {
+        width: 38px;
+        height: 38px;
+      }
+
+      .sao-cascade-dock {
+        left: 64px;
+        top: 54px;
+      }
+
+      .sao-cascade-panel {
+        width: min(300px, calc(100vw - 74px));
+      }
+
+      .hakoniwa-stage {
+        padding: 8px 10px 10px;
+      }
+
+      .reading-column {
+        padding: 16px 16px 26px;
+      }
+
+      .l2-filter-grid,
+      .vocab-stream-grid,
+      .chap-bars-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .sao-player-hud .sao-hud-title-badge,
+      .sao-player-hud .sao-hp-numbers {
+        display: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .sao-mobile-rail-btn {
+        display: inline-flex;
+      }
+
+      .sao-rail {
+        position: fixed;
+        left: -76px;
+        top: 0;
+        bottom: 0;
+        transition: left 0.18s ease;
+      }
+
+      .sao-rail.mobile-open {
+        left: 0;
+      }
+
+      .layer4-extension-drawer.open {
+        left: 10px;
+        width: auto;
+      }
+    }
+
+    /* ==================== A4 打印样式 ==================== */
+    @media print {
+      html, body {
+        height: auto;
+        overflow: visible;
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .sao-rail,
+      .sao-coord-bar,
+      .layer2-structure-panel,
+      .layer4-extension-drawer,
+      .wallpaper-stage,
+      .hakoniwa-ambient-grid,
+      .hakoniwa-ambient-ring,
+      .entry-tools,
+      .toast-msg,
+      .modal-backdrop {
+        display: none !important;
+      }
+      .hakoniwa-shell,
+      .hakoniwa-viewport,
+      .hakoniwa-stage,
+      .layer34-workspace,
+      .layer3-desk-window,
+      .content-scroll {
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
+        border: none !important;
+        box-shadow: none !important;
+        clip-path: none !important;
+        padding: 0 !important;
+      }
+      .layer3-desk-window > .sao-win-head {
+        display: none !important;
+      }
+      .reading-column {
+        max-width: 100% !important;
+        padding: 0 !important;
+        border-top: none !important;
+      }
+      .entry-item,
+      .spire-floor-node {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 背景壁纸层（默认纯白纸面，可在 SYS 中开启 Column math 壁纸） -->
+  <div class="wallpaper-stage" id="wallpaperLayer" aria-hidden="true">
+    <img class="wallpaper-img" id="wallpaperImg" alt="" decoding="async" />
+  </div>
+  <div class="hakoniwa-ambient-grid" aria-hidden="true"></div>
+  <div class="hakoniwa-ambient-ring" aria-hidden="true">
+    <img src="../fused_math_app/assets/sao/tech_circle.png" alt="" decoding="async" onerror="this.style.display='none'" />
+  </div>
+
+  <div class="hakoniwa-shell" id="hakoniwaShell">
+    <!-- ==================== 左侧 SAO 垂直主控轨 ==================== -->
+    <aside class="sao-rail" id="saoActionRail" aria-label="主控导航轨">
+      <div class="sao-rail-stack">
+        <button type="button" class="sao-orb-btn is-active" data-nav-view="overview" data-rail-label="OVR // 总览与五阶段" title="全局规划与五阶段">
+          <span class="sao-orb-ring"></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <polygon points="12 3 20 8 20 16 12 21 4 16 4 8"/>
+            <polyline points="4 8 12 13 20 8"/>
+            <line x1="12" y1="13" x2="12" y2="21"/>
+          </svg>
+          <span class="sao-orb-code">OVR</span>
+        </button>
+
+        <button type="button" class="sao-orb-btn" data-nav-view="algebra" data-rail-label="ALG // 高等代数 70天" title="北大《高等代数》70天打卡">
+          <span class="sao-orb-ring"></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <rect x="4" y="4" width="7" height="7"/>
+            <rect x="13" y="4" width="7" height="7"/>
+            <rect x="4" y="13" width="7" height="7"/>
+            <rect x="13" y="13" width="7" height="7"/>
+          </svg>
+          <span class="sao-orb-code">ALG</span>
+        </button>
+
+        <button type="button" class="sao-orb-btn" data-nav-view="analysis" data-rail-label="ANA // 数学分析 114天" title="华师大《数学分析》114天打卡">
+          <span class="sao-orb-ring"></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M16 4c-2.2 0-3 1.6-3.4 4.2L11.4 16c-.4 2.4-1.2 4-3.4 4"/>
+            <line x1="7" y1="12" x2="17" y2="12"/>
+          </svg>
+          <span class="sao-orb-code">ANA</span>
+        </button>
+
+        <button type="button" class="sao-orb-btn" data-nav-view="methodology" data-rail-label="MAP // 方法论与刷词" title="双科方法论与英语画圈追踪">
+          <span class="sao-orb-ring"></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <circle cx="6" cy="6" r="2.5"/>
+            <circle cx="18" cy="7" r="2.5"/>
+            <circle cx="12" cy="18" r="2.5"/>
+            <line x1="8.2" y1="7.1" x2="15.5" y2="7"/>
+            <line x1="7.2" y1="8.2" x2="10.8" y2="15.8"/>
+            <line x1="16.8" y1="9.2" x2="13.2" y2="15.8"/>
+          </svg>
+          <span class="sao-orb-code">MAP</span>
+        </button>
+
+        <div class="sao-rail-divider" aria-hidden="true"></div>
+
+        <button type="button" class="sao-orb-btn" id="railSystemBtn" data-rail-panel="railPanelSystem" data-rail-label="SYS // 系统与同步" title="主题、壁纸、打印与备份">
+          <span class="sao-orb-ring"></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/>
+          </svg>
+          <span class="sao-orb-code">SYS</span>
+        </button>
+      </div>
+
+      <!-- 左侧级联系统面板 -->
+      <div class="sao-cascade-dock" id="saoCascadeDock">
+        <section class="sao-cascade-panel" id="railPanelSystem" aria-label="系统与档案控制台">
+          <div class="sao-win-head">
+            <span class="sao-win-tag">SYSTEM // 01</span>
+            <span class="sao-win-title">系统与档案控制台</span>
+            <button type="button" class="sao-win-mini-btn" id="closeCascadeBtn">ESC</button>
+          </div>
+          <div class="sao-sys-list">
+            <button type="button" class="menu-item" id="sysThemeToggleBtn">
+              <span>切换深浅主题</span>
+              <span class="menu-item-meta" id="sysThemeLabel">浅色纸面</span>
+            </button>
+            <button type="button" class="menu-item" id="sysWallpaperToggleBtn">
+              <span>背景壁纸渲染</span>
+              <span class="menu-item-meta" id="sysWallpaperLabel">关闭</span>
+            </button>
+            <button type="button" class="menu-item" id="sysPrintPlanBtn">
+              <span>打印或存为 A4 PDF</span>
+              <span class="menu-item-meta">PRINT</span>
+            </button>
+            <div class="menu-divider"></div>
+            <button type="button" class="menu-item" id="sysOpenBackupDrawerBtn">
+              <span>打开数据备份面板</span>
+              <span class="menu-item-meta">L4</span>
+            </button>
+            <button type="button" class="menu-item" id="sysExportFileBtn">
+              <span>导出 JSON 进度文件</span>
+              <span class="menu-item-meta">.JSON</span>
+            </button>
+            <button type="button" class="menu-item" id="sysImportFileBtn">
+              <span>从 JSON 文件恢复</span>
+              <span class="menu-item-meta">LOAD</span>
+            </button>
+            <div class="menu-divider"></div>
+            <a class="menu-item" href="../fused_math_app/index.html">
+              <span>启动 Column math 刷题工作台</span>
+              <span class="menu-item-meta">APP</span>
+            </a>
+            <a class="menu-item" href="PDF_目录总索引.md" target="_blank" rel="noopener">
+              <span>查看原书 PDF 目录总索引</span>
+              <span class="menu-item-meta">MD</span>
+            </a>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- ==================== 主工作视口 ==================== -->
+    <div class="hakoniwa-viewport">
+      <!-- 顶部空间坐标条 + 进度 HUD -->
+      <header class="sao-coord-bar">
+        <div class="sao-coord-left">
+          <button type="button" class="sao-mobile-rail-btn" id="mobileRailToggleBtn">MENU</button>
+          <nav class="spatial-breadcrumb" id="spatialBreadcrumb" aria-label="视图层级导航">
+            <button type="button" class="crumb-node is-current" data-nav-view="overview">PLAN 2028 // OVERVIEW</button>
+          </nav>
+          <span class="result-stats-text" id="coordStatsText">184 天一轮课本总规划</span>
+        </div>
+
+        <div class="sao-coord-right">
+          <a class="sao-cmd-btn" href="../fused_math_app/index.html" title="打开 Column math 离线知识库与刷题工作台">Column math</a>
+          <button type="button" class="sao-cmd-btn" id="toggleLayer4Btn" title="展开/收起右侧延伸侧窗">L4 侧窗</button>
+          <button type="button" class="sao-cmd-btn" id="topbarThemeBtn" title="切换浅色/深色主题">深色</button>
+
+          <button type="button" class="sao-player-hud" id="hudOverviewBtn" title="查看总进度与初试倒计时">
+            <span class="sao-hud-lv" id="hudCountdownBadge">T-380d</span>
+            <span class="sao-hud-title-badge" id="hudPhaseBadge">阶段 1 · 高代基础</span>
+            <span class="sao-hp-track-mini">
+              <span class="sao-hp-fill" id="hudProgressFill" style="width: 0%;"></span>
+            </span>
+            <span class="sao-hp-numbers" id="hudProgressNumbers">0 / 184 天</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ==================== Layer 03 + Layer 04 阶梯工作舞台 ==================== -->
+      <main class="hakoniwa-stage">
+        <div class="layer34-workspace">
+          <!-- Layer 03: 主阅读与打卡书桌窗 -->
+          <section class="layer3-desk-window" aria-label="Layer 03 规划工作台">
+            <div class="sao-win-head">
+              <div class="layer3-head-left">
+                <span class="sao-win-tag" id="deskModeTag">LAYER 03 // MASTER PLAN</span>
+                <span class="active-breadcrumb" id="deskWindowTitle">2028 数学专业考研学习规划</span>
+              </div>
+              <div class="layer3-head-right">
+                <span class="desk-hit-badge" id="deskHitBadge">0 / 184 天</span>
+                <button type="button" class="sao-win-mini-btn is-accent" id="quickBackupBtn" title="生成并导出进度备份">BACKUP</button>
+              </div>
+            </div>
+
+            <div class="content-scroll" id="contentScroll">
+
+              <!-- ========== VIEW 1: OVERVIEW & 5 STAGES ========== -->
+              <div id="view-overview" class="view-panel is-active">
+                <div class="reading-column">
+                  <header class="chapter-overview-card">
+                    <div class="overview-eyebrow">MATHEMATICS POSTGRADUATE PLAN // 2026.11 — 2027.12</div>
+                    <div class="overview-top">
+                      <h1 class="overview-title">2028 数学专业考研全年学习规划</h1>
+                      <div class="overview-meta">
+                        <span>目标初试：2027年12月</span>
+                        <span>·</span>
+                        <span>100% 本地离线</span>
+                      </div>
+                    </div>
+                    <p class="overview-desc">
+                      以北京大学《高等代数》（第五版）70 天与华东师范大学《数学分析》（第五版）114 天为主线，分五阶段有序完成基础、强化、二刷冲刺与真题模拟。
+                    </p>
+                  </header>
+
+                  <!-- 四维总览 KPI -->
+                  <section class="dash-kpi-grid" aria-label="核心进度指标">
+                    <div class="dash-kpi-card">
+                      <div class="dash-kpi-head">
+                        <span>课本一轮总进度</span>
+                        <span class="dash-kpi-pct" id="kpiTotalPct">0%</span>
+                      </div>
+                      <div class="dash-kpi-value" id="kpiTotalCount">0 / 184 天</div>
+                      <div class="dash-bar-outer">
+                        <div class="dash-bar-inner" id="kpiTotalBar" style="width: 0%;"></div>
+                      </div>
+                    </div>
+
+                    <div class="dash-kpi-card">
+                      <div class="dash-kpi-head">
+                        <span>北大《高等代数》第5版</span>
+                        <span class="dash-kpi-pct" id="kpiAlgPct">0%</span>
+                      </div>
+                      <div class="dash-kpi-value" id="kpiAlgCount">0 / 70 天</div>
+                      <div class="dash-kpi-sub">阶段 1 · 2026.11–2027.02 (2–3h/日)</div>
+                    </div>
+
+                    <div class="dash-kpi-card">
+                      <div class="dash-kpi-head">
+                        <span>华师大《数学分析》第5版</span>
+                        <span class="dash-kpi-pct" id="kpiAnaPct">0%</span>
+                      </div>
+                      <div class="dash-kpi-value" id="kpiAnaCount">0 / 114 天</div>
+                      <div class="dash-kpi-sub">阶段 2 · 2027.03–2027.06 (3–4h/日)</div>
+                    </div>
+
+                    <div class="dash-kpi-card">
+                      <div class="dash-kpi-head">
+                        <span>距 2028 初试参考日</span>
+                        <span class="dash-kpi-pct">2027.12</span>
+                      </div>
+                      <div class="dash-kpi-value" id="kpiCountdown">-- 天</div>
+                      <div class="dash-kpi-sub" id="kpiCurrentPhaseLabel">当前：阶段 1 高代基础</div>
+                    </div>
+                  </section>
+
+                  <!-- 教材与学法备忘三栏 -->
+                  <div class="section-heading-row">
+                    <h2 class="section-heading-title">初试核心教材与学习准则</h2>
+                    <span class="section-heading-note">TEXTBOOKS &amp; DISCIPLINE</span>
+                  </div>
+
+                  <section class="ledger-triptych" aria-label="核心教材与备考原则">
+                    <div class="ledger-col">
+                      <div>
+                        <div class="ledger-kicker">01 // CORE TEXTBOOKS</div>
+                        <h3 class="ledger-title">两大经典教材（第五版或第六版）</h3>
+                        <ul class="ledger-list ledger-body">
+                          <li>
+                            <strong>华东师范大学《数学分析》</strong>（第五版/第六版，上、下册）
+                            <div style="margin-top:2px;">
+                              <a class="pdf-link" href="../原书PDF资料/数学分析教材/华东师范大学数学分析+第5版+上+华东师范大学数学系.pdf#page=12" target="_blank" rel="noopener">上册 PDF</a>
+                              <span class="meta-sep"> · </span>
+                              <a class="pdf-link" href="../原书PDF资料/数学分析教材/华东师范大学数学分析+第5版+下+华东师范大学数学系.pdf#page=9" target="_blank" rel="noopener">下册 PDF</a>
+                            </div>
+                          </li>
+                          <li>
+                            <strong>北京大学《高等代数》</strong>（第五版/第六版，王萼芳、石生明修订）
+                            <div style="margin-top:2px;">
+                              <a class="pdf-link" href="../原书PDF资料/高等代数教材/高等代数+第五版+王萼芳(缺206,207页).pdf#page=13" target="_blank" rel="noopener">王高代第5版 PDF</a>
+                            </div>
+                          </li>
+                        </ul>
+                      </div>
+                      <div class="ledger-foot">注：第六版正文相对于第五版几乎无区别，仅课后题有细微调整。</div>
+                    </div>
+
+                    <div class="ledger-col">
+                      <div>
+                        <div class="ledger-kicker">02 // TEXTBOOK PRIORITY</div>
+                        <h3 class="ledger-title">课本不是简单，而是基础与经典</h3>
+                        <p class="ledger-body">
+                          <strong>高代难点：</strong>北大高代例题较少、习题较难，补充题中有大量需要分类记忆的“定理题”，自学常无从下手。<br />
+                          <strong>数分要点：</strong>切忌好高骛远（如基础未稳时盲目直接啃谢惠民），应从 <span class="inline-code-math">1/n → 0</span> 的严谨证明出发，逐一推导定理、例题与习题。
+                        </p>
+                      </div>
+                      <div class="ledger-foot">先夯实课本一轮，再进入讲义强化与多书拓展。</div>
+                    </div>
+
+                    <div class="ledger-col">
+                      <div>
+                        <div class="ledger-kicker">03 // UNDERGRADUATE COURSES</div>
+                        <h3 class="ledger-title">应届生重视本科后续专业课</h3>
+                        <p class="ledger-body">
+                          在准备初试数分、高代的同时，务必认真修读本科后续高阶课程——复试及研究生科研阶段极为看重：
+                        </p>
+                        <div class="plain-tag-strip">
+                          <span class="plain-tag-item">实变函数</span>
+                          <span class="plain-tag-item">泛函分析</span>
+                          <span class="plain-tag-item">抽象代数</span>
+                          <span class="plain-tag-item">微分几何</span>
+                        </div>
+                      </div>
+                      <div class="ledger-foot">高代第10章对偶空间等理论对研究生阶段同样关键。</div>
+                    </div>
+                  </section>
+
+                  <!-- 五阶段时间轴 -->
+                  <div class="section-heading-row">
+                    <h2 class="section-heading-title">2028 考研全年五阶段时间轴</h2>
+                    <span class="section-heading-note" id="stageCompletedSummary">已完成 0 / 5 阶段</span>
+                  </div>
+
+                  <div id="stagesTimelineContainer" class="stage-spire-list"></div>
+
+                  <!-- 章节完成度分布 -->
+                  <div class="section-heading-row">
+                    <h2 class="section-heading-title">各章 / 板块打卡完成度分布</h2>
+                    <span class="section-heading-note">PROGRESS MATRIX</span>
+                  </div>
+
+                  <div class="analytics-pane">
+                    <div class="analytics-head">
+                      <span class="analytics-title">随高代 70 天与数分 114 天打卡状态实时更新</span>
+                      <select id="progressChartTypeSelect" class="minimal-select" aria-label="选择统计学科">
+                        <option value="algebra">高等代数（按 10 章统计）</option>
+                        <option value="analysis">数学分析（按五大板块统计）</option>
+                      </select>
+                    </div>
+                    <div id="chapterProgressBars" class="chap-bars-grid"></div>
+                  </div>
+
+                  <div class="qed-footer">□</div>
+                </div>
+              </div>
+
+              <!-- ========== VIEW 2: ALGEBRA 70-DAY PLAN ========== -->
+              <div id="view-algebra" class="view-panel">
+                <section class="layer2-structure-panel" id="algLayer2Panel" aria-label="Layer 02 高代结构与筛选">
+                  <div class="sao-win-head">
+                    <div class="layer2-head-left">
+                      <span class="sao-win-tag">LAYER 02 // ALGEBRA 70D</span>
+                      <span class="active-breadcrumb">北京大学《高等代数》（第五版）70天进度指导</span>
+                    </div>
+                    <div class="layer2-head-actions">
+                      <button type="button" class="sao-win-mini-btn" id="algFoldBtn">FOLD</button>
+                    </div>
+                  </div>
+                  <div class="layer2-body">
+                    <div class="l2-toolbar-row">
+                      <div class="l2-field-group">
+                        <div class="l2-inline-field">
+                          <label for="algStartDate">开课日期</label>
+                          <input id="algStartDate" type="date" value="2026-11-01" />
+                        </div>
+                        <span class="section-heading-note">建议：2026.11 — 2027.02 · 每日 2–3 小时</span>
+                      </div>
+                      <div class="l2-field-group">
+                        <button type="button" class="sao-win-mini-btn is-accent" id="algMarkFilteredBtn">全选当前筛选</button>
+                        <button type="button" class="sao-win-mini-btn" id="algResetBtn">重置打卡</button>
+                      </div>
+                    </div>
+
+                    <div class="l2-filter-grid">
+                      <div class="search-box">
+                        <span class="search-icon">⌕</span>
+                        <input id="algSearchInput" type="text" class="search-input" placeholder="检索页码、定理、拆分法、打洞原理、笔记 (/)" autocomplete="off" />
+                        <button type="button" class="search-clear-btn" id="algSearchClearBtn" title="清空">×</button>
+                      </div>
+                      <select id="algStatusFilter" class="minimal-select" aria-label="高代状态筛选">
+                        <option value="all">全部状态 (70天)</option>
+                        <option value="todo">未完成</option>
+                        <option value="done">已打卡</option>
+                        <option value="focus">重点 / 核心节</option>
+                        <option value="exercise">课后习题与补充题日</option>
+                      </select>
+                      <span class="result-stats-text" id="algFilterCountLabel">70 / 70 天</span>
+                    </div>
+
+                    <nav class="subfilter-bar" id="algChapterSubbar" aria-label="高代章节速筛"></nav>
+                  </div>
+                </section>
+
+                <div class="reading-column">
+                  <header class="chapter-overview-card">
+                    <div class="overview-eyebrow">PART SIX // PEKING UNIV. HIGHER ALGEBRA 5TH ED.</div>
+                    <div class="overview-top">
+                      <h1 class="overview-title">高等代数 70 天课本精读与习题推进表</h1>
+                      <div class="overview-meta">
+                        <a class="pdf-link" href="../原书PDF资料/高等代数教材/高等代数+第五版+王萼芳(缺206,207页).pdf#page=13" target="_blank" rel="noopener">打开王高代第5版 PDF</a>
+                        <span>·</span>
+                        <a class="pdf-link" href="../fused_math_app/index.html" title="前往 Column math 高代融合库">Column math 融合库</a>
+                      </div>
+                    </div>
+                    <p class="overview-desc">
+                      按每天学习 2–3 小时规划，覆盖全书第 1 至第 10 章正文与课后习题。点击页码链接可直接跳转至本地原书 PDF 对应物理页码。
+                    </p>
+                  </header>
+
+                  <div id="algDaysStream" class="entries-stream"></div>
+                  <div class="qed-footer">□</div>
+                </div>
+              </div>
+
+              <!-- ========== VIEW 3: ANALYSIS 114-DAY PLAN ========== -->
+              <div id="view-analysis" class="view-panel">
+                <section class="layer2-structure-panel" id="anaLayer2Panel" aria-label="Layer 02 数分结构与筛选">
+                  <div class="sao-win-head">
+                    <div class="layer2-head-left">
+                      <span class="sao-win-tag">LAYER 02 // ANALYSIS 114D</span>
+                      <span class="active-breadcrumb">华东师范大学《数学分析》（第五版）114天进度指导</span>
+                    </div>
+                    <div class="layer2-head-actions">
+                      <button type="button" class="sao-win-mini-btn" id="anaFoldBtn">FOLD</button>
+                    </div>
+                  </div>
+                  <div class="layer2-body">
+                    <div class="l2-toolbar-row">
+                      <div class="l2-field-group">
+                        <div class="l2-inline-field">
+                          <label for="anaStartDate">开课日期</label>
+                          <input id="anaStartDate" type="date" value="2027-03-01" />
+                        </div>
+                        <div class="l2-inline-field">
+                          <label for="anaPaceMode">节奏模式</label>
+                          <select id="anaPaceMode">
+                            <option value="1">4个月标准版 (1:1)</option>
+                            <option value="1.5">6个月稳健版 (2天用3天)</option>
+                          </select>
+                        </div>
+                        <span class="section-heading-note">每日 3–4 小时 · 最迟不超过 6 个月</span>
+                      </div>
+                      <div class="l2-field-group">
+                        <button type="button" class="sao-win-mini-btn is-accent" id="anaMarkFilteredBtn">全选当前筛选</button>
+                        <button type="button" class="sao-win-mini-btn" id="anaResetBtn">重置打卡</button>
+                      </div>
+                    </div>
+
+                    <div class="l2-filter-grid">
+                      <div class="search-box">
+                        <span class="search-icon">⌕</span>
+                        <input id="anaSearchInput" type="text" class="search-input" placeholder="检索确界、一致连续、泰勒、格林公式、笔记 (/)" autocomplete="off" />
+                        <button type="button" class="search-clear-btn" id="anaSearchClearBtn" title="清空">×</button>
+                      </div>
+                      <select id="anaStatusFilter" class="minimal-select" aria-label="数分状态筛选">
+                        <option value="all">全部状态 (114天)</option>
+                        <option value="todo">未完成</option>
+                        <option value="done">已打卡</option>
+                        <option value="focus">重点提示日</option>
+                        <option value="summary">总练习题 / 阶段总结日</option>
+                      </select>
+                      <span class="result-stats-text" id="anaFilterCountLabel">114 / 114 天</span>
+                    </div>
+
+                    <nav class="subfilter-bar" id="anaBlockSubbar" aria-label="数分册别与五大板块筛选"></nav>
+                  </div>
+                </section>
+
+                <div class="reading-column">
+                  <header class="chapter-overview-card">
+                    <div class="overview-eyebrow">PART SEVEN // ECNU MATHEMATICAL ANALYSIS 5TH ED.</div>
+                    <div class="overview-top">
+                      <h1 class="overview-title">数学分析 114 天课本精读与板块推进表</h1>
+                      <div class="overview-meta">
+                        <a class="pdf-link" href="../原书PDF资料/数学分析教材/华东师范大学数学分析+第5版+上+华东师范大学数学系.pdf#page=12" target="_blank" rel="noopener">上册 PDF</a>
+                        <span>·</span>
+                        <a class="pdf-link" href="../原书PDF资料/数学分析教材/华东师范大学数学分析+第5版+下+华东师范大学数学系.pdf#page=9" target="_blank" rel="noopener">下册 PDF</a>
+                        <span>·</span>
+                        <a class="pdf-link" href="../fused_math_app/index.html">Column math 融合库</a>
+                      </div>
+                    </div>
+                    <p class="overview-desc">
+                      数分知识点与题目约是高代的两倍，花费 4–6 个月系统推导非常必要。上册 PDF 物理页码 = 书本页码 + 11，下册 PDF 物理页码 = 书本页码 + 8。
+                    </p>
+                  </header>
+
+                  <div id="anaDaysStream" class="entries-stream"></div>
+                  <div class="qed-footer">□</div>
+                </div>
+              </div>
+
+              <!-- ========== VIEW 4: METHODOLOGY & VOCAB CIRCLES ========== -->
+              <div id="view-methodology" class="view-panel">
+                <div class="reading-column">
+                  <header class="chapter-overview-card">
+                    <div class="overview-eyebrow">PART FIVE // METHODOLOGY &amp; KNOWLEDGE SKELETON</div>
+                    <div class="overview-top">
+                      <h1 class="overview-title">双科体系方法论与英语画圈刷词追踪</h1>
+                      <div class="overview-meta">
+                        <span>数分五大板块</span>
+                        <span>·</span>
+                        <span>高代整体性图谱</span>
+                        <span>·</span>
+                        <span>公共课节奏</span>
+                      </div>
+                    </div>
+                  </header>
+
+                  <!-- 数学分析五大板块因果主轴 -->
+                  <section class="framework-skeleton-card">
+                    <h2 class="skel-title">数学分析：以“极限”为主轴的五大板块体系</h2>
+                    <p class="skel-subtitle">
+                      连续、微分、积分、级数、多元微积分、重积分与曲线曲面积分均由极限定义。点击下方板块节点可直达 114 天计划对应日程。
+                    </p>
+                    <div class="skel-chain" id="anaAxisChain"></div>
+                  </section>
+
+                  <div id="anaBlocksList" class="entries-stream" style="margin-bottom: 26px;"></div>
+
+                  <!-- 高等代数整体性图谱 -->
+                  <section class="framework-skeleton-card">
+                    <h2 class="skel-title">高等代数：“整体性”结构图谱</h2>
+                    <p class="skel-subtitle">
+                      高等代数是一个有机整体，切忌学后忘前；复习时务必归纳记忆各类“定理题”（小结论）。
+                    </p>
+                    <div class="algebra-formula-box">
+                      <div class="algebra-formula-eq">高等代数 = 多项式（第 1 章） + 线性代数（第 2–10 章）</div>
+                      <div class="algebra-formula-branch">
+                        <strong>线性代数 = 矩阵 + 变换</strong><br />
+                        • <strong>矩阵主线：</strong>行列式 + 线性方程组 + 矩阵初等变换 + 分块矩阵 + 打洞原理 + 线性空间<br />
+                        • <strong>变换主线：</strong>矩阵相似 + 矩阵合同 + 二次型 + 线性变换 + 欧氏空间 + 双线性函数
+                      </div>
+                    </div>
+                    <div class="skel-chain" id="algTreeNodesChain"></div>
+                  </section>
+
+                  <div id="algModulesList" class="entries-stream" style="margin-bottom: 26px;"></div>
+
+                  <!-- 英语画小圆圈 & 政治节奏 -->
+                  <div class="section-heading-row">
+                    <h2 class="section-heading-title">英语“画小圆圈 ○”十遍刷词追踪与政治节奏</h2>
+                    <span class="section-heading-note">政治八九月份启动即可</span>
+                  </div>
+
+                  <p class="ledger-body" style="margin-bottom: 12px;">
+                    一本单词书看十几遍，不认识的单词前画小圆圈 ○，多次画圈的重点突破；政治不必过早投入精力，等到八九月份开始即可。
+                  </p>
+
+                  <div class="vocab-toolbar">
+                    <div class="vocab-add-group">
+                      <input id="newVocabUnitInput" type="text" class="search-input" style="padding-left:10px;" placeholder="新增单词单元或生词组（如 List 11-15）" />
+                      <button type="button" class="ghost-btn primary-text" id="addVocabUnitBtn">新增条目</button>
+                    </div>
+                    <span class="section-heading-note">点击数字圆圈标记已刷遍数（1–12 遍）</span>
+                  </div>
+
+                  <div id="vocabCirclesContainer" class="vocab-stream-grid"></div>
+
+                  <div class="qed-footer">□</div>
+                </div>
+              </div>
+
+            </div>
+          </section>
+
+          <!-- Layer 04: 侧挂延伸窗口（当日笔记 / 数据备份） -->
+          <aside class="layer4-extension-drawer" id="layer4ExtensionDrawer" aria-label="Layer 04 侧挂延伸窗" aria-hidden="true">
+            <div class="sao-win-head">
+              <div class="layer4-head-left">
+                <span class="sao-win-tag">LAYER 04 // INSPECTOR</span>
+                <span class="sao-win-title" id="layer4Title">延伸视窗</span>
+              </div>
+              <button type="button" class="sao-win-mini-btn" id="closeLayer4Btn">CLOSE</button>
+            </div>
+
+            <div class="layer4-tab-bar" role="tablist">
+              <button type="button" class="layer4-tab active" data-l4-tab="note" role="tab">当日笔记</button>
+              <button type="button" class="layer4-tab" data-l4-tab="backup" role="tab">数据备份</button>
+            </div>
+
+            <div class="layer4-body">
+              <!-- L4 Tab 1: Day Inspector & Notes -->
+              <div id="l4-tab-note">
+                <div id="l4NoteEmpty" class="empty-state" style="padding:28px 8px;">
+                  在高等代数 70 天或数学分析 114 天日程中点击任意一天的 <strong>笔记</strong>，即可在此并排对照原书页码、标记完成与记录推导心得。
+                </div>
+                <div id="l4NoteEditor" style="display:none;">
+                  <div class="l4-stepper-row">
+                    <button type="button" class="sao-win-mini-btn" id="l4PrevDayBtn">← 上一天</button>
+                    <span class="l4-stepper-pos" id="l4StepperPos">DAY 01 / 70</span>
+                    <button type="button" class="sao-win-mini-btn" id="l4NextDayBtn">下一天 →</button>
+                  </div>
+
+                  <div class="l4-sec">
+                    <div class="l4-sec-label" id="l4DaySubjectLabel">HIGHER ALGEBRA // DAY 01</div>
+                    <h3 class="l4-day-title" id="l4DayTitle">第 1 天 · 第1章 多项式</h3>
+                    <div class="l4-day-meta" id="l4DayMeta"></div>
+                    <div class="l4-task-box" id="l4DayTask"></div>
+                    <div class="l4-btn-row">
+                      <button type="button" class="ghost-btn" id="l4ToggleDoneBtn">标记已打卡</button>
+                      <span id="l4PdfActionWrap"></span>
+                    </div>
+                  </div>
+
+                  <div class="l4-sec">
+                    <div class="l4-sec-label">STUDY NOTES // 个人心得与卡壳点</div>
+                    <textarea id="l4NoteTextarea" class="note-textarea" placeholder="记录今日卡壳的定理证明、重点题号（如拆分法、斯托尔茨公式、一致收敛反例）或待复盘疑问..."></textarea>
+                    <div class="l4-btn-row">
+                      <button type="button" class="ghost-btn primary-text" id="l4SaveNoteBtn">保存笔记</button>
+                      <button type="button" class="ghost-btn" id="l4ClearNoteBtn">清空</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- L4 Tab 2: Backup & Restore -->
+              <div id="l4-tab-backup" style="display:none;">
+                <div class="l4-sec">
+                  <div class="l4-sec-label">SYNC &amp; ARCHIVE // 学习档案备份与还原</div>
+                  <p style="font-size:12.2px;color:var(--text-secondary);line-height:1.68;margin-bottom:10px;">
+                    所有打卡、笔记、开课日期、节奏设定与单词画圈次数均实时保存在本地浏览器存储中，完全兼容历史 JSON 备份格式。
+                  </p>
+                  <div class="l4-btn-row" style="margin-bottom:12px;">
+                    <button type="button" class="ghost-btn primary-text" id="l4DownloadJsonBtn">导出 .json 文件</button>
+                    <button type="button" class="ghost-btn" id="l4UploadJsonBtn">导入 .json 文件</button>
+                  </div>
+                  <textarea id="backupJsonTextarea" class="note-textarea" rows="6" placeholder="点击「生成 JSON」查看当前完整备份，或粘贴备份文本后点击「从文本恢复」..."></textarea>
+                  <div class="l4-btn-row">
+                    <button type="button" class="ghost-btn" id="generateBackupTextBtn">生成并复制 JSON</button>
+                    <button type="button" class="ghost-btn primary-text" id="restoreBackupTextBtn">从文本恢复</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+
+    <input type="file" id="importJsonFileInput" accept=".json,application/json" style="display:none;" />
+  </div>
+
+  <!-- 移动端遮罩 -->
+  <div class="mobile-backdrop" id="mobileBackdrop"></div>
+
+  <!-- 确认弹窗 -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-dialog">
+      <div class="sao-win-head">
+        <span class="sao-win-tag">CONFIRM // ACTION</span>
+        <span class="sao-win-title" id="confirmModalTitle">确认操作</span>
+        <button type="button" class="sao-win-mini-btn" id="confirmCloseBtn">ESC</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalDesc"></p>
+        <div class="modal-actions">
+          <button type="button" class="ghost-btn" id="confirmCancelBtn">取消</button>
+          <button type="button" class="ghost-btn danger-text" id="confirmOkBtn">确认执行</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 极简轻提示 -->
+  <div class="toast-msg" id="toastMsg">操作成功</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==================== 原书 PDF 映射（相对于 规划与目录索引/2028.html） ====================
+      const PDF_FILES = {
+        wang_aa: {
+          path: '../原书PDF资料/高等代数教材/高等代数+第五版+王萼芳(缺206,207页).pdf',
+          offset: 12,
+          title: '王萼芳《高等代数》第5版'
+        },
+        ecnu_vol1: {
+          path: '../原书PDF资料/数学分析教材/华东师范大学数学分析+第5版+上+华东师范大学数学系.pdf',
+          offset: 11,
+          title: '华东师大《数学分析》第5版上册'
+        },
+        ecnu_vol2: {
+          path: '../原书PDF资料/数学分析教材/华东师范大学数学分析+第5版+下+华东师范大学数学系.pdf',
+          offset: 8,
+          title: '华东师大《数学分析》第5版下册'
+        }
+      };
+
+      // ==================== 核心规划数据集（纯学习内容） ====================
+      const MACRO_STAGES = [
+        {
+          id: 'stage1',
+          code: 'ST.01',
+          phase: '阶段 1',
+          period: '2026年11月初 — 2027年2月底（约4个月）',
+          title: '学习《高等代数》课本（北大第五版 / 第六版）',
+          course: '重点：每日 2–3 小时，完成 70 天进度表与课后补充题',
+          desc: '北大高代课本极为经典，但例题较少，习题较难且包含大量定理题需分类记忆。按 70 天进度表逐一推导定理、例题与习题。',
+          targetView: 'algebra',
+          targetBtnText: '进入高代 70 天'
+        },
+        {
+          id: 'stage2',
+          code: 'ST.02',
+          phase: '阶段 2',
+          period: '2027年3月初 — 2027年6月底（约4个月）',
+          title: '学习《数学分析》课本（华师大第五版 / 第六版 上下册）',
+          course: '重点：每日 3–4 小时，4–6 个月内完成 114 天进度表',
+          desc: '数分知识点与题目远多于高代（约是高代的两倍），花费 4 个月时间认真学一遍非常必要，最迟不超过 6 个月完成一轮推导。',
+          targetView: 'analysis',
+          targetBtnText: '进入数分 114 天'
+        },
+        {
+          id: 'stage3',
+          code: 'ST.03',
+          phase: '阶段 3',
+          period: '2027年7月初 — 2027年9月底（暑期黄金3个月）',
+          title: '全面强化数学分析与高等代数',
+          course: '重点：强化讲义系统研读 + 政治于 8–9 月同步启动',
+          desc: '结合双科强化讲义全面提升做题技巧、反例辨析与综合证明能力，梳理跨章节题型方法。',
+          targetView: 'methodology',
+          targetBtnText: '查看知识结构'
+        },
+        {
+          id: 'stage4',
+          code: 'ST.04',
+          phase: '阶段 4',
+          period: '2027年10月初 — 2027年11月底（冲刺2个月）',
+          title: '全面冲刺：二刷强化讲义 + 针对性刷题拓展',
+          course: '重点：强化讲义二刷 + 拓展参考名著（丘维声 / 裴礼文）',
+          desc: '第二遍系统研读强化讲义并针对性补强薄弱题型。学有余力者可拓展丘维声《高等代数创新教材》、裴礼文《数学分析中的典型问题与方法》。',
+          targetView: 'methodology',
+          targetBtnText: '查看方法论图谱'
+        },
+        {
+          id: 'stage5',
+          code: 'ST.05',
+          phase: '阶段 5',
+          period: '2027年12月初 — 初试前（考前实战）',
+          title: '真题实战与全真模拟考试',
+          course: '重点：目标院校历年考研真题 + 限时全真模考',
+          desc: '以历年真题为主，分配充足时间精做目标院校真题，并留出整套真题进行限时全真模拟，调整答题节奏与卷面书写规范。',
+          targetView: null,
+          targetBtnText: null
+        }
+      ];
+
+      const ALGEBRA_70_DAYS = [
+        { day: 1, pages: 'P1-12', chapter: '第1章 多项式', task: '学习1-12页，主要掌握哪些内容不随数域的变化而改变，学习最大公因式的计算与证明.', focus: true, exercise: false },
+        { day: 2, pages: 'P12-19', chapter: '第1章 多项式', task: '学习12-19页.', focus: false, exercise: false },
+        { day: 3, pages: 'P19-28', chapter: '第1章 多项式', task: '学习19-28页，注意第9节是本章最重要的一节. 对称多项式记住公式即可！', focus: true, exercise: false },
+        { day: 4, pages: 'P29', chapter: '第1章 多项式', task: '学习29页，计算习题的1-7题.', focus: false, exercise: true },
+        { day: 5, pages: 'P29-30', chapter: '第1章 多项式', task: '学习29-30页，证明8-29题. 了解一下30-32题.', focus: false, exercise: true },
+        { day: 6, pages: 'P30-31', chapter: '第1章 多项式', task: '学习30-31页，证明1-8题.', focus: false, exercise: true },
+        { day: 7, pages: 'P31-32', chapter: '第1章 多项式', task: '学习31-32页，证明9-16题. 16题可以不证，但要把公式记住. 17-20题选做.', focus: true, exercise: true },
+        { day: 8, pages: 'P33-48', chapter: '第2章 行列式', task: '学习33-48页，简单的知识点不要磨蹭！', focus: false, exercise: false },
+        { day: 9, pages: 'P49-63', chapter: '第2章 行列式', task: '学习49-63页，注意拉普拉斯定理要会用.', focus: true, exercise: false },
+        { day: 10, pages: 'P64-65', chapter: '第2章 行列式', task: '学习64-65页，计算1-15题.', focus: false, exercise: true },
+        { day: 11, pages: 'P66-67', chapter: '第2章 行列式', task: '学习66-67页，解答16-20题. 重点是17-18题，要掌握拆分法. 21题选做.', focus: true, exercise: true },
+        { day: 12, pages: 'P68-69', chapter: '第2章 行列式', task: '学习68-69页，解答1-5题. 2-3题是定理，4题必须都会！', focus: true, exercise: true },
+        { day: 13, pages: 'P70-84', chapter: '第3章 线性方程组', task: '学习70-84页，注意第3节看似容易，但非常灵活，要认真对待.', focus: true, exercise: false },
+        { day: 14, pages: 'P84-94', chapter: '第3章 线性方程组', task: '学习84-94页.', focus: false, exercise: false },
+        { day: 15, pages: 'P95-103', chapter: '第3章 线性方程组', task: '学习95-103页，第七节可以跳过.', focus: false, exercise: false },
+        { day: 16, pages: 'P103-104', chapter: '第3章 线性方程组', task: '学习103-104页，做1-13题，注意这里的每一个证明题都应该作为定理记住.', focus: true, exercise: true },
+        { day: 17, pages: 'P104-106', chapter: '第3章 线性方程组', task: '学习104-106页，做14-26题.', focus: false, exercise: true },
+        { day: 18, pages: 'P106', chapter: '第3章 线性方程组', task: '学习106页，证明1-7题.', focus: false, exercise: true },
+        { day: 19, pages: 'P107', chapter: '第3章 线性方程组', task: '学习107页，证明8-12题.', focus: false, exercise: true },
+        { day: 20, pages: 'P108-121', chapter: '第4章 矩阵', task: '学习108-121页，注意矩阵与线性方程组的结合.', focus: true, exercise: false },
+        { day: 21, pages: 'P121-129', chapter: '第4章 矩阵', task: '学习121-129页，注意分块矩阵非常重要.', focus: true, exercise: false },
+        { day: 22, pages: 'P129-132', chapter: '第4章 矩阵', task: '学习129-132页，注意第7节是本章最重要的一节，也是本书最重要的一节.', focus: true, exercise: false },
+        { day: 23, pages: 'P132-134', chapter: '第4章 矩阵', task: '学习132-134页，做1-9题.', focus: false, exercise: true },
+        { day: 24, pages: 'P134-135', chapter: '第4章 矩阵', task: '学习134-135页，做10-20题.', focus: false, exercise: true },
+        { day: 25, pages: 'P135-136', chapter: '第4章 矩阵', task: '学习135-136页，做21-30题.', focus: false, exercise: true },
+        { day: 26, pages: 'P136-137', chapter: '第4章 矩阵', task: '学习136-137页，做1-6题.', focus: false, exercise: true },
+        { day: 27, pages: 'P137', chapter: '第4章 矩阵', task: '学习137页，做7-12题.', focus: false, exercise: true },
+        { day: 28, pages: 'P138-148', chapter: '第5章 二次型', task: '学习138-148页，注意打洞原理的应用.', focus: true, exercise: false },
+        { day: 29, pages: 'P148-152', chapter: '第5章 二次型', task: '学习148-152页，注意惯性定理的证明，也可以留出来点时间回顾第二节.', focus: true, exercise: false },
+        { day: 30, pages: 'P152-156', chapter: '第5章 二次型', task: '学习152-156页，第4节是本章最重要的一节.', focus: true, exercise: false },
+        { day: 31, pages: 'P157', chapter: '第5章 二次型', task: '学习157页，做1-7题.', focus: false, exercise: true },
+        { day: 32, pages: 'P157-158', chapter: '第5章 二次型', task: '学习157-158页，做8-17题.', focus: false, exercise: true },
+        { day: 33, pages: 'P158', chapter: '第5章 二次型', task: '学习158页，做1-4题.', focus: false, exercise: true },
+        { day: 34, pages: 'P159', chapter: '第5章 二次型', task: '学习159页，做5-9题.', focus: false, exercise: true },
+        { day: 35, pages: 'P160-174', chapter: '第6章 线性空间', task: '学习160-174页.', focus: false, exercise: false },
+        { day: 36, pages: 'P174-181', chapter: '第6章 线性空间', task: '学习174-181页，注意维数公式的证明和直和的判定方法.', focus: true, exercise: false },
+        { day: 37, pages: 'P181-182', chapter: '第6章 线性空间', task: '学习181-182页，做1-8题，一定要动手算！', focus: true, exercise: true },
+        { day: 38, pages: 'P182', chapter: '第6章 线性空间', task: '学习182页，做9-14题.', focus: false, exercise: true },
+        { day: 39, pages: 'P183', chapter: '第6章 线性空间', task: '学习183页，做15-23题.', focus: false, exercise: true },
+        { day: 40, pages: 'P184', chapter: '第6章 线性空间', task: '学习184页，做1-5题.', focus: false, exercise: true },
+        { day: 41, pages: 'P185-196', chapter: '第7章 线性变换', task: '学习185-196页，注意相似的推理过程！', focus: true, exercise: false },
+        { day: 42, pages: 'P196-207', chapter: '第7章 线性变换', task: '学习196-207页，注意第4节干货非常多！', focus: true, exercise: false },
+        { day: 43, pages: 'P207-213', chapter: '第7章 线性变换', task: '学习207-213页，注意不变子空间是本章最重要的知识点.', focus: true, exercise: false },
+        { day: 44, pages: 'P213-219', chapter: '第7章 线性变换', task: '学习213-219页，注意最小多项式非常重要.', focus: true, exercise: false },
+        { day: 45, pages: 'P219-220', chapter: '第7章 线性变换', task: '学习219-220页，做1-8题.', focus: false, exercise: true },
+        { day: 46, pages: 'P220-221', chapter: '第7章 线性变换', task: '学习220-221页，做9-18题.', focus: false, exercise: true },
+        { day: 47, pages: 'P221-222', chapter: '第7章 线性变换', task: '学习221-222页，做19-27题.', focus: false, exercise: true },
+        { day: 48, pages: 'P223', chapter: '第7章 线性变换', task: '学习223页，做1-6题.', focus: false, exercise: true },
+        { day: 49, pages: 'P223', chapter: '第7章 线性变换', task: '学习223页，做7-11题.', focus: false, exercise: true },
+        { day: 50, pages: 'P224-231', chapter: '第8章 λ-矩阵', task: '学习224-231页.', focus: false, exercise: false },
+        { day: 51, pages: 'P231-235', chapter: '第8章 λ-矩阵', task: '学习231-235页.', focus: false, exercise: false },
+        { day: 52, pages: 'P236-242', chapter: '第8章 λ-矩阵', task: '学习236-242页，本章重点就是了解矩阵的若尔当标准形，进而深入理解矩阵的相似.', focus: true, exercise: false },
+        { day: 53, pages: 'P242-243', chapter: '第8章 λ-矩阵', task: '学习242-243页，做1-3题.', focus: false, exercise: true },
+        { day: 54, pages: 'P243-244', chapter: '第8章 λ-矩阵', task: '学习243-244页，做4-7题与补充题.', focus: false, exercise: true },
+        { day: 55, pages: 'P245-253', chapter: '第9章 欧氏空间', task: '学习245-253页，注意第1节的干货很多！', focus: true, exercise: false },
+        { day: 56, pages: 'P253-257', chapter: '第9章 欧氏空间', task: '学习253-257页，注意线性空间的同构与欧氏空间同构的区别，重视正交变换.', focus: true, exercise: false },
+        { day: 57, pages: 'P257-263', chapter: '第9章 欧氏空间', task: '学习257-263页，注意第6节是本章最重要的一节！', focus: true, exercise: false },
+        { day: 58, pages: 'P263-268', chapter: '第9章 欧氏空间', task: '学习263-268页.', focus: false, exercise: false },
+        { day: 59, pages: 'P268', chapter: '第9章 欧氏空间', task: '学习268页，做1-9题.', focus: false, exercise: true },
+        { day: 60, pages: 'P268-269', chapter: '第9章 欧氏空间', task: '学习268-269页，做10-17题.', focus: false, exercise: true },
+        { day: 61, pages: 'P270', chapter: '第9章 欧氏空间', task: '学习270页，做18-27题.', focus: false, exercise: true },
+        { day: 62, pages: 'P270-271', chapter: '第9章 欧氏空间', task: '学习270-271页，做1-8题.', focus: false, exercise: true },
+        { day: 63, pages: 'P271', chapter: '第9章 欧氏空间', task: '学习271页，做9-14题.', focus: false, exercise: true },
+        { day: 64, pages: 'P272-276', chapter: '第10章 双线性函数', task: '学习272-276页，注意对偶空间对研究生的学习非常重要！', focus: true, exercise: false },
+        { day: 65, pages: 'P276-282', chapter: '第10章 双线性函数', task: '学习276-282页，注意双线性函数是对内积的进一步深化.', focus: true, exercise: false },
+        { day: 66, pages: 'P286-287', chapter: '第10章 双线性函数', task: '学习286-287页，做1-10题.', focus: false, exercise: true },
+        { day: 67, pages: 'P287-288', chapter: '第10章 双线性函数', task: '学习287-288页，做11-18题.', focus: false, exercise: true },
+        { day: 68, pages: 'P289-290', chapter: '第10章 双线性函数', task: '学习289-290页，做1-13题.', focus: false, exercise: true },
+        { day: 69, pages: 'P290-291', chapter: '第10章 双线性函数', task: '学习290-291页，做14-25题.', focus: false, exercise: true },
+        { day: 70, pages: 'P292', chapter: '第10章 双线性函数', task: '学习292页，做26-40题.', focus: false, exercise: true }
+      ];
+
+      const ANALYSIS_114_DAYS = [
+        { day: 1, vol: 'vol1', pages: '上册 P1-8', block: '板块(i) 极限与连续', task: '学习1-8页，重点了解确界定义与性质.', focus: true, summary: false },
+        { day: 2, vol: 'vol1', pages: '上册 P9-18', block: '板块(i) 极限与连续', task: '学习9-18页，需牢记三角函数的和差化积与积化和差公式.', focus: true, summary: false },
+        { day: 3, vol: 'vol1', pages: '上册 P19-20', block: '板块(i) 极限与连续', task: '学习19-20页，做第一章总练习题.', focus: false, summary: true },
+        { day: 4, vol: 'vol1', pages: '上册 P21-26', block: '板块(i) 极限与连续', task: '学习21-26页.', focus: false, summary: false },
+        { day: 5, vol: 'vol1', pages: '上册 P27-32', block: '板块(i) 极限与连续', task: '学习27-32页.', focus: false, summary: false },
+        { day: 6, vol: 'vol1', pages: '上册 P33-38', block: '板块(i) 极限与连续', task: '学习33-38页，重视单调有界原理.', focus: true, summary: false },
+        { day: 7, vol: 'vol1', pages: '上册 P39-40', block: '板块(i) 极限与连续', task: '学习39-40页，做第二章总练习题.', focus: false, summary: true },
+        { day: 8, vol: 'vol1', pages: '上册 P41-46', block: '板块(i) 极限与连续', task: '学习41-46页.', focus: false, summary: false },
+        { day: 9, vol: 'vol1', pages: '上册 P46-50', block: '板块(i) 极限与连续', task: '学习46-50页.', focus: false, summary: false },
+        { day: 10, vol: 'vol1', pages: '上册 P50-56', block: '板块(i) 极限与连续', task: '学习50-56页，两节内容都比较少.', focus: false, summary: false },
+        { day: 11, vol: 'vol1', pages: '上册 P56-63', block: '板块(i) 极限与连续', task: '学习56-63页.', focus: false, summary: false },
+        { day: 12, vol: 'vol1', pages: '上册 P63-64', block: '板块(i) 极限与连续', task: '学习63-64页，做第三章总练习题.', focus: false, summary: true },
+        { day: 13, vol: 'vol1', pages: '上册 P65-69', block: '板块(i) 极限与连续', task: '学习65-69页.', focus: false, summary: false },
+        { day: 14, vol: 'vol1', pages: '上册 P70-77', block: '板块(i) 极限与连续', task: '学习70-77页，重点学习一致连续对应的定义、定理及例题.', focus: true, summary: false },
+        { day: 15, vol: 'vol1', pages: '上册 P77-80', block: '板块(i) 极限与连续', task: '学习77-80页，做第二节习题，并学习第三节.', focus: false, summary: false },
+        { day: 16, vol: 'vol1', pages: '上册 P81-82', block: '板块(i) 极限与连续', task: '学习81-82页，做第四章总练习题.', focus: false, summary: true },
+        { day: 17, vol: 'vol1', pages: '上册 P83-89', block: '板块(ii) 一元微积分与中值', task: '学习83-89页，区别于高中，要重视导数的定义.', focus: true, summary: false },
+        { day: 18, vol: 'vol1', pages: '上册 P90-96', block: '板块(ii) 一元微积分与中值', task: '学习90-96页，课后题中关于求导的计算题，可以做适当删减，没必要全做.', focus: false, summary: false },
+        { day: 19, vol: 'vol1', pages: '上册 P97-99', block: '板块(ii) 一元微积分与中值', task: '学习97-99页.', focus: false, summary: false },
+        { day: 20, vol: 'vol1', pages: '上册 P100-104', block: '板块(ii) 一元微积分与中值', task: '学习100-104页，要积累常见函数的高阶导数公式.', focus: true, summary: false },
+        { day: 21, vol: 'vol1', pages: '上册 P104-109', block: '板块(ii) 一元微积分与中值', task: '学习104-109页，本节主要理解微分的概念，习题可以不做.', focus: false, summary: false },
+        { day: 22, vol: 'vol1', pages: '上册 P110', block: '板块(ii) 一元微积分与中值', task: '学习110页，做第五章总练习题.', focus: false, summary: true },
+        { day: 23, vol: 'vol1', pages: '上册 P111-116', block: '板块(ii) 一元微积分与中值', task: '学习111-116页，第六章重点很多，务必认真学习.', focus: true, summary: false },
+        { day: 24, vol: 'vol1', pages: '上册 P117-125', block: '板块(ii) 一元微积分与中值', task: '学习117-125页.', focus: false, summary: false },
+        { day: 25, vol: 'vol1', pages: '上册 P125-132', block: '板块(ii) 一元微积分与中值', task: '学习125-132页，泰勒定理是一元微分学的顶峰，务必认真学习.', focus: true, summary: false },
+        { day: 26, vol: 'vol1', pages: '上册 P132-137', block: '板块(ii) 一元微积分与中值', task: '学习132-137页，本节可略过部分应用题.', focus: false, summary: false },
+        { day: 27, vol: 'vol1', pages: '上册 P137-143', block: '板块(ii) 一元微积分与中值', task: '学习137-143页，凹凸性性质极多，课下需要多总结.', focus: true, summary: false },
+        { day: 28, vol: 'vol1', pages: '上册 P143-147', block: '板块(ii) 一元微积分与中值', task: '学习143-147页，最后两节内容较少，可以留出来时间复习前面几节的重点内容.', focus: false, summary: false },
+        { day: 29, vol: 'vol1', pages: '上册 P147-149', block: '板块(ii) 一元微积分与中值', task: '学习147-149页，做总练习题.', focus: false, summary: true },
+        { day: 30, vol: 'vol1', pages: '上册 第6章总结', block: '板块(ii) 一元微积分与中值', task: '总结第六章的重点知识.', focus: true, summary: true },
+        { day: 31, vol: 'vol1', pages: '上册 P150-155', block: '板块(i) 极限与连续', task: '学习150-155页，第七章（实数完备性）内容并不多，建议认真学习.', focus: true, summary: false },
+        { day: 32, vol: 'vol1', pages: '上册 P156-159', block: '板块(i) 极限与连续', task: '学习156-159页.', focus: false, summary: false },
+        { day: 33, vol: 'vol1', pages: '上册 P160', block: '板块(i) 极限与连续', task: '学习160页，做第七章总练习题.', focus: false, summary: true },
+        { day: 34, vol: 'vol1', pages: '上册 P161-166', block: '板块(ii) 一元微积分与中值', task: '学习161-166页，不定积分需要多练，因为以后经常用！', focus: true, summary: false },
+        { day: 35, vol: 'vol1', pages: '上册 P167-174', block: '板块(ii) 一元微积分与中值', task: '学习167-174页，本节需总结常用不定积分公式.', focus: true, summary: false },
+        { day: 36, vol: 'vol1', pages: '上册 P175-182', block: '板块(ii) 一元微积分与中值', task: '学习175-182页，继续做第二节的习题，并学习第三节的知识点.', focus: false, summary: false },
+        { day: 37, vol: 'vol1', pages: '上册 P183-184', block: '板块(ii) 一元微积分与中值', task: '学习183-184页，做第三节习题.', focus: false, summary: false },
+        { day: 38, vol: 'vol1', pages: '上册 P184-185', block: '板块(ii) 一元微积分与中值', task: '学习184-185页，做第八章总练习题.', focus: false, summary: true },
+        { day: 39, vol: 'vol1', pages: '上册 P186-192', block: '板块(ii) 一元微积分与中值', task: '学习186-192页，学习两节.', focus: false, summary: false },
+        { day: 40, vol: 'vol1', pages: '上册 P193-198', block: '板块(ii) 一元微积分与中值', task: '学习193-198页，要学习证明可积性的语言.', focus: true, summary: false },
+        { day: 41, vol: 'vol1', pages: '上册 P198-205', block: '板块(ii) 一元微积分与中值', task: '学习198-205页，要特别重视各类积分不等式.', focus: true, summary: false },
+        { day: 42, vol: 'vol1', pages: '上册 P205-213', block: '板块(ii) 一元微积分与中值', task: '学习205-213页，高度重视定积分的计算技巧.', focus: true, summary: false },
+        { day: 43, vol: 'vol1', pages: '上册 P214', block: '板块(ii) 一元微积分与中值', task: '学习214页，继续做第五节习题.', focus: false, summary: false },
+        { day: 44, vol: 'vol1', pages: '上册 P215-220', block: '板块(ii) 一元微积分与中值', task: '学习215-220页，了解可积的三个重要条件.', focus: true, summary: false },
+        { day: 45, vol: 'vol1', pages: '上册 P220-221', block: '板块(ii) 一元微积分与中值', task: '学习220-221页，做第九章总练习题.', focus: false, summary: true },
+        { day: 46, vol: 'vol1', pages: '上册 P222-225', block: '板块(ii) 一元微积分与中值', task: '学习222-225页，第十章重点是记忆公式，同时通过课后题提升积分计算能力.', focus: true, summary: false },
+        { day: 47, vol: 'vol1', pages: '上册 P225-229', block: '板块(ii) 一元微积分与中值', task: '学习225-229页.', focus: false, summary: false },
+        { day: 48, vol: 'vol1', pages: '上册 P229-235', block: '板块(ii) 一元微积分与中值', task: '学习229-235页.', focus: false, summary: false },
+        { day: 49, vol: 'vol1', pages: '上册 P236-239', block: '板块(ii) 一元微积分与中值', task: '学习236-239页.', focus: false, summary: false },
+        { day: 50, vol: 'vol1', pages: '上册 P239-246', block: '板块(ii) 一元微积分与中值', task: '学习239-246页，第六节可以跳过.', focus: false, summary: false },
+        { day: 51, vol: 'vol1', pages: '上册 P247-252', block: '板块(iii) 反常积分与级数/含参', task: '学习247-252页，要总结课后题的结论和反例.', focus: true, summary: false },
+        { day: 52, vol: 'vol1', pages: '上册 P252-258', block: '板块(iii) 反常积分与级数/含参', task: '学习252-258页，重视比较原则和阿贝尔与狄利克雷判别法.', focus: true, summary: false },
+        { day: 53, vol: 'vol1', pages: '上册 P258-261', block: '板块(iii) 反常积分与级数/含参', task: '学习258-261页.', focus: false, summary: false },
+        { day: 54, vol: 'vol1', pages: '上册 P261-262', block: '板块(iii) 反常积分与级数/含参', task: '学习261-262页，做第十一章总练习题.', focus: false, summary: true },
+        { day: 55, vol: 'vol1', pages: '上册 总结休整', block: '板块(iii) 反常积分与级数/含参', task: '休息一天，对上册进行简单总结. 明天开始学习下册.', focus: true, summary: true },
+        { day: 56, vol: 'vol2', pages: '下册 P1-6', block: '板块(iii) 反常积分与级数/含参', task: '学习1-6页，了解数项级数与数列的关系.', focus: false, summary: false },
+        { day: 57, vol: 'vol2', pages: '下册 P6-15', block: '板块(iii) 反常积分与级数/含参', task: '学习6-15页，总结正项级数各种判别收敛的方法，特别重视最基本的比较原则.', focus: true, summary: false },
+        { day: 58, vol: 'vol2', pages: '下册 P15-16', block: '板块(iii) 反常积分与级数/含参', task: '学习15-16页，做第二节习题.', focus: false, summary: false },
+        { day: 59, vol: 'vol2', pages: '下册 P17-23', block: '板块(iii) 反常积分与级数/含参', task: '学习17-23页，重视阿贝尔与狄利克雷判别法.', focus: true, summary: false },
+        { day: 60, vol: 'vol2', pages: '下册 P24', block: '板块(iii) 反常积分与级数/含参', task: '学习24页，做第十二章总练习题.', focus: false, summary: true },
+        { day: 61, vol: 'vol2', pages: '下册 P25-32', block: '板块(iii) 反常积分与级数/含参', task: '学习25-32页，深入理解一致收敛的含义.', focus: true, summary: false },
+        { day: 62, vol: 'vol2', pages: '下册 P33-34', block: '板块(iii) 反常积分与级数/含参', task: '学习33-34页，做第一节习题.', focus: false, summary: false },
+        { day: 63, vol: 'vol2', pages: '下册 P34-40', block: '板块(iii) 反常积分与级数/含参', task: '学习34-40页，熟练定理的证明与应用.', focus: true, summary: false },
+        { day: 64, vol: 'vol2', pages: '下册 P40', block: '板块(iii) 反常积分与级数/含参', task: '学习40页，做第十三章总练习题.', focus: false, summary: true },
+        { day: 65, vol: 'vol2', pages: '下册 第13章复盘', block: '板块(iii) 反常积分与级数/含参', task: '对十三章进行查漏补缺.', focus: true, summary: true },
+        { day: 66, vol: 'vol2', pages: '下册 P41-47', block: '板块(iii) 反常积分与级数/含参', task: '学习41-47页，了解幂级数的特殊之处.', focus: false, summary: false },
+        { day: 67, vol: 'vol2', pages: '下册 P48-49', block: '板块(iii) 反常积分与级数/含参', task: '学习48-49页，做第一节习题.', focus: false, summary: false },
+        { day: 68, vol: 'vol2', pages: '下册 P49-56', block: '板块(iii) 反常积分与级数/含参', task: '学习49-56页，课后题做不完可放到明天.', focus: false, summary: false },
+        { day: 69, vol: 'vol2', pages: '下册 P57-58', block: '板块(iii) 反常积分与级数/含参', task: '学习57-58页，了解欧拉公式，棣莫弗公式.', focus: true, summary: false },
+        { day: 70, vol: 'vol2', pages: '下册 P59', block: '板块(iii) 反常积分与级数/含参', task: '学习59页，做第十四章总练习题. 幂级数要特别注意端点问题.', focus: true, summary: true },
+        { day: 71, vol: 'vol2', pages: '下册 P60-68', block: '板块(iii) 反常积分与级数/含参', task: '学习60-68页，傅里叶级数要记公式，还要多算.', focus: true, summary: false },
+        { day: 72, vol: 'vol2', pages: '下册 P69-75', block: '板块(iii) 反常积分与级数/含参', task: '学习69-75页，要灵活应用奇偶性和对称性计算傅里叶系数.', focus: true, summary: false },
+        { day: 73, vol: 'vol2', pages: '下册 P75-80', block: '板块(iii) 反常积分与级数/含参', task: '学习75-80页，重点了解贝塞尔不等式和帕塞瓦尔等式，记忆黎曼-勒贝格定理.', focus: true, summary: false },
+        { day: 74, vol: 'vol2', pages: '下册 P80-81', block: '板块(iii) 反常积分与级数/含参', task: '学习80-81页，做第十五章总练习题.', focus: false, summary: true },
+        { day: 75, vol: 'vol2', pages: '下册 P82-89', block: '板块(iv) 多元微积分与隐函数', task: '学习82-89页.', focus: false, summary: false },
+        { day: 76, vol: 'vol2', pages: '下册 P89-95', block: '板块(iv) 多元微积分与隐函数', task: '学习89-95页，重点是重极限与累次极限的区别.', focus: true, summary: false },
+        { day: 77, vol: 'vol2', pages: '下册 P96-100', block: '板块(iv) 多元微积分与隐函数', task: '学习96-100页，重点掌握关于二元函数连续性的证明.', focus: true, summary: false },
+        { day: 78, vol: 'vol2', pages: '下册 P100-101', block: '板块(iv) 多元微积分与隐函数', task: '学习100-101页，做第十六章总练习题.', focus: false, summary: true },
+        { day: 79, vol: 'vol2', pages: '下册 P102-110', block: '板块(iv) 多元微积分与隐函数', task: '学习102-110页，重点牢记二元函数可微性的定义.', focus: true, summary: false },
+        { day: 80, vol: 'vol2', pages: '下册 P110-111', block: '板块(iv) 多元微积分与隐函数', task: '学习110-111页，做第一节习题.', focus: false, summary: false },
+        { day: 81, vol: 'vol2', pages: '下册 P112-118', block: '板块(iv) 多元微积分与隐函数', task: '学习112-118页，本节要多算. 时间不够可将部分习题放在明天.', focus: false, summary: false },
+        { day: 82, vol: 'vol2', pages: '下册 P118-121', block: '板块(iv) 多元微积分与隐函数', task: '学习118-121页.', focus: false, summary: false },
+        { day: 83, vol: 'vol2', pages: '下册 P121-132', block: '板块(iv) 多元微积分与隐函数', task: '学习121-132页，本节内容较多，课后题可放在明天.', focus: false, summary: false },
+        { day: 84, vol: 'vol2', pages: '下册 P132-134', block: '板块(iv) 多元微积分与隐函数', task: '学习132-134页，做第四节习题.', focus: false, summary: false },
+        { day: 85, vol: 'vol2', pages: '下册 P134-135', block: '板块(iv) 多元微积分与隐函数', task: '学习134-135页，做第十七章总练习题.', focus: false, summary: true },
+        { day: 86, vol: 'vol2', pages: '下册 P136-143', block: '板块(iv) 多元微积分与隐函数', task: '学习136-143页，注意隐函数一章重点在于求导数或偏导数，再加以应用.', focus: true, summary: false },
+        { day: 87, vol: 'vol2', pages: '下册 P144-150', block: '板块(iv) 多元微积分与隐函数', task: '学习144-150页，重视变量替换问题.', focus: true, summary: false },
+        { day: 88, vol: 'vol2', pages: '下册 P150-155', block: '板块(iv) 多元微积分与隐函数', task: '学习150-155页，要通过切向量和法向量巧记公式.', focus: true, summary: false },
+        { day: 89, vol: 'vol2', pages: '下册 P155-161', block: '板块(iv) 多元微积分与隐函数', task: '学习155-161页，条件极值在考研中频繁出现，请总结其中求解方程组的方法.', focus: true, summary: false },
+        { day: 90, vol: 'vol2', pages: '下册 P161-162', block: '板块(iv) 多元微积分与隐函数', task: '学习161-162页，做第十八章总练习题.', focus: false, summary: true },
+        { day: 91, vol: 'vol2', pages: '下册 P163-168', block: '板块(iii) 反常积分与级数/含参', task: '学习163-168页，含参量积分计算和理论都非常繁琐，可以多给点时间学习.', focus: true, summary: false },
+        { day: 92, vol: 'vol2', pages: '下册 P168-169', block: '板块(iii) 反常积分与级数/含参', task: '学习168-169页，做第一节习题.', focus: false, summary: false },
+        { day: 93, vol: 'vol2', pages: '下册 P169-177', block: '板块(iii) 反常积分与级数/含参', task: '学习169-177页，认真掌握一致收敛的证明，同时充分重视课本上的例题.', focus: true, summary: false },
+        { day: 94, vol: 'vol2', pages: '下册 P178-179', block: '板块(iii) 反常积分与级数/含参', task: '学习178-179页，做第二节习题.', focus: false, summary: false },
+        { day: 95, vol: 'vol2', pages: '下册 P179-183', block: '板块(iii) 反常积分与级数/含参', task: '学习179-183页，掌握欧拉积分的各种性质.', focus: true, summary: false },
+        { day: 96, vol: 'vol2', pages: '下册 P183-184', block: '板块(iii) 反常积分与级数/含参', task: '学习183-184页，做第十九章总练习题.', focus: false, summary: true },
+        { day: 97, vol: 'vol2', pages: '下册 第19章总结', block: '板块(iii) 反常积分与级数/含参', task: '总结第十九章（含参量积分）主要内容.', focus: true, summary: true },
+        { day: 98, vol: 'vol2', pages: '下册 P185-189', block: '板块(v) 重积分与曲线曲面积分', task: '学习185-189页.', focus: false, summary: false },
+        { day: 99, vol: 'vol2', pages: '下册 P190-196', block: '板块(v) 重积分与曲线曲面积分', task: '学习190-196页.', focus: false, summary: false },
+        { day: 100, vol: 'vol2', pages: '下册 P197', block: '板块(v) 重积分与曲线曲面积分', task: '学习197页，做第二十章总练习题.', focus: false, summary: true },
+        { day: 101, vol: 'vol2', pages: '下册 P198-204', block: '板块(v) 重积分与曲线曲面积分', task: '学习198-204页.', focus: false, summary: false },
+        { day: 102, vol: 'vol2', pages: '下册 P204-209', block: '板块(v) 重积分与曲线曲面积分', task: '学习204-209页.', focus: false, summary: false },
+        { day: 103, vol: 'vol2', pages: '下册 P209-215', block: '板块(v) 重积分与曲线曲面积分', task: '学习209-215页，格林公式是本章重点，学习本节内容并回顾第二十章.', focus: true, summary: false },
+        { day: 104, vol: 'vol2', pages: '下册 P216-217', block: '板块(v) 重积分与曲线曲面积分', task: '学习216-217页，做第三节习题.', focus: false, summary: false },
+        { day: 105, vol: 'vol2', pages: '下册 P217-224', block: '板块(v) 重积分与曲线曲面积分', task: '学习217-224页，注意，重积分的计算方法主要是化为累次积分和变量变换.', focus: true, summary: false },
+        { day: 106, vol: 'vol2', pages: '下册 P224-225', block: '板块(v) 重积分与曲线曲面积分', task: '学习224-225页，做第四节题目.', focus: false, summary: false },
+        { day: 107, vol: 'vol2', pages: '下册 P226-234', block: '板块(v) 重积分与曲线曲面积分', task: '学习226-234页，注意对比二重积分与三重积分的相似之处. 同时总结各类积分区域处理方法.', focus: true, summary: false },
+        { day: 108, vol: 'vol2', pages: '下册 P235-242', block: '板块(v) 重积分与曲线曲面积分', task: '学习235-242页，重点掌握曲面面积计算公式.', focus: true, summary: false },
+        { day: 109, vol: 'vol2', pages: '下册 P242-256', block: '板块(v) 重积分与曲线曲面积分', task: '学习242-256页，最后三节可根据自身需要选择性学习.', focus: false, summary: false },
+        { day: 110, vol: 'vol2', pages: '下册 P257-258', block: '板块(v) 重积分与曲线曲面积分', task: '学习257-258页，做第二十一章总练习题.', focus: false, summary: true },
+        { day: 111, vol: 'vol2', pages: '下册 P259-262', block: '板块(v) 重积分与曲线曲面积分', task: '学习259-262页.', focus: false, summary: false },
+        { day: 112, vol: 'vol2', pages: '下册 P262-269', block: '板块(v) 重积分与曲线曲面积分', task: '学习262-269页.', focus: false, summary: false },
+        { day: 113, vol: 'vol2', pages: '下册 P270-275', block: '板块(v) 重积分与曲线曲面积分', task: '学习270-275页，第三节是本章重点，请将高斯公式与格林公式进行比较.', focus: true, summary: false },
+        { day: 114, vol: 'vol2', pages: '下册 P276-284', block: '板块(v) 重积分与曲线曲面积分', task: '学习276-284页，场了解一下定义即可，主要是做第二十二章总练习题.', focus: false, summary: true }
+      ];
+
+      const ALG_CHAPTERS = [
+        '第1章 多项式', '第2章 行列式', '第3章 线性方程组', '第4章 矩阵', '第5章 二次型',
+        '第6章 线性空间', '第7章 线性变换', '第8章 λ-矩阵', '第9章 欧氏空间', '第10章 双线性函数'
+      ];
+
+      const ANA_METHOD_BLOCKS = [
+        {
+          id: '板块(i) 极限与连续',
+          short: '(i) 极限与连续',
+          tier: 'BLOCK I',
+          title: '(i) 极限与连续（第 1–4 章、第 7 章）',
+          tag: '全书基石',
+          advice: '从 1/n 极限为 0 的 ε-N 语言证明开始，重点掌握确界原理、单调有界原理、一致连续的定义与定理，以及实数完备性六大基本定理的等价性推导。'
+        },
+        {
+          id: '板块(ii) 一元微积分与中值',
+          short: '(ii) 一元微积分',
+          tier: 'BLOCK II',
+          title: '(ii) 微分及中值定理、积分及中值定理、中值估计（第 5–6 章、第 8–10 章）',
+          tag: '定理与计算并重',
+          advice: '泰勒定理是一元微分学的顶峰；需熟练掌握高阶导数公式、凹凸性总结、可积性证明语言、各类积分不等式以及不定积分与定积分核心计算技巧。'
+        },
+        {
+          id: '板块(iii) 反常积分与级数/含参',
+          short: '(iii) 级数与含参',
+          tier: 'BLOCK III',
+          title: '(iii) 反常积分、数项级数、函数项级数、含参量积分（第 11–15 章、第 19 章）',
+          tag: '理论核心重点',
+          advice: '数分两大核心重点之一，难在理论。特别重视比较原则、阿贝尔与狄利克雷判别法、一致收敛证明与应用、幂级数端点问题、傅里叶级数及含参量积分一致收敛性。'
+        },
+        {
+          id: '板块(iv) 多元微积分与隐函数',
+          short: '(iv) 多元与隐函数',
+          tier: 'BLOCK IV',
+          title: '(iv) 多元微积分、隐函数（第 16–18 章）',
+          tag: '反例与求导替换',
+          advice: '掌握连续、累次极限、重极限的典型反例，牢记二元函数可微性定义与证明；熟练隐函数求导、偏导数变量替换、切向量/法向量几何应用及条件极值方程组求解。'
+        },
+        {
+          id: '板块(v) 重积分与曲线曲面积分',
+          short: '(v) 重积分与线面积分',
+          tier: 'BLOCK V',
+          title: '(v) 曲线曲面积分、重积分（第 20–22 章）',
+          tag: '计算技巧重点',
+          advice: '数分另一大核心重点，重在计算与技巧总结。掌握累次积分与变量变换、二重与三重积分对比、曲面面积公式，并深入对比格林公式与高斯公式的内在联系。'
+        }
+      ];
+
+      const ALG_TREE_NODES = [
+        {
+          tier: 'MODULE 01',
+          title: '多项式模块（第 1 章）',
+          days: 'Day 1–7',
+          chapterFilter: '第1章 多项式',
+          desc: '掌握不随数域变化而改变的性质、最大公因式计算与证明、重因式与第 9 节有理系数多项式、对称多项式基本公式。'
+        },
+        {
+          tier: 'MODULE 02',
+          title: '矩阵与方程组主线（第 2、3、4、6 章）',
+          days: 'Day 8–27, 35–40',
+          chapterFilter: '第4章 矩阵',
+          desc: '涵盖行列式（拉普拉斯定理、拆分法）、线性方程组、矩阵初等变换、分块矩阵、打洞原理、维数公式与直和判定。第 4 章第 7 节为全书核心。'
+        },
+        {
+          tier: 'MODULE 03',
+          title: '变换与标准形主线（第 5、7、8 章）',
+          days: 'Day 28–34, 41–54',
+          chapterFilter: '第7章 线性变换',
+          desc: '涵盖二次型与矩阵合同（惯性定理）、线性变换与矩阵相似、不变子空间、最小多项式、λ-矩阵与若尔当标准形。'
+        },
+        {
+          tier: 'MODULE 04',
+          title: '内积与高阶空间主线（第 9、10 章）',
+          days: 'Day 55–70',
+          chapterFilter: '第9章 欧氏空间',
+          desc: '涵盖欧氏空间同构、正交变换、实对称矩阵标准形（第 9 章第 6 节极重要）、对偶空间与双线性函数（对研究生阶段至关重要）。'
+        }
+      ];
+
+      // ==================== 状态管理（完全兼容旧版 localStorage key） ====================
+      const STORAGE_KEY = 'yangge_2028_math_kaoyan_state_v1';
+      const UI_PREFS_KEY = 'yangge_2028_colmath_ui_v1';
+
+      let appState = {
+        stagesDone: {},
+        algDone: {},
+        anaDone: {},
+        notes: {},
+        algStartDate: '2026-11-01',
+        anaStartDate: '2027-03-01',
+        anaPace: '1',
+        vocabUnits: [
+          { id: 'v1', name: '考研核心词汇 List 01-05', circles: 4 },
+          { id: 'v2', name: '考研核心词汇 List 06-10', circles: 2 },
+          { id: 'v3', name: '高频熟词僻义汇总', circles: 5 },
+          { id: 'v4', name: '长难句高频动词词组', circles: 1 },
+          { id: 'v5', name: '真题阅读高频形容词', circles: 3 },
+          { id: 'v6', name: '易混形近词辨析表', circles: 0 }
+        ]
+      };
+
+      let uiState = {
+        activeView: 'overview',
+        algChapter: 'all',
+        anaBlock: 'all',
+        theme: 'light',
+        wallpaper: false,
+        l4Open: false,
+        l4Tab: 'note',
+        l4Target: null
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              appState = Object.assign({}, appState, parsed);
+              appState.stagesDone = appState.stagesDone || {};
+              appState.algDone = appState.algDone || {};
+              appState.anaDone = appState.anaDone || {};
+              appState.notes = appState.notes || {};
+              if (!Array.isArray(appState.vocabUnits)) appState.vocabUnits = [];
+            }
+          }
+        } catch (e) {}
+
+        try {
+          const rawUi = localStorage.getItem(UI_PREFS_KEY);
+          if (rawUi) {
+            const parsedUi = JSON.parse(rawUi);
+            if (parsedUi && typeof parsedUi === 'object') {
+              uiState.theme = parsedUi.theme === 'dark' ? 'dark' : 'light';
+              uiState.wallpaper = Boolean(parsedUi.wallpaper);
+            }
+          }
+        } catch (e) {}
+      }
+
+      function saveState() {
+        try {
+          const existingRaw = localStorage.getItem(STORAGE_KEY);
+          const existing = existingRaw ? JSON.parse(existingRaw) : {};
+          const merged = Object.assign({}, existing && typeof existing === 'object' ? existing : {}, appState);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        } catch (e) {}
+      }
+
+      function saveUiPrefs() {
+        try {
+          localStorage.setItem(UI_PREFS_KEY, JSON.stringify({
+            theme: uiState.theme,
+            wallpaper: uiState.wallpaper
+          }));
+        } catch (e) {}
+      }
+
+      // ==================== 工具函数 ====================
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toastMsg');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.remove('show');
+        }, 2300);
+      }
+
+      function addDaysToDateStr(baseDateStr, offsetDays) {
+        const parts = String(baseDateStr || '2026-11-01').split('-');
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        d.setDate(d.getDate() + Math.round(offsetDays));
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return d.getFullYear() + '-' + m + '-' + day;
+      }
+
+      function buildPageLinkHtml(bookKey, pagesLabel) {
+        const cfg = PDF_FILES[bookKey];
+        const m = String(pagesLabel || '').match(/P(\d+)/i);
+        if (!cfg || !m) {
+          return '<span class="page-plain">' + escapeHtml(pagesLabel) + '</span>';
+        }
+        const physicalPage = Number(m[1]) + cfg.offset;
+        const href = cfg.path + '#page=' + physicalPage;
+        return (
+          '<a class="pdf-link" href="' + escapeHtml(href) + '" target="_blank" rel="noopener" title="打开本地原书：' +
+          escapeHtml(cfg.title) + ' 第 ' + physicalPage + ' 页">' +
+          escapeHtml(pagesLabel) +
+          '</a>'
+        );
+      }
+
+      function applyThemeAndWallpaper() {
+        document.documentElement.setAttribute('data-theme', uiState.theme);
+        const meta = document.getElementById('themeColorMeta');
+        if (meta) meta.setAttribute('content', uiState.theme === 'dark' ? '#141413' : '#faf9f6');
+
+        const topBtn = document.getElementById('topbarThemeBtn');
+        const sysThemeLabel = document.getElementById('sysThemeLabel');
+        if (topBtn) topBtn.textContent = uiState.theme === 'dark' ? '浅色' : '深色';
+        if (sysThemeLabel) sysThemeLabel.textContent = uiState.theme === 'dark' ? '深色夜读' : '浅色纸面';
+
+        const wpImg = document.getElementById('wallpaperImg');
+        if (uiState.wallpaper) {
+          if (wpImg) {
+            wpImg.src = uiState.theme === 'dark'
+              ? '../fused_math_app/assets/wallpapers/aincrad_reunion_4k.webp'
+              : '../fused_math_app/assets/wallpaper_234.jpg';
+          }
+          document.body.classList.add('has-wallpaper');
+        } else {
+          document.body.classList.remove('has-wallpaper');
+        }
+        const sysWpLabel = document.getElementById('sysWallpaperLabel');
+        if (sysWpLabel) sysWpLabel.textContent = uiState.wallpaper ? '开启' : '关闭';
+      }
+
+      // ==================== 顶部坐标条与全局 KPI ====================
+      const VIEW_META = {
+        overview: { crumb: 'PLAN 2028 // OVERVIEW', tag: 'LAYER 03 // MASTER PLAN', title: '2028 数学专业考研学习规划' },
+        algebra: { crumb: 'STAGE 01 // ALGEBRA 70D', tag: 'LAYER 03 // ALGEBRA DESK', title: '北京大学《高等代数》70天打卡表' },
+        analysis: { crumb: 'STAGE 02 // ANALYSIS 114D', tag: 'LAYER 03 // ANALYSIS DESK', title: '华东师范大学《数学分析》114天打卡表' },
+        methodology: { crumb: 'METHOD // KNOWLEDGE & VOCAB', tag: 'LAYER 03 // FRAMEWORK', title: '双科方法论图谱与英语画圈追踪' }
+      };
+
+      function updateHeaderKPIs() {
+        const algDoneCount = Object.keys(appState.algDone).filter(k => appState.algDone[k]).length;
+        const anaDoneCount = Object.keys(appState.anaDone).filter(k => appState.anaDone[k]).length;
+        const totalDone = algDoneCount + anaDoneCount;
+        const totalDays = ALGEBRA_70_DAYS.length + ANALYSIS_114_DAYS.length;
+        const totalPct = Math.round((totalDone / totalDays) * 100);
+        const algPct = Math.round((algDoneCount / ALGEBRA_70_DAYS.length) * 100);
+        const anaPct = Math.round((anaDoneCount / ANALYSIS_114_DAYS.length) * 100);
+
+        document.getElementById('kpiTotalPct').textContent = totalPct + '%';
+        document.getElementById('kpiTotalCount').textContent = totalDone + ' / ' + totalDays + ' 天';
+        document.getElementById('kpiTotalBar').style.width = totalPct + '%';
+
+        document.getElementById('kpiAlgPct').textContent = algPct + '%';
+        document.getElementById('kpiAlgCount').textContent = algDoneCount + ' / 70 天';
+
+        document.getElementById('kpiAnaPct').textContent = anaPct + '%';
+        document.getElementById('kpiAnaCount').textContent = anaDoneCount + ' / 114 天';
+
+        const now = new Date();
+        const examDate = new Date(2027, 11, 18);
+        const diffDays = Math.max(0, Math.ceil((examDate - now) / (1000 * 60 * 60 * 24)));
+        document.getElementById('kpiCountdown').textContent = diffDays + ' 天';
+        document.getElementById('hudCountdownBadge').textContent = 'T-' + diffDays + 'd';
+
+        const ym = now.getFullYear() * 100 + (now.getMonth() + 1);
+        let phaseText = '阶段 1 · 高代基础';
+        let phaseFull = '当前：阶段 1 高代课本基础 (26.11–27.02)';
+        if (ym >= 202703 && ym <= 202706) {
+          phaseText = '阶段 2 · 数分基础';
+          phaseFull = '当前：阶段 2 数分课本基础 (27.03–27.06)';
+        } else if (ym >= 202707 && ym <= 202709) {
+          phaseText = '阶段 3 · 强化提升';
+          phaseFull = '当前：阶段 3 数分高代强化 (27.07–27.09)';
+        } else if (ym >= 202710 && ym <= 202711) {
+          phaseText = '阶段 4 · 冲刺二刷';
+          phaseFull = '当前：阶段 4 二刷讲义冲刺 (27.10–27.11)';
+        } else if (ym >= 202712) {
+          phaseText = '阶段 5 · 真题模考';
+          phaseFull = '当前：阶段 5 历年真题模考 (27.12)';
+        }
+
+        document.getElementById('kpiCurrentPhaseLabel').textContent = phaseFull;
+        document.getElementById('hudPhaseBadge').textContent = phaseText;
+        document.getElementById('hudProgressFill').style.width = Math.max(2, totalPct) + '%';
+        document.getElementById('hudProgressNumbers').textContent = totalDone + ' / ' + totalDays + ' 天 (' + totalPct + '%)';
+
+        updateDeskHeaderMeta();
+        renderProgressDistribution();
+      }
+
+      function updateDeskHeaderMeta() {
+        const totalDone =
+          Object.keys(appState.algDone).filter(k => appState.algDone[k]).length +
+          Object.keys(appState.anaDone).filter(k => appState.anaDone[k]).length;
+
+        const badge = document.getElementById('deskHitBadge');
+        const coordStats = document.getElementById('coordStatsText');
+        if (uiState.activeView === 'algebra') {
+          const done = Object.keys(appState.algDone).filter(k => appState.algDone[k]).length;
+          badge.textContent = done + ' / 70 天已完成';
+          coordStats.textContent = '高等代数 · ' + done + ' / 70 天';
+        } else if (uiState.activeView === 'analysis') {
+          const done = Object.keys(appState.anaDone).filter(k => appState.anaDone[k]).length;
+          badge.textContent = done + ' / 114 天已完成';
+          coordStats.textContent = '数学分析 · ' + done + ' / 114 天';
+        } else {
+          badge.textContent = totalDone + ' / 184 天已完成';
+          coordStats.textContent = '全书一轮 · ' + totalDone + ' / 184 天';
+        }
+      }
+
+      // ==================== 视图切换 ====================
+      function switchView(viewId) {
+        if (!VIEW_META[viewId]) viewId = 'overview';
+        uiState.activeView = viewId;
+
+        document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('is-active'));
+        const panel = document.getElementById('view-' + viewId);
+        if (panel) panel.classList.add('is-active');
+
+        document.querySelectorAll('[data-nav-view]').forEach(btn => {
+          btn.classList.toggle('is-active', btn.getAttribute('data-nav-view') === viewId);
+        });
+
+        const meta = VIEW_META[viewId];
+        document.getElementById('deskModeTag').textContent = meta.tag;
+        document.getElementById('deskWindowTitle').textContent = meta.title;
+
+        const bc = document.getElementById('spatialBreadcrumb');
+        if (viewId === 'overview') {
+          bc.innerHTML = '<button type="button" class="crumb-node is-current" data-crumb-go="overview">PLAN 2028 // OVERVIEW</button>';
+        } else {
+          bc.innerHTML =
+            '<button type="button" class="crumb-node" data-crumb-go="overview">PLAN 2028</button>' +
+            '<span class="crumb-sep">/</span>' +
+            '<button type="button" class="crumb-node is-current" data-crumb-go="' + viewId + '">' + meta.crumb + '</button>';
+        }
+        bc.querySelectorAll('[data-crumb-go]').forEach(btn => {
+          btn.addEventListener('click', () => switchView(btn.getAttribute('data-crumb-go')));
+        });
+
+        closeCascadePanels();
+        closeMobileRail();
+        document.getElementById('contentScroll').scrollTop = 0;
+        updateDeskHeaderMeta();
+      }
+
+      // ==================== 渲染概览：五阶段 & 进度矩阵 ====================
+      function renderStagesTimeline() {
+        const container = document.getElementById('stagesTimelineContainer');
+        container.innerHTML = '';
+        let doneStages = 0;
+
+        MACRO_STAGES.forEach(st => {
+          const isDone = !!appState.stagesDone[st.id];
+          if (isDone) doneStages++;
+
+          const card = document.createElement('article');
+          card.className = 'spire-floor-node' + (isDone ? ' is-done' : '');
+          card.innerHTML =
+            '<button type="button" class="spire-floor-badge" data-stage-toggle="' + st.id + '" title="点击标记/取消该阶段完成">' +
+              '<span class="spire-fl-num">' + st.code + '</span>' +
+              '<span class="spire-fl-tag">' + (isDone ? 'CLEAR' : st.phase) + '</span>' +
+            '</button>' +
+            '<div class="spire-floor-content">' +
+              '<div class="spire-floor-head">' +
+                '<h3 class="spire-floor-title">' + escapeHtml(st.title) + '</h3>' +
+                '<span class="spire-floor-counts">' + escapeHtml(st.period) + '</span>' +
+              '</div>' +
+              '<div class="spire-floor-course">' + escapeHtml(st.course) + '</div>' +
+              '<p class="spire-floor-sub">' + escapeHtml(st.desc) + '</p>' +
+              '<div class="spire-floor-actions">' +
+                '<span class="status-dot-tag"><span class="s-dot ' + (isDone ? 'mastered' : 'star') + '"></span>' + (isDone ? '已完成阶段里程碑' : '待推进阶段') + '</span>' +
+                (st.targetView ? '<button type="button" class="sao-win-mini-btn" data-stage-goto="' + st.targetView + '">' + escapeHtml(st.targetBtnText) + '</button>' : '') +
+              '</div>' +
+            '</div>';
+          container.appendChild(card);
+        });
+
+        document.getElementById('stageCompletedSummary').textContent = '已完成 ' + doneStages + ' / ' + MACRO_STAGES.length + ' 阶段';
+
+        container.querySelectorAll('[data-stage-toggle]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-stage-toggle');
+            appState.stagesDone[id] = !appState.stagesDone[id];
+            saveState();
+            renderStagesTimeline();
+            showToast(appState.stagesDone[id] ? '已标记该阶段里程碑完成' : '已取消阶段完成标记');
+          });
+        });
+
+        container.querySelectorAll('[data-stage-goto]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            switchView(btn.getAttribute('data-stage-goto'));
+          });
+        });
+      }
+
+      function renderProgressDistribution() {
+        const container = document.getElementById('chapterProgressBars');
+        const selectEl = document.getElementById('progressChartTypeSelect');
+        if (!container || !selectEl) return;
+
+        const mode = selectEl.value;
+        let rows = [];
+        if (mode === 'algebra') {
+          rows = ALG_CHAPTERS.map(chap => {
+            const days = ALGEBRA_70_DAYS.filter(d => d.chapter === chap);
+            const done = days.filter(d => appState.algDone[d.day]).length;
+            return { label: chap, done: done, total: days.length };
+          });
+        } else {
+          rows = ANA_METHOD_BLOCKS.map(b => {
+            const days = ANALYSIS_114_DAYS.filter(d => d.block === b.id);
+            const done = days.filter(d => appState.anaDone[d.day]).length;
+            return { label: b.short, done: done, total: days.length };
+          });
+        }
+
+        container.innerHTML = rows.map(r => {
+          const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
+          return (
+            '<div class="chap-bar-row">' +
+              '<div class="chap-bar-meta">' +
+                '<span>' + escapeHtml(r.label) + '</span>' +
+                '<span class="chap-bar-nums">' + r.done + ' / ' + r.total + ' 天 · ' + pct + '%</span>' +
+              '</div>' +
+              '<div class="dash-bar-outer">' +
+                '<div class="dash-bar-inner" style="width:' + pct + '%;"></div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      // ==================== 高等代数 70 天 ====================
+      function renderAlgebraSubbar() {
+        const bar = document.getElementById('algChapterSubbar');
+        if (!bar) return;
+
+        const allDone = Object.keys(appState.algDone).filter(k => appState.algDone[k]).length;
+        let html =
+          '<button type="button" class="sec-link-btn' + (uiState.algChapter === 'all' ? ' active' : '') + '" data-alg-chap="all">' +
+            '<span>全部</span><span class="sec-link-cnt">' + allDone + '/70</span>' +
+          '</button>';
+
+        ALG_CHAPTERS.forEach((ch, idx) => {
+          const days = ALGEBRA_70_DAYS.filter(d => d.chapter === ch);
+          const done = days.filter(d => appState.algDone[d.day]).length;
+          const shortName = ch.replace(/^第\d+章\s*/, (idx + 1) + '.');
+          html +=
+            '<button type="button" class="sec-link-btn' + (uiState.algChapter === ch ? ' active' : '') + '" data-alg-chap="' + escapeHtml(ch) + '">' +
+              '<span>' + escapeHtml(shortName) + '</span><span class="sec-link-cnt">' + done + '/' + days.length + '</span>' +
+            '</button>';
+        });
+
+        bar.innerHTML = html;
+        bar.querySelectorAll('[data-alg-chap]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            uiState.algChapter = btn.getAttribute('data-alg-chap');
+            renderAlgebraSubbar();
+            renderAlgebraDays();
+          });
+        });
+      }
+
+      function getFilteredAlgebraDays() {
+        const searchVal = (document.getElementById('algSearchInput').value || '').trim().toLowerCase();
+        const statusVal = document.getElementById('algStatusFilter').value;
+        const chapVal = uiState.algChapter;
+
+        return ALGEBRA_70_DAYS.filter(item => {
+          const isDone = !!appState.algDone[item.day];
+          if (chapVal !== 'all' && item.chapter !== chapVal) return false;
+          if (statusVal === 'todo' && isDone) return false;
+          if (statusVal === 'done' && !isDone) return false;
+          if (statusVal === 'focus' && !item.focus) return false;
+          if (statusVal === 'exercise' && !item.exercise) return false;
+          if (searchVal) {
+            const hay = ('第' + item.day + '天 day ' + item.day + ' ' + item.pages + ' ' + item.chapter + ' ' + item.task + ' ' + (appState.notes['alg_' + item.day] || '')).toLowerCase();
+            if (hay.indexOf(searchVal) === -1) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderAlgebraDays() {
+        const startDate = document.getElementById('algStartDate').value || '2026-11-01';
+        const filtered = getFilteredAlgebraDays();
+        document.getElementById('algFilterCountLabel').textContent = filtered.length + ' / 70 天';
+
+        const stream = document.getElementById('algDaysStream');
+        if (filtered.length === 0) {
+          stream.innerHTML = '<div class="empty-state">没有匹配当前筛选条件的高代学习日程，请尝试切换筛选条件。</div>';
+          return;
+        }
+
+        let html = '';
+        let lastChapter = '';
+        const showDividers = uiState.algChapter === 'all';
+
+        filtered.forEach(item => {
+          if (showDividers && item.chapter !== lastChapter) {
+            lastChapter = item.chapter;
+            const chapDays = ALGEBRA_70_DAYS.filter(d => d.chapter === item.chapter);
+            const chapDone = chapDays.filter(d => appState.algDone[d.day]).length;
+            html +=
+              '<div class="stream-chapter-divider">' +
+                '<span class="stream-chapter-title">' + escapeHtml(item.chapter) + '</span>' +
+                '<span class="stream-chapter-stat">' + chapDone + ' / ' + chapDays.length + ' 天已完成</span>' +
+              '</div>';
+          }
+
+          const isDone = !!appState.algDone[item.day];
+          const noteText = appState.notes['alg_' + item.day] || '';
+          const dateStr = addDaysToDateStr(startDate, item.day - 1);
+          const isFocused = uiState.l4Open && uiState.l4Target && uiState.l4Target.type === 'alg' && uiState.l4Target.day === item.day;
+          const pageLink = buildPageLinkHtml('wang_aa', item.pages);
+
+          html +=
+            '<article class="entry-item' + (isDone ? ' is-done' : '') + (isFocused ? ' is-l4-focused' : '') + '" data-day-row="alg_' + item.day + '">' +
+              '<div class="entry-top-row">' +
+                '<div class="entry-meta-line">' +
+                  '<span class="day-code">DAY ' + String(item.day).padStart(2, '0') + '</span>' +
+                  '<span class="day-date">' + dateStr + '</span>' +
+                  '<span class="meta-sep">·</span>' +
+                  pageLink +
+                  '<span class="meta-sep">·</span>' +
+                  '<span>' + (item.exercise ? '习题与证明' : '课本精读') + '</span>' +
+                  (item.focus ? '<span class="meta-sep">·</span><span class="status-dot-tag"><span class="s-dot star"></span>重点</span>' : '') +
+                  (isDone ? '<span class="meta-sep">·</span><span class="status-dot-tag"><span class="s-dot mastered"></span>已打卡</span>' : '') +
+                  (noteText ? '<span class="meta-sep">·</span><span class="status-dot-tag"><span class="s-dot note"></span>笔记</span>' : '') +
+                '</div>' +
+                '<div class="entry-tools">' +
+                  '<button type="button" class="icon-tool-btn' + (isDone ? ' is-active active-mastered' : '') + '" data-alg-check="' + item.day + '">' + (isDone ? '已打卡' : '打卡') + '</button>' +
+                  '<button type="button" class="icon-tool-btn' + (noteText ? ' is-active active-note' : '') + '" data-inspect-day="alg_' + item.day + '">笔记</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="math-prose">' + escapeHtml(item.task) + '</div>' +
+              (noteText ? '<div class="card-note-box"><span class="card-note-label">NOTE</span>' + escapeHtml(noteText) + '</div>' : '') +
+            '</article>';
+        });
+
+        stream.innerHTML = html;
+
+        stream.querySelectorAll('[data-alg-check]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const d = Number(btn.getAttribute('data-alg-check'));
+            appState.algDone[d] = !appState.algDone[d];
+            saveState();
+            renderAlgebraSubbar();
+            renderAlgebraDays();
+            updateHeaderKPIs();
+            if (uiState.l4Open && uiState.l4Target && uiState.l4Target.type === 'alg' && uiState.l4Target.day === d) {
+              renderLayer4NoteInspector();
+            }
+          });
+        });
+
+        stream.querySelectorAll('[data-inspect-day]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const parts = btn.getAttribute('data-inspect-day').split('_');
+            openDayInLayer4(parts[0], Number(parts[1]));
+          });
+        });
+      }
+
+      // ==================== 数学分析 114 天 ====================
+      function renderAnalysisSubbar() {
+        const bar = document.getElementById('anaBlockSubbar');
+        if (!bar) return;
+
+        const allDone = Object.keys(appState.anaDone).filter(k => appState.anaDone[k]).length;
+        const vol1Days = ANALYSIS_114_DAYS.filter(d => d.vol === 'vol1');
+        const vol2Days = ANALYSIS_114_DAYS.filter(d => d.vol === 'vol2');
+        const vol1Done = vol1Days.filter(d => appState.anaDone[d.day]).length;
+        const vol2Done = vol2Days.filter(d => appState.anaDone[d.day]).length;
+
+        const tabs = [
+          { key: 'all', label: '全册', cnt: allDone + '/114' },
+          { key: 'vol1', label: '上册 (1–11章)', cnt: vol1Done + '/' + vol1Days.length },
+          { key: 'vol2', label: '下册 (12–22章)', cnt: vol2Done + '/' + vol2Days.length }
+        ];
+        ANA_METHOD_BLOCKS.forEach(b => {
+          const days = ANALYSIS_114_DAYS.filter(d => d.block === b.id);
+          const done = days.filter(d => appState.anaDone[d.day]).length;
+          tabs.push({ key: b.id, label: b.short, cnt: done + '/' + days.length });
+        });
+
+        bar.innerHTML = tabs.map(t =>
+          '<button type="button" class="sec-link-btn' + (uiState.anaBlock === t.key ? ' active' : '') + '" data-ana-block="' + escapeHtml(t.key) + '">' +
+            '<span>' + escapeHtml(t.label) + '</span><span class="sec-link-cnt">' + t.cnt + '</span>' +
+          '</button>'
+        ).join('');
+
+        bar.querySelectorAll('[data-ana-block]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            uiState.anaBlock = btn.getAttribute('data-ana-block');
+            renderAnalysisSubbar();
+            renderAnalysisDays();
+          });
+        });
+      }
+
+      function getFilteredAnalysisDays() {
+        const searchVal = (document.getElementById('anaSearchInput').value || '').trim().toLowerCase();
+        const statusVal = document.getElementById('anaStatusFilter').value;
+        const blockVal = uiState.anaBlock;
+
+        return ANALYSIS_114_DAYS.filter(item => {
+          const isDone = !!appState.anaDone[item.day];
+          if (blockVal === 'vol1' && item.vol !== 'vol1') return false;
+          if (blockVal === 'vol2' && item.vol !== 'vol2') return false;
+          if (blockVal !== 'all' && blockVal !== 'vol1' && blockVal !== 'vol2' && item.block !== blockVal) return false;
+          if (statusVal === 'todo' && isDone) return false;
+          if (statusVal === 'done' && !isDone) return false;
+          if (statusVal === 'focus' && !item.focus) return false;
+          if (statusVal === 'summary' && !item.summary) return false;
+          if (searchVal) {
+            const hay = ('第' + item.day + '天 day ' + item.day + ' ' + item.pages + ' ' + item.block + ' ' + item.task + ' ' + (appState.notes['ana_' + item.day] || '')).toLowerCase();
+            if (hay.indexOf(searchVal) === -1) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderAnalysisDays() {
+        const startDate = document.getElementById('anaStartDate').value || '2027-03-01';
+        const paceFactor = parseFloat(document.getElementById('anaPaceMode').value || '1');
+        const filtered = getFilteredAnalysisDays();
+        document.getElementById('anaFilterCountLabel').textContent = filtered.length + ' / 114 天';
+
+        const stream = document.getElementById('anaDaysStream');
+        if (filtered.length === 0) {
+          stream.innerHTML = '<div class="empty-state">没有匹配当前筛选条件的数分学习日程，请尝试切换筛选条件。</div>';
+          return;
+        }
+
+        let html = '';
+        let lastVol = '';
+        const showVolDividers = uiState.anaBlock === 'all';
+
+        filtered.forEach(item => {
+          if (showVolDividers && item.vol !== lastVol) {
+            lastVol = item.vol;
+            const volDays = ANALYSIS_114_DAYS.filter(d => d.vol === item.vol);
+            const volDone = volDays.filter(d => appState.anaDone[d.day]).length;
+            html +=
+              '<div class="stream-chapter-divider">' +
+                '<span class="stream-chapter-title">' + (item.vol === 'vol1' ? '上册（第 1–11 章 · Day 1–55）' : '下册（第 12–22 章 · Day 56–114）') + '</span>' +
+                '<span class="stream-chapter-stat">' + volDone + ' / ' + volDays.length + ' 天已完成</span>' +
+              '</div>';
+          }
+
+          const isDone = !!appState.anaDone[item.day];
+          const noteText = appState.notes['ana_' + item.day] || '';
+          const dateStr = addDaysToDateStr(startDate, Math.floor((item.day - 1) * paceFactor));
+          const isFocused = uiState.l4Open && uiState.l4Target && uiState.l4Target.type === 'ana' && uiState.l4Target.day === item.day;
+          const pageLink = buildPageLinkHtml(item.vol === 'vol1' ? 'ecnu_vol1' : 'ecnu_vol2', item.pages);
+
+          html +=
+            '<article class="entry-item' + (isDone ? ' is-done' : '') + (isFocused ? ' is-l4-focused' : '') + '" data-day-row="ana_' + item.day + '">' +
+              '<div class="entry-top-row">' +
+                '<div class="entry-meta-line">' +
+                  '<span class="day-code">DAY ' + String(item.day).padStart(3, '0') + '</span>' +
+                  '<span class="day-date">' + dateStr + '</span>' +
+                  '<span class="meta-sep">·</span>' +
+                  pageLink +
+                  '<span class="meta-sep">·</span>' +
+                  '<span>' + escapeHtml(item.block.replace(/^板块\([^)]+\)\s*/, '')) + '</span>' +
+                  (item.focus ? '<span class="meta-sep">·</span><span class="status-dot-tag"><span class="s-dot star"></span>重点</span>' : '') +
+                  (item.summary ? '<span class="meta-sep">·</span><span class="status-dot-tag"><span class="s-dot review"></span>总练习/总结</span>' : '') +
+                  (isDone ? '<span class="meta-sep">·</span><span class="status-dot-tag"><span class="s-dot mastered"></span>已打卡</span>' : '') +
+                  (noteText ? '<span class="meta-sep">·</span><span class="status-dot-tag"><span class="s-dot note"></span>笔记</span>' : '') +
+                '</div>' +
+                '<div class="entry-tools">' +
+                  '<button type="button" class="icon-tool-btn' + (isDone ? ' is-active active-mastered' : '') + '" data-ana-check="' + item.day + '">' + (isDone ? '已打卡' : '打卡') + '</button>' +
+                  '<button type="button" class="icon-tool-btn' + (noteText ? ' is-active active-note' : '') + '" data-inspect-day="ana_' + item.day + '">笔记</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="math-prose">' + escapeHtml(item.task) + '</div>' +
+              (noteText ? '<div class="card-note-box"><span class="card-note-label">NOTE</span>' + escapeHtml(noteText) + '</div>' : '') +
+            '</article>';
+        });
+
+        stream.innerHTML = html;
+
+        stream.querySelectorAll('[data-ana-check]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const d = Number(btn.getAttribute('data-ana-check'));
+            appState.anaDone[d] = !appState.anaDone[d];
+            saveState();
+            renderAnalysisSubbar();
+            renderAnalysisDays();
+            updateHeaderKPIs();
+            if (uiState.l4Open && uiState.l4Target && uiState.l4Target.type === 'ana' && uiState.l4Target.day === d) {
+              renderLayer4NoteInspector();
+            }
+          });
+        });
+
+        stream.querySelectorAll('[data-inspect-day]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const parts = btn.getAttribute('data-inspect-day').split('_');
+            openDayInLayer4(parts[0], Number(parts[1]));
+          });
+        });
+      }
+
+      // ==================== 方法论与英语画圈 ====================
+      function renderMethodologyTab() {
+        const axisChain = document.getElementById('anaAxisChain');
+        axisChain.innerHTML = ANA_METHOD_BLOCKS.map((b, idx) =>
+          (idx > 0 ? '<span class="skel-arrow">→</span>' : '') +
+          '<button type="button" class="skel-node" data-jump-ana-block="' + escapeHtml(b.id) + '">' +
+            '<span class="skel-node-tier">' + b.tier + '</span>' +
+            '<span class="skel-node-label">' + escapeHtml(b.short) + '</span>' +
+          '</button>'
+        ).join('');
+
+        const anaList = document.getElementById('anaBlocksList');
+        anaList.innerHTML = ANA_METHOD_BLOCKS.map(b => {
+          const days = ANALYSIS_114_DAYS.filter(d => d.block === b.id);
+          const done = days.filter(d => appState.anaDone[d.day]).length;
+          return (
+            '<article class="entry-item">' +
+              '<div class="entry-top-row">' +
+                '<div class="entry-meta-line">' +
+                  '<span class="day-code">' + b.tier + '</span>' +
+                  '<span class="meta-sep">·</span>' +
+                  '<span>' + escapeHtml(b.tag) + '</span>' +
+                  '<span class="meta-sep">·</span>' +
+                  '<span class="day-date">' + done + ' / ' + days.length + ' 天</span>' +
+                '</div>' +
+                '<div class="entry-tools" style="opacity:1;">' +
+                  '<button type="button" class="sao-win-mini-btn" data-jump-ana-block="' + escapeHtml(b.id) + '">筛选 ' + days.length + ' 天</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="math-prose"><strong>' + escapeHtml(b.title) + '</strong> — ' + escapeHtml(b.advice) + '</div>' +
+            '</article>'
+          );
+        }).join('');
+
+        document.querySelectorAll('[data-jump-ana-block]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            uiState.anaBlock = btn.getAttribute('data-jump-ana-block');
+            switchView('analysis');
+            renderAnalysisSubbar();
+            renderAnalysisDays();
+          });
+        });
+
+        const algChain = document.getElementById('algTreeNodesChain');
+        algChain.innerHTML = ALG_TREE_NODES.map((n, idx) =>
+          (idx > 0 ? '<span class="skel-arrow">→</span>' : '') +
+          '<button type="button" class="skel-node" data-jump-alg-chap="' + escapeHtml(n.chapterFilter) + '">' +
+            '<span class="skel-node-tier">' + n.days + '</span>' +
+            '<span class="skel-node-label">' + escapeHtml(n.title.split('（')[0]) + '</span>' +
+          '</button>'
+        ).join('');
+
+        const algList = document.getElementById('algModulesList');
+        algList.innerHTML = ALG_TREE_NODES.map(n =>
+          '<article class="entry-item">' +
+            '<div class="entry-top-row">' +
+              '<div class="entry-meta-line">' +
+                '<span class="day-code">' + n.tier + '</span>' +
+                '<span class="meta-sep">·</span>' +
+                '<span class="day-date">' + n.days + '</span>' +
+              '</div>' +
+              '<div class="entry-tools" style="opacity:1;">' +
+                '<button type="button" class="sao-win-mini-btn" data-jump-alg-chap="' + escapeHtml(n.chapterFilter) + '">直达高代章节</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="math-prose"><strong>' + escapeHtml(n.title) + '</strong> — ' + escapeHtml(n.desc) + '</div>' +
+          '</article>'
+        ).join('');
+
+        document.querySelectorAll('[data-jump-alg-chap]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            uiState.algChapter = btn.getAttribute('data-jump-alg-chap');
+            switchView('algebra');
+            renderAlgebraSubbar();
+            renderAlgebraDays();
+          });
+        });
+
+        renderVocabCircles();
+      }
+
+      function renderVocabCircles() {
+        const container = document.getElementById('vocabCirclesContainer');
+        container.innerHTML = '';
+
+        appState.vocabUnits.forEach((unit, idx) => {
+          const card = document.createElement('div');
+          card.className = 'vocab-item';
+
+          let circlesHtml = '';
+          for (let i = 1; i <= 12; i++) {
+            const filled = i <= unit.circles;
+            circlesHtml +=
+              '<button type="button" data-vocab-idx="' + idx + '" data-circle-num="' + i + '" class="vocab-circle-btn' + (filled ? ' is-filled' : '') + '" title="第 ' + i + ' 遍">' +
+                i +
+              '</button>';
+          }
+
+          card.innerHTML =
+            '<div class="vocab-item-head">' +
+              '<span class="vocab-item-name" title="' + escapeHtml(unit.name) + '">' + escapeHtml(unit.name) + '</span>' +
+              '<div class="vocab-item-meta">' +
+                '<span class="vocab-pass-count">' + unit.circles + ' / 12 遍</span>' +
+                '<button type="button" class="vocab-del-btn" data-vocab-del="' + idx + '" title="移除条目">×</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="vocab-circles-row">' + circlesHtml + '</div>';
+          container.appendChild(card);
+        });
+
+        container.querySelectorAll('[data-vocab-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-vocab-idx'));
+            const num = Number(btn.getAttribute('data-circle-num'));
+            appState.vocabUnits[idx].circles = appState.vocabUnits[idx].circles === num ? num - 1 : num;
+            saveState();
+            renderVocabCircles();
+          });
+        });
+
+        container.querySelectorAll('[data-vocab-del]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-vocab-del'));
+            const target = appState.vocabUnits[idx];
+            if (!target) return;
+            openConfirmModal('移除单词打卡条目', '确定删除「' + target.name + '」吗？', () => {
+              appState.vocabUnits.splice(idx, 1);
+              saveState();
+              renderVocabCircles();
+              showToast('已移除该词汇条目');
+            });
+          });
+        });
+      }
+
+      // ==================== Layer 04 侧挂延伸窗 ====================
+      function openLayer4(tabName) {
+        uiState.l4Open = true;
+        if (tabName) uiState.l4Tab = tabName;
+        const drawer = document.getElementById('layer4ExtensionDrawer');
+        drawer.classList.add('open');
+        drawer.setAttribute('aria-hidden', 'false');
+        document.getElementById('toggleLayer4Btn').classList.add('is-active');
+        switchLayer4Tab(uiState.l4Tab);
+      }
+
+      function closeLayer4() {
+        uiState.l4Open = false;
+        const drawer = document.getElementById('layer4ExtensionDrawer');
+        drawer.classList.remove('open');
+        drawer.setAttribute('aria-hidden', 'true');
+        document.getElementById('toggleLayer4Btn').classList.remove('is-active');
+        renderAlgebraDays();
+        renderAnalysisDays();
+      }
+
+      function switchLayer4Tab(tabName) {
+        if (tabName !== 'note' && tabName !== 'backup') tabName = 'note';
+        uiState.l4Tab = tabName;
+        document.querySelectorAll('.layer4-tab').forEach(t => {
+          t.classList.toggle('active', t.getAttribute('data-l4-tab') === tabName);
+        });
+        document.getElementById('l4-tab-note').style.display = tabName === 'note' ? '' : 'none';
+        document.getElementById('l4-tab-backup').style.display = tabName === 'backup' ? '' : 'none';
+
+        const titles = { note: '当日笔记与详览', backup: '学习档案备份' };
+        document.getElementById('layer4Title').textContent = titles[tabName] || '延伸视窗';
+
+        if (tabName === 'note') renderLayer4NoteInspector();
+      }
+
+      function openDayInLayer4(type, dayNum) {
+        uiState.l4Target = { type: type, day: dayNum };
+        openLayer4('note');
+        renderAlgebraDays();
+        renderAnalysisDays();
+      }
+
+      function renderLayer4NoteInspector() {
+        const emptyEl = document.getElementById('l4NoteEmpty');
+        const editorEl = document.getElementById('l4NoteEditor');
+        if (!uiState.l4Target) {
+          emptyEl.style.display = '';
+          editorEl.style.display = 'none';
+          return;
+        }
+
+        const isAlg = uiState.l4Target.type === 'alg';
+        const list = isAlg ? ALGEBRA_70_DAYS : ANALYSIS_114_DAYS;
+        const item = list.find(d => d.day === uiState.l4Target.day);
+        if (!item) {
+          emptyEl.style.display = '';
+          editorEl.style.display = 'none';
+          return;
+        }
+
+        emptyEl.style.display = 'none';
+        editorEl.style.display = '';
+
+        const noteKey = uiState.l4Target.type + '_' + item.day;
+        const isDone = isAlg ? !!appState.algDone[item.day] : !!appState.anaDone[item.day];
+        const startDate = isAlg
+          ? (document.getElementById('algStartDate').value || '2026-11-01')
+          : (document.getElementById('anaStartDate').value || '2027-03-01');
+        const pace = isAlg ? 1 : parseFloat(document.getElementById('anaPaceMode').value || '1');
+        const dateStr = addDaysToDateStr(startDate, Math.floor((item.day - 1) * pace));
+
+        document.getElementById('l4StepperPos').textContent = 'DAY ' + item.day + ' / ' + list.length;
+        document.getElementById('l4PrevDayBtn').disabled = item.day <= 1;
+        document.getElementById('l4NextDayBtn').disabled = item.day >= list.length;
+
+        document.getElementById('l4DaySubjectLabel').textContent =
+          (isAlg ? 'HIGHER ALGEBRA' : 'MATHEMATICAL ANALYSIS') + ' // DAY ' + String(item.day).padStart(2, '0');
+        document.getElementById('l4DayTitle').textContent =
+          '第 ' + item.day + ' 天 · ' + (isAlg ? item.chapter : item.block);
+        document.getElementById('l4DayMeta').textContent =
+          dateStr + ' · ' + item.pages + ' · ' + (isAlg ? '建议用时 2–3 小时' : '建议用时 3–4 小时');
+        document.getElementById('l4DayTask').textContent = item.task;
+
+        const doneBtn = document.getElementById('l4ToggleDoneBtn');
+        doneBtn.textContent = isDone ? '已打卡（点击取消）' : '标记已打卡';
+        doneBtn.className = 'ghost-btn' + (isDone ? '' : ' primary-text');
+
+        const bookKey = isAlg ? 'wang_aa' : (item.vol === 'vol1' ? 'ecnu_vol1' : 'ecnu_vol2');
+        document.getElementById('l4PdfActionWrap').innerHTML = buildPageLinkHtml(bookKey, item.pages).replace('class="pdf-link"', 'class="ghost-btn" style="text-decoration:none;"');
+
+        document.getElementById('l4NoteTextarea').value = appState.notes[noteKey] || '';
+      }
+
+      // ==================== 级联面板 / 弹窗 / 复制 / 备份 ====================
+      function closeCascadePanels() {
+        document.querySelectorAll('.sao-cascade-panel').forEach(p => p.classList.remove('open'));
+        document.querySelectorAll('[data-rail-panel]').forEach(b => b.classList.remove('is-panel-open'));
+        document.getElementById('saoActionRail').classList.remove('has-open-cascade');
+      }
+
+      function toggleCascadePanel(panelId, triggerBtn) {
+        const panel = document.getElementById(panelId);
+        if (!panel) return;
+        const willOpen = !panel.classList.contains('open');
+        closeCascadePanels();
+        if (willOpen) {
+          panel.classList.add('open');
+          if (triggerBtn) triggerBtn.classList.add('is-panel-open');
+          document.getElementById('saoActionRail').classList.add('has-open-cascade');
+        }
+      }
+
+      function closeMobileRail() {
+        document.getElementById('saoActionRail').classList.remove('mobile-open');
+        document.getElementById('mobileBackdrop').classList.remove('open');
+      }
+
+      let pendingConfirmCallback = null;
+      function openConfirmModal(title, desc, onConfirm) {
+        document.getElementById('confirmModalTitle').textContent = title;
+        document.getElementById('confirmModalDesc').textContent = desc;
+        pendingConfirmCallback = onConfirm;
+        document.getElementById('confirmModal').classList.add('open');
+      }
+
+      function closeConfirmModal() {
+        document.getElementById('confirmModal').classList.remove('open');
+        pendingConfirmCallback = null;
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('已复制备份 JSON');
+        } catch (err) {
+          showToast('已生成备份 JSON，请手动复制');
+        }
+        ta.remove();
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('已复制备份 JSON')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function downloadJsonBackup() {
+        const jsonStr = JSON.stringify(appState, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const d = new Date();
+        const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+        a.href = url;
+        a.download = 'column_plan_2028_backup_' + stamp + '.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('已导出 JSON 进度备份文件');
+      }
+
+      function restoreFromJsonString(raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') throw new Error('invalid');
+          appState = Object.assign({}, appState, parsed);
+          appState.stagesDone = appState.stagesDone || {};
+          appState.algDone = appState.algDone || {};
+          appState.anaDone = appState.anaDone || {};
+          appState.notes = appState.notes || {};
+          if (!Array.isArray(appState.vocabUnits)) appState.vocabUnits = [];
+          saveState();
+
+          document.getElementById('algStartDate').value = appState.algStartDate || '2026-11-01';
+          document.getElementById('anaStartDate').value = appState.anaStartDate || '2027-03-01';
+          document.getElementById('anaPaceMode').value = appState.anaPace || '1';
+
+          renderStagesTimeline();
+          renderAlgebraSubbar();
+          renderAlgebraDays();
+          renderAnalysisSubbar();
+          renderAnalysisDays();
+          renderMethodologyTab();
+          updateHeaderKPIs();
+          if (uiState.l4Open && uiState.l4Tab === 'note') renderLayer4NoteInspector();
+          showToast('学习档案数据已恢复');
+        } catch (err) {
+          showToast('JSON 格式有误，请检查后重试');
+        }
+      }
+
+      // ==================== 初始化与事件绑定 ====================
+      window.addEventListener('DOMContentLoaded', () => {
+        loadState();
+        applyThemeAndWallpaper();
+
+        document.getElementById('algStartDate').value = appState.algStartDate || '2026-11-01';
+        document.getElementById('anaStartDate').value = appState.anaStartDate || '2027-03-01';
+        document.getElementById('anaPaceMode').value = appState.anaPace || '1';
+
+        document.querySelectorAll('[data-nav-view]').forEach(btn => {
+          btn.addEventListener('click', () => switchView(btn.getAttribute('data-nav-view')));
+        });
+
+        document.getElementById('railSystemBtn').addEventListener('click', (e) => {
+          toggleCascadePanel('railPanelSystem', e.currentTarget);
+        });
+        document.getElementById('closeCascadeBtn').addEventListener('click', closeCascadePanels);
+
+        document.addEventListener('click', (e) => {
+          const rail = document.getElementById('saoActionRail');
+          if (rail && !rail.contains(e.target)) closeCascadePanels();
+        });
+
+        document.getElementById('mobileRailToggleBtn').addEventListener('click', () => {
+          document.getElementById('saoActionRail').classList.toggle('mobile-open');
+          document.getElementById('mobileBackdrop').classList.toggle('open');
+        });
+        document.getElementById('mobileBackdrop').addEventListener('click', closeMobileRail);
+
+        document.getElementById('hudOverviewBtn').addEventListener('click', () => switchView('overview'));
+        document.getElementById('toggleLayer4Btn').addEventListener('click', () => {
+          if (uiState.l4Open) closeLayer4();
+          else openLayer4(uiState.l4Tab || 'note');
+        });
+        document.getElementById('closeLayer4Btn').addEventListener('click', closeLayer4);
+
+        function toggleTheme() {
+          uiState.theme = uiState.theme === 'dark' ? 'light' : 'dark';
+          saveUiPrefs();
+          applyThemeAndWallpaper();
+        }
+        document.getElementById('topbarThemeBtn').addEventListener('click', toggleTheme);
+        document.getElementById('sysThemeToggleBtn').addEventListener('click', toggleTheme);
+
+        document.getElementById('sysWallpaperToggleBtn').addEventListener('click', () => {
+          uiState.wallpaper = !uiState.wallpaper;
+          saveUiPrefs();
+          applyThemeAndWallpaper();
+          showToast(uiState.wallpaper ? '已启用 Column math 壁纸背景' : '已切换为纯白纸面');
+        });
+
+        document.getElementById('sysPrintPlanBtn').addEventListener('click', () => {
+          closeCascadePanels();
+          window.print();
+        });
+
+        document.getElementById('sysOpenBackupDrawerBtn').addEventListener('click', () => {
+          closeCascadePanels();
+          openLayer4('backup');
+        });
+
+        document.getElementById('quickBackupBtn').addEventListener('click', () => {
+          openLayer4('backup');
+          document.getElementById('backupJsonTextarea').value = JSON.stringify(appState);
+          showToast('已生成当前进度 JSON 备份');
+        });
+
+        document.getElementById('algFoldBtn').addEventListener('click', (e) => {
+          const panel = document.getElementById('algLayer2Panel');
+          panel.classList.toggle('is-collapsed');
+          e.currentTarget.textContent = panel.classList.contains('is-collapsed') ? 'EXPAND' : 'FOLD';
+        });
+        document.getElementById('anaFoldBtn').addEventListener('click', (e) => {
+          const panel = document.getElementById('anaLayer2Panel');
+          panel.classList.toggle('is-collapsed');
+          e.currentTarget.textContent = panel.classList.contains('is-collapsed') ? 'EXPAND' : 'FOLD';
+        });
+
+        ['algSearchInput', 'algStatusFilter'].forEach(id => {
+          document.getElementById(id).addEventListener('input', renderAlgebraDays);
+          document.getElementById(id).addEventListener('change', renderAlgebraDays);
+        });
+        document.getElementById('algSearchClearBtn').addEventListener('click', () => {
+          document.getElementById('algSearchInput').value = '';
+          renderAlgebraDays();
+        });
+        document.getElementById('algStartDate').addEventListener('change', (e) => {
+          appState.algStartDate = e.target.value;
+          saveState();
+          renderAlgebraDays();
+        });
+        document.getElementById('algMarkFilteredBtn').addEventListener('click', () => {
+          const items = getFilteredAlgebraDays();
+          items.forEach(item => { appState.algDone[item.day] = true; });
+          saveState();
+          renderAlgebraSubbar();
+          renderAlgebraDays();
+          updateHeaderKPIs();
+          showToast('已打卡当前筛选的 ' + items.length + ' 天高代日程');
+        });
+        document.getElementById('algResetBtn').addEventListener('click', () => {
+          openConfirmModal('重置高等代数打卡进度', '确定要清空北大《高等代数》全部 70 天的完成状态吗？（个人笔记将保留）', () => {
+            appState.algDone = {};
+            saveState();
+            renderAlgebraSubbar();
+            renderAlgebraDays();
+            updateHeaderKPIs();
+            showToast('已重置高等代数打卡进度');
+          });
+        });
+
+        ['anaSearchInput', 'anaStatusFilter'].forEach(id => {
+          document.getElementById(id).addEventListener('input', renderAnalysisDays);
+          document.getElementById(id).addEventListener('change', renderAnalysisDays);
+        });
+        document.getElementById('anaSearchClearBtn').addEventListener('click', () => {
+          document.getElementById('anaSearchInput').value = '';
+          renderAnalysisDays();
+        });
+        document.getElementById('anaStartDate').addEventListener('change', (e) => {
+          appState.anaStartDate = e.target.value;
+          saveState();
+          renderAnalysisDays();
+        });
+        document.getElementById('anaPaceMode').addEventListener('change', (e) => {
+          appState.anaPace = e.target.value;
+          saveState();
+          renderAnalysisDays();
+          showToast(e.target.value === '1.5' ? '已切换至 6 个月稳健版（2天用3天）' : '已切换至 4 个月标准版');
+        });
+        document.getElementById('anaMarkFilteredBtn').addEventListener('click', () => {
+          const items = getFilteredAnalysisDays();
+          items.forEach(item => { appState.anaDone[item.day] = true; });
+          saveState();
+          renderAnalysisSubbar();
+          renderAnalysisDays();
+          updateHeaderKPIs();
+          showToast('已打卡当前筛选的 ' + items.length + ' 天数分日程');
+        });
+        document.getElementById('anaResetBtn').addEventListener('click', () => {
+          openConfirmModal('重置数学分析打卡进度', '确定要清空华师大《数学分析》全部 114 天的完成状态吗？（个人笔记将保留）', () => {
+            appState.anaDone = {};
+            saveState();
+            renderAnalysisSubbar();
+            renderAnalysisDays();
+            updateHeaderKPIs();
+            showToast('已重置数学分析打卡进度');
+          });
+        });
+
+        document.getElementById('progressChartTypeSelect').addEventListener('change', renderProgressDistribution);
+
+        document.getElementById('addVocabUnitBtn').addEventListener('click', () => {
+          const input = document.getElementById('newVocabUnitInput');
+          const name = input.value.trim();
+          if (!name) {
+            showToast('请输入单词单元或生词组名称');
+            return;
+          }
+          appState.vocabUnits.push({ id: 'v_' + Date.now(), name: name, circles: 1 });
+          input.value = '';
+          saveState();
+          renderVocabCircles();
+          showToast('已新增单词打卡条目');
+        });
+
+        document.querySelectorAll('.layer4-tab').forEach(tab => {
+          tab.addEventListener('click', () => switchLayer4Tab(tab.getAttribute('data-l4-tab')));
+        });
+
+        document.getElementById('l4PrevDayBtn').addEventListener('click', () => {
+          if (!uiState.l4Target || uiState.l4Target.day <= 1) return;
+          openDayInLayer4(uiState.l4Target.type, uiState.l4Target.day - 1);
+        });
+        document.getElementById('l4NextDayBtn').addEventListener('click', () => {
+          if (!uiState.l4Target) return;
+          const maxDay = uiState.l4Target.type === 'alg' ? ALGEBRA_70_DAYS.length : ANALYSIS_114_DAYS.length;
+          if (uiState.l4Target.day >= maxDay) return;
+          openDayInLayer4(uiState.l4Target.type, uiState.l4Target.day + 1);
+        });
+        document.getElementById('l4ToggleDoneBtn').addEventListener('click', () => {
+          if (!uiState.l4Target) return;
+          const d = uiState.l4Target.day;
+          if (uiState.l4Target.type === 'alg') {
+            appState.algDone[d] = !appState.algDone[d];
+            saveState();
+            renderAlgebraSubbar();
+            renderAlgebraDays();
+          } else {
+            appState.anaDone[d] = !appState.anaDone[d];
+            saveState();
+            renderAnalysisSubbar();
+            renderAnalysisDays();
+          }
+          updateHeaderKPIs();
+          renderLayer4NoteInspector();
+        });
+        document.getElementById('l4SaveNoteBtn').addEventListener('click', () => {
+          if (!uiState.l4Target) return;
+          const key = uiState.l4Target.type + '_' + uiState.l4Target.day;
+          const val = document.getElementById('l4NoteTextarea').value.trim();
+          if (val) appState.notes[key] = val;
+          else delete appState.notes[key];
+          saveState();
+          renderAlgebraDays();
+          renderAnalysisDays();
+          showToast('笔记已保存');
+        });
+        document.getElementById('l4ClearNoteBtn').addEventListener('click', () => {
+          if (!uiState.l4Target) return;
+          const key = uiState.l4Target.type + '_' + uiState.l4Target.day;
+          document.getElementById('l4NoteTextarea').value = '';
+          delete appState.notes[key];
+          saveState();
+          renderAlgebraDays();
+          renderAnalysisDays();
+          showToast('已清空该日笔记');
+        });
+
+        document.getElementById('sysExportFileBtn').addEventListener('click', () => {
+          closeCascadePanels();
+          downloadJsonBackup();
+        });
+        document.getElementById('l4DownloadJsonBtn').addEventListener('click', downloadJsonBackup);
+
+        function triggerImportFile() {
+          document.getElementById('importJsonFileInput').click();
+        }
+        document.getElementById('sysImportFileBtn').addEventListener('click', () => {
+          closeCascadePanels();
+          triggerImportFile();
+        });
+        document.getElementById('l4UploadJsonBtn').addEventListener('click', triggerImportFile);
+        document.getElementById('importJsonFileInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function () {
+            restoreFromJsonString(String(reader.result || ''));
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('generateBackupTextBtn').addEventListener('click', () => {
+          const jsonStr = JSON.stringify(appState);
+          document.getElementById('backupJsonTextarea').value = jsonStr;
+          copyText(jsonStr);
+        });
+        document.getElementById('restoreBackupTextBtn').addEventListener('click', () => {
+          const raw = document.getElementById('backupJsonTextarea').value.trim();
+          if (!raw) {
+            showToast('请先粘贴有效的备份 JSON 数据');
+            return;
+          }
+          restoreFromJsonString(raw);
+        });
+
+        document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmModal);
+        document.getElementById('confirmCloseBtn').addEventListener('click', closeConfirmModal);
+        document.getElementById('confirmOkBtn').addEventListener('click', () => {
+          if (typeof pendingConfirmCallback === 'function') pendingConfirmCallback();
+          closeConfirmModal();
+        });
+
+        document.addEventListener('keydown', (e) => {
+          const tag = (e.target && e.target.tagName) || '';
+          const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+          if (e.key === 'Escape') {
+            if (document.getElementById('confirmModal').classList.contains('open')) {
+              closeConfirmModal();
+            } else if (document.getElementById('railPanelSystem').classList.contains('open')) {
+              closeCascadePanels();
+            } else if (uiState.l4Open) {
+              closeLayer4();
+            }
+            return;
+          }
+
+          if (e.key === '/' && !inInput) {
+            if (uiState.activeView === 'algebra') {
+              e.preventDefault();
+              document.getElementById('algSearchInput').focus();
+            } else if (uiState.activeView === 'analysis') {
+              e.preventDefault();
+              document.getElementById('anaSearchInput').focus();
+            }
+          }
+        });
+
+        renderStagesTimeline();
+        renderAlgebraSubbar();
+        renderAlgebraDays();
+        renderAnalysisSubbar();
+        renderAnalysisDays();
+        renderMethodologyTab();
+        updateHeaderKPIs();
+      });
+    })();
+  </script>
+</body>
+</html>

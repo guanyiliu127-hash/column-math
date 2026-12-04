@@ -619,6 +619,9 @@
   function attachImageToNote(entryId, dataUrl, cardEl) {
     if (!entryId || !dataUrl) return;
     const hadBefore = hasEntryNote(entryId);
+    const beforeSnap = !hadBefore && CM.progression && typeof CM.progression.computeProgressionSnapshot === "function"
+      ? CM.progression.computeProgressionSnapshot(true)
+      : null;
     if (!Array.isArray(CM.state.userProgress.noteImages[entryId])) {
       CM.state.userProgress.noteImages[entryId] = [];
     }
@@ -630,7 +633,7 @@
     CM.state.openNoteIds.add(entryId);
     const item = CM.state.entryIndex.get(entryId);
     if (!hadBefore && CM.progression && typeof CM.progression.recordStudyEvent === "function") {
-      CM.progression.recordStudyEvent({ triggerCheckIn: true, noteItem: item || { id: entryId } });
+      CM.progression.recordStudyEvent({ beforeSnap: beforeSnap, triggerCheckIn: true, noteItem: item || { id: entryId } });
     }
     saveUserProgress();
     const targetCards = cardEl
@@ -656,8 +659,24 @@
     setTimeout(cleanup, 1500);
   }
 
-  function openImportModeModal(incomingData, fileName) {
+  function buildExportPayload() {
+    const payload = {
+      schema: "fused_math_workbench_v4",
+      exportedAt: new Date().toISOString(),
+      userProgress: CM.state.userProgress
+    };
+    if (CM.tutor && typeof CM.tutor.getExportMemory === "function") {
+      const mem = CM.tutor.getExportMemory();
+      if (mem && typeof mem === "object") {
+        payload.tutorMemory = mem;
+      }
+    }
+    return payload;
+  }
+
+  function openImportModeModal(incomingData, fileName, incomingTutorMemory) {
     CM.state.pendingImportData = incomingData;
+    CM.state.pendingImportTutorMemory = incomingTutorMemory && typeof incomingTutorMemory === "object" ? incomingTutorMemory : null;
     const starCnt = Object.keys(incomingData.starred || {}).filter(function (k) {
       return incomingData.starred[k];
     }).length;
@@ -677,6 +696,9 @@
       return acc + (Array.isArray(imgsObj[k]) ? imgsObj[k].length : 0);
     }, 0);
     const srsCnt = Object.keys(incomingData.reviewMeta || {}).length;
+    const mem = CM.state.pendingImportTutorMemory;
+    const memDwCnt = mem && mem.profile && Array.isArray(mem.profile.weaknesses) ? mem.profile.weaknesses.length : 0;
+    const memTrCnt = mem && Array.isArray(mem.traces) ? mem.traces.length : 0;
 
     document.getElementById("importSummaryBox").innerHTML =
       "备份文件：<strong>" +
@@ -691,12 +713,14 @@
       notesCnt +
       (imgCnt > 0 ? " · 附图 " + imgCnt : "") +
       " · SRS " +
-      srsCnt;
+      srsCnt +
+      (memDwCnt > 0 || memTrCnt > 0 ? " · 错因 " + memDwCnt + " / 轨迹 " + memTrCnt : "");
     document.getElementById("importModeModal").classList.add("open");
   }
 
   function executeImport(mode) {
     const incoming = CM.state.pendingImportData;
+    const incomingTutorMem = CM.state.pendingImportTutorMemory;
     if (!incoming) return;
 
     if (mode === "replace") {
@@ -764,7 +788,11 @@
     });
 
     CM.state.pendingImportData = null;
+    CM.state.pendingImportTutorMemory = null;
     document.getElementById("importModeModal").classList.remove("open");
+    if (incomingTutorMem && CM.tutor && typeof CM.tutor.applyImportedMemory === "function") {
+      CM.tutor.applyImportedMemory(incomingTutorMem, mode);
+    }
     if (CM.progression && typeof CM.progression.syncLevelBaselineSilently === "function") {
       CM.progression.syncLevelBaselineSilently();
     }
@@ -919,6 +947,6 @@
     hydrateAsyncStorageAndDesktopSync, saveWallpaperConfig, applyWallpaperUI,
     selectWallpaperPreset, bindWallpaperControls, saveUserProgress, compressImageBlobToDataUrl,
     attachImageToNote, deleteNoteImage, handleNoteImagePaste, triggerPrint,
-    openImportModeModal, executeImport
+    buildExportPayload, openImportModeModal, executeImport
   });
 })();

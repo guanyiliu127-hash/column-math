@@ -252,6 +252,9 @@
     const snap = getCurrentFilterSnapshot();
     const nowTs = Date.now();
     const useTopicOrder = isTopicNavActive(snap);
+    const boostMap = CM.tutor && typeof CM.tutor.getWeaknessBoostMap === "function"
+      ? CM.tutor.getWeaknessBoostMap()
+      : {};
 
     const matched = [];
     for (let i = 0; i < entries.length; i++) {
@@ -270,6 +273,8 @@
       });
     } else if (CM.state.statusFilter === "review") {
       matched.sort(function (a, b) {
+        const bwDiff = (boostMap[b.id] || 0) - (boostMap[a.id] || 0);
+        if (bwDiff !== 0) return bwDiff;
         const dueA = CM.render.isItemDueNow(a.id, nowTs) ? 0 : 1;
         const dueB = CM.render.isItemDueNow(b.id, nowTs) ? 0 : 1;
         if (dueA !== dueB) return dueA - dueB;
@@ -278,6 +283,12 @@
         const nextA = metaA && typeof metaA.nextReviewAt === "number" ? metaA.nextReviewAt : 0;
         const nextB = metaB && typeof metaB.nextReviewAt === "number" ? metaB.nextReviewAt : 0;
         if (nextA !== nextB) return nextA - nextB;
+        return useTopicOrder ? compareTopicChain(a, b, topicMap) : a.order - b.order;
+      });
+    } else if (CM.state.statusFilter === "unmastered") {
+      matched.sort(function (a, b) {
+        const bwDiff = (boostMap[b.id] || 0) - (boostMap[a.id] || 0);
+        if (bwDiff !== 0) return bwDiff;
         return useTopicOrder ? compareTopicChain(a, b, topicMap) : a.order - b.order;
       });
     } else if (useTopicOrder) {

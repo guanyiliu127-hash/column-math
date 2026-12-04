@@ -8,9 +8,9 @@
 
 | 学科主线 | 篇数 | 主线小节 | 主线核心定理 | 多书深化 | 原书精读命题/深化 | 原书精读习题组 | 李扬结论（100%） | 李扬例题（100%） | 入口文件 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **数学分析**（华东师大第5版） | **24/24 ✅** | 77 | 118 | 84 | **112** | **215** | 390 | 1282 | [INDEX.md](file:///c:/Users/Administor/Desktop/考研数学/fused_knowledge_base/math_analysis/INDEX.md) / [JSON](file:///c:/Users/Administor/Desktop/考研数学/fused_knowledge_base/math_analysis/fused_math_analysis.json) |
-| **高等代数**（王萼芳第5版） | **11/11 ✅** | 35 | 37 | 35 | **18** | **35** | 333 | 633 | [INDEX.md](file:///c:/Users/Administor/Desktop/考研数学/fused_knowledge_base/advanced_algebra/INDEX.md) / [JSON](file:///c:/Users/Administor/Desktop/考研数学/fused_knowledge_base/advanced_algebra/fused_advanced_algebra.json) |
-| **总计** | **35/35 篇 ✅** | **112** | **155** | **119** | **130** | **250** | **723** | **1915** | [schema.json](file:///c:/Users/Administor/Desktop/考研数学/fused_knowledge_base/schema.json) |
+| **数学分析**（华东师大第5版） | **24/24 ✅** | 77 | 118 | 84 | **112** | **215** | 390 | 1282 | [INDEX.md](math_analysis/INDEX.md) / [JSON](math_analysis/fused_math_analysis.json) |
+| **高等代数**（王萼芳第5版） | **11/11 ✅** | 35 | 37 | 35 | **18** | **35** | 333 | 633 | [INDEX.md](advanced_algebra/INDEX.md) / [JSON](advanced_algebra/fused_advanced_algebra.json) |
+| **总计** | **35/35 篇 ✅** | **112** | **155** | **119** | **130** | **250** | **723** | **1915** | [schema.json](schema.json) |
 
 ## 二、每节统一七层融合结构（Markdown 与 JSON 一一对应）
 
@@ -20,7 +20,7 @@
 4. **李扬强化结论与命题（`liyang_knowledge`）**：全量 723 条按小节精确重排
 5. **原书视觉精读习题与完整解答（`supplement_problems`）**：谢惠民练习题与参考题、程艺一至三册习题、王高代全书补充题/第10章习题/总习题 1–40
 6. **李扬配套例题挂靠（`liyang_problems`）**：全量 1,915 题按小节精确挂靠，解答默认折叠防剧透
-7. **原书 PDF 精确定位（`xie_cheng_refs`）**：保留精确 1-indexed PDF 页码，可随时调用 [render_pages.py](file:///c:/Users/Administor/Desktop/考研数学/03_规划与目录索引/pdf_index/render_pages.py) 溯源核查
+7. **原书 PDF 精确定位（`xie_cheng_refs`）**：保留精确 1-indexed PDF 页码，可随时调用 [render_pages.py](../规划与目录索引/pdf_index/render_pages.py) 溯源核查
 
 ## 三、下游项目快速接入示例（Python）
 

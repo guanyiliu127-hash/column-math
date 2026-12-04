@@ -1,14 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-launcher.py — Column math · 零依赖原生桌面端启动器 (v4.1)
+launcher.py — Column math · 零依赖原生桌面端启动器 (v4.3)
 
 功能：
   1. 仅使用 Python 标准库在 127.0.0.1 本地起轻量 HTTP 服务（优先端口 18765，支持单实例复用）。
-  2. 提供 /api/ping、/api/backup 与 /api/theme 接口：
+  2. 提供 /api/ping、/api/backup、/api/theme 及 v4.3 推演/记忆接口（tutor_service）：
        - 自动将前端进度、个人笔记与笔记附图/演草图原子写入 fused_math_app/user_data/progress_backup.json
        - 自动在 fused_math_app/user_data/history/ 滚动保留最近 5 份历史快照，彻底杜绝清缓存丢进度。
        - 实时同步 Windows 原生顶栏色彩与图标（与暖白/深色纸张界面完全融为一体）。
-  3. 自动调用本机 Edge 或 Chrome 的 --app 模式启动无地址栏原生桌面窗口，使用独立 profile 目录。
+       - 提供 /api/ai/* 与 /api/memory* 演草推敲流式代理与 Trace Forest 错因档案持久化。
+  3. 自动调用本机 Edge / Chrome / Chromium 的 --app 模式启动无地址栏原生桌面窗口，使用独立 profile 目录。
   4. 当桌面窗口关闭后自动退出本地服务，不在后台残留僵尸进程。
 """
 
@@ -29,8 +30,11 @@ import sys
 import threading
 import time
 import urllib.request
+import webbrowser
 from datetime import datetime
 from pathlib import Path
+
+import tutor_service
 
 APP_DIR = Path(__file__).resolve().parent
 WORKSPACE_ROOT = APP_DIR.parent
@@ -123,18 +127,27 @@ def _ensure_dirs() -> None:
 
 
 def _find_chromium_browser() -> str | None:
-    candidates = [
-        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-        os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\Edge\Application\msedge.exe"),
-        os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"),
-    ]
+    if sys.platform == "win32":
+        candidates = [
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+            os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\Edge\Application\msedge.exe"),
+            os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"),
+        ]
+    elif sys.platform == "darwin":
+        candidates = [
+            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        ]
+    else:
+        candidates = []
     for path in candidates:
         if path and os.path.isfile(path):
             return path
-    for name in ("msedge", "chrome", "chromium"):
+    for name in ("msedge", "microsoft-edge", "chrome", "google-chrome", "chromium", "chromium-browser"):
         found = shutil.which(name)
         if found:
             return found
@@ -224,25 +237,15 @@ def _save_backup_payload(raw_bytes: bytes) -> dict:
         formatted = json.dumps(parsed, ensure_ascii=False, indent=2).encode("utf-8")
 
     with _backup_lock:
-        tmp_path = BACKUP_FILE.with_suffix(".json.tmp")
-        tmp_path.write_bytes(formatted)
-        os.replace(tmp_path, BACKUP_FILE)
-
-        now = time.time()
-        if now - _last_snapshot_ts >= SNAPSHOT_MIN_INTERVAL_SEC or not list(HISTORY_DIR.glob("progress_*.json")):
-            stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            snap_path = HISTORY_DIR / f"progress_{stamp}.json"
-            snap_tmp = snap_path.with_suffix(".json.tmp")
-            snap_tmp.write_bytes(formatted)
-            os.replace(snap_tmp, snap_path)
-            _last_snapshot_ts = now
-
-            snaps = sorted(HISTORY_DIR.glob("progress_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
-            for old in snaps[MAX_HISTORY_SNAPSHOTS:]:
-                try:
-                    old.unlink()
-                except OSError:
-                    pass
+        _last_snapshot_ts = tutor_service.write_atomic_with_history(
+            BACKUP_FILE,
+            formatted,
+            HISTORY_DIR,
+            "progress",
+            _last_snapshot_ts,
+            MAX_HISTORY_SNAPSHOTS,
+            SNAPSHOT_MIN_INTERVAL_SEC,
+        )
 
     return {"ok": True, "bytes": len(formatted), "path": str(BACKUP_FILE)}
 
@@ -371,6 +374,9 @@ class WorkbenchHandler(http.server.SimpleHTTPRequestHandler):
             self._send_json(200, {"ok": True, "userProgress": None})
             return
 
+        if tutor_service.handle_get(self, path_only):
+            return
+
         super().do_GET()
 
     def do_POST(self) -> None:
@@ -400,6 +406,9 @@ class WorkbenchHandler(http.server.SimpleHTTPRequestHandler):
                 self._send_json(200, res)
             except Exception as exc:
                 self._send_json(400, {"ok": False, "error": str(exc)})
+            return
+
+        if tutor_service.handle_post(self, path_only):
             return
 
         self._send_json(404, {"ok": False, "error": "Not found"})
@@ -436,7 +445,10 @@ def _launch_app_window(url: str) -> subprocess.Popen | None:
         return subprocess.Popen(args, creationflags=creationflags)
 
     # 极少见兜底：无 Edge/Chrome 时用系统默认浏览器打开
-    os.startfile(url)
+    if hasattr(os, "startfile"):
+        os.startfile(url)
+    else:
+        webbrowser.open(url)
     return None
 
 

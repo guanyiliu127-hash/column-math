@@ -8,7 +8,10 @@ build_boot_audio.py — 合成 Column math 开机动画专属《刀剑神域》�
 """
 from __future__ import annotations
 
+import argparse
+import os
 import subprocess
+import tempfile
 import wave
 from pathlib import Path
 
@@ -17,8 +20,8 @@ import numpy as np
 
 APP_DIR = Path(__file__).resolve().parent
 OUT_MP3 = APP_DIR / "assets" / "boot" / "asuna_boot.mp3"
-CLIPS_DIR = Path(
-    r"C:\Users\Administor\.gemini\antigravity\brain\1db0c864-8b52-400b-be35-01dabb398a7c\scratch\clips"
+DEFAULT_CLIPS_DIR = Path(
+    os.environ.get("COLUMN_MATH_CLIPS_DIR") or (APP_DIR / "assets" / "boot" / "_voice_clips")
 )
 
 SR = 44100
@@ -95,6 +98,16 @@ def apply_stereo_reverb(mono: np.ndarray) -> np.ndarray:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="合成开机动画配音音轨（仓库已内置成品 assets/boot/asuna_boot.mp3）")
+    parser.add_argument("--clips-dir", type=Path, default=DEFAULT_CLIPS_DIR, help="干声 WAV 片段所在目录")
+    args = parser.parse_args()
+    clips_dir = args.clips_dir
+    if not clips_dir.is_dir():
+        raise FileNotFoundError(
+            f"未找到干声片段目录：{clips_dir}\n"
+            "请通过 --clips-dir 或环境变量 COLUMN_MATH_CLIPS_DIR 指定包含人声 WAV 片段的目录（仓库已直接内置成品 assets/boot/asuna_boot.mp3）。"
+        )
+
     n_total = int(TOTAL_SEC * SR)
     score = np.zeros((n_total, 2), dtype=np.float32)
     voice_stereo = np.zeros((n_total, 2), dtype=np.float32)
@@ -120,8 +133,8 @@ def main() -> None:
     add_tone(score, 5.70, 1.6, 1174.66, 0.04, pan=0.20, overtone=0.05)  # D6
 
     # 2) 亚丝娜干声人声（标准化响度 + 柔和空间混响）
-    v1 = load_wav_mono(CLIPS_DIR / "encourage_07_76.84_77.82.wav")  # 準備はいい？
-    v2 = load_wav_mono(CLIPS_DIR / "encourage_10_80.37_81.55.wav")  # あなたなら大丈夫！
+    v1 = load_wav_mono(clips_dir / "encourage_07_76.84_77.82.wav")  # 準備はいい？
+    v2 = load_wav_mono(clips_dir / "encourage_10_80.37_81.55.wav")  # あなたなら大丈夫！
 
     for v, t_start in [(v1, 1.68), (v2, 3.55)]:
         pk = max(float(np.abs(v).max()), 1e-6)
@@ -151,20 +164,21 @@ def main() -> None:
     if pk_mix > 0.92:
         mix = mix * (0.92 / pk_mix)
 
-    tmp_wav = CLIPS_DIR.parent / "asuna_boot_mix.wav"
-    pcm = np.clip(mix * 32767.0, -32768, 32767).astype(np.int16)
-    with wave.open(str(tmp_wav), "wb") as wf:
-        wf.setnchannels(2)
-        wf.setsampwidth(2)
-        wf.setframerate(SR)
-        wf.writeframes(pcm.tobytes())
-
     OUT_MP3.parent.mkdir(parents=True, exist_ok=True)
     ff = imageio_ffmpeg.get_ffmpeg_exe()
-    subprocess.run(
-        [ff, "-y", "-i", str(tmp_wav), "-c:a", "libmp3lame", "-b:a", "128k", "-ar", str(SR), str(OUT_MP3)],
-        check=True,
-    )
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp_wav = Path(tmpdir) / "asuna_boot_mix.wav"
+        pcm = np.clip(mix * 32767.0, -32768, 32767).astype(np.int16)
+        with wave.open(str(tmp_wav), "wb") as wf:
+            wf.setnchannels(2)
+            wf.setsampwidth(2)
+            wf.setframerate(SR)
+            wf.writeframes(pcm.tobytes())
+
+        subprocess.run(
+            [ff, "-y", "-i", str(tmp_wav), "-c:a", "libmp3lame", "-b:a", "128k", "-ar", str(SR), str(OUT_MP3)],
+            check=True,
+        )
     print("Built:", OUT_MP3, OUT_MP3.stat().st_size, "bytes")
 
 

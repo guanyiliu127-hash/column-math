@@ -1,0 +1,1346 @@
+# -*- coding: utf-8 -*-
+"""
+tutor_service.py — Column math v4.3.0 轻量推演代理与 Trace Forest 记忆服务 (纯 Python 标准库)
+
+职责：
+  1. 本地接口配置管理 (user_data/ai_config.json)：读取脱敏配置、原子更新、连通性测试。
+  2. OpenAI 兼容流式代理 (POST /api/ai/chat)：静态知识锚定 (SKG) + 三维画像注入 + SSE 透传。
+  3. Trace Forest 终身记忆引擎 (user_data/tutor_memory.json)：读取/保存记忆、对话提炼归档 (POST /api/memory/distill)。
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import re
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+APP_DIR = Path(__file__).resolve().parent
+USER_DATA_DIR = APP_DIR / "user_data"
+AI_CONFIG_FILE = USER_DATA_DIR / "ai_config.json"
+TUTOR_MEMORY_FILE = USER_DATA_DIR / "tutor_memory.json"
+
+MAX_TRACES = 500
+MAX_REFLECTIONS = 20
+MAX_HISTORY_SNAPSHOTS = 5
+SNAPSHOT_MIN_INTERVAL_SEC = 300
+MAX_BODY_BYTES = 2 * 1024 * 1024
+VALID_DW_STATUSES = {"unknown", "partially_known", "known_well"}
+VALID_TRACE_OUTCOMES = {"resolved", "partial", "unresolved", "explored"}
+
+DEFAULT_CONFIG: dict[str, Any] = {
+    "base_url": "https://api.deepseek.com/v1",
+    "model": "deepseek-chat",
+    "memory_model": "",
+    "temperature": 0.2,
+    "api_key": "",
+}
+
+_config_lock = threading.Lock()
+_memory_lock = threading.Lock()
+_last_memory_snapshot_ts = 0.0
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _atomic_write_json(target_path: Path, data: dict[str, Any]) -> None:
+    USER_DATA_DIR.mkdir(parents=True, exist_ok=True)
+    tmp_path = target_path.with_suffix(".json.tmp")
+    raw = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
+    tmp_path.write_bytes(raw)
+    os.replace(tmp_path, target_path)
+
+
+def write_atomic_with_history(
+    target_file: Path,
+    formatted_bytes: bytes,
+    history_dir: Path,
+    prefix: str,
+    last_snapshot_ts: float,
+    max_snapshots: int = MAX_HISTORY_SNAPSHOTS,
+    min_interval_sec: int = SNAPSHOT_MIN_INTERVAL_SEC,
+    force_snapshot: bool = False,
+) -> float:
+    """原子写入 JSON 文件并在 history_dir 中维护最多 max_snapshots 份滚动快照。"""
+    target_file.parent.mkdir(parents=True, exist_ok=True)
+    history_dir.mkdir(parents=True, exist_ok=True)
+
+    tmp_path = target_file.with_suffix(".json.tmp")
+    tmp_path.write_bytes(formatted_bytes)
+    os.replace(tmp_path, target_file)
+
+    now = time.time()
+    existing_snaps = list(history_dir.glob(f"{prefix}_*.json"))
+    if force_snapshot or (now - last_snapshot_ts >= min_interval_sec) or not existing_snaps:
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        snap_path = history_dir / f"{prefix}_{stamp}.json"
+        if snap_path.exists():
+            snap_path = history_dir / f"{prefix}_{stamp}_{int(now * 1000) % 1000:03d}.json"
+        snap_tmp = snap_path.with_suffix(".json.tmp")
+        snap_tmp.write_bytes(formatted_bytes)
+        os.replace(snap_tmp, snap_path)
+        last_snapshot_ts = now
+
+        snaps = sorted(
+            history_dir.glob(f"{prefix}_*.json"),
+            key=lambda p: (p.stat().st_mtime, p.name),
+            reverse=True,
+        )
+        for old in snaps[max_snapshots:]:
+            try:
+                old.unlink()
+            except OSError:
+                pass
+
+    return last_snapshot_ts
+
+
+def _write_memory_with_history(normalized: dict[str, Any], force_pre_shrink: bool = False) -> None:
+    global _last_memory_snapshot_ts
+    history_dir = USER_DATA_DIR / "history"
+    history_dir.mkdir(parents=True, exist_ok=True)
+
+    force_next = False
+    if force_pre_shrink and TUTOR_MEMORY_FILE.is_file():
+        try:
+            prev_raw = TUTOR_MEMORY_FILE.read_bytes()
+            prev_mem = _normalize_memory(json.loads(prev_raw.decode("utf-8")))
+            prev_dw = len(prev_mem.get("profile", {}).get("weaknesses") or [])
+            prev_tr = len(prev_mem.get("traces") or [])
+            next_dw = len(normalized.get("profile", {}).get("weaknesses") or [])
+            next_tr = len(normalized.get("traces") or [])
+            if next_dw < prev_dw or next_tr < prev_tr:
+                # 当记忆条目数量缩减（误删或覆盖导入）时，先强制保留一份修改前快照
+                _last_memory_snapshot_ts = write_atomic_with_history(
+                    TUTOR_MEMORY_FILE,
+                    prev_raw,
+                    history_dir,
+                    "tutor_memory",
+                    _last_memory_snapshot_ts,
+                    force_snapshot=True,
+                )
+                force_next = True
+        except Exception:
+            pass
+
+    formatted = json.dumps(normalized, ensure_ascii=False, indent=2).encode("utf-8")
+    _last_memory_snapshot_ts = write_atomic_with_history(
+        TUTOR_MEMORY_FILE,
+        formatted,
+        history_dir,
+        "tutor_memory",
+        _last_memory_snapshot_ts,
+        force_snapshot=force_next,
+    )
+
+
+def _mask_api_key(key: str) -> str:
+    s = str(key or "").strip()
+    if not s:
+        return ""
+    if len(s) <= 8:
+        return "*" * len(s)
+    return f"{s[:4]}...{s[-4:]}"
+
+
+def _clamp_temperature(val: Any, default: float = 0.2) -> float:
+    try:
+        num = float(val)
+    except (TypeError, ValueError):
+        return default
+    if num != num:  # NaN
+        return default
+    return round(max(0.0, min(2.0, num)), 2)
+
+
+def _normalize_config(raw: Any) -> dict[str, Any]:
+    src = raw if isinstance(raw, dict) else {}
+    base_url = str(src.get("base_url") or DEFAULT_CONFIG["base_url"]).strip().rstrip("/")
+    model = str(src.get("model") or DEFAULT_CONFIG["model"]).strip()
+    memory_model = str(src.get("memory_model") or "").strip()
+    temperature = _clamp_temperature(src.get("temperature"), DEFAULT_CONFIG["temperature"])
+    api_key = str(src.get("api_key") or "").strip()
+    return {
+        "base_url": base_url,
+        "model": model,
+        "memory_model": memory_model,
+        "temperature": temperature,
+        "api_key": api_key,
+    }
+
+
+def _public_config(cfg: dict[str, Any]) -> dict[str, Any]:
+    api_key = str(cfg.get("api_key") or "")
+    return {
+        "ok": True,
+        "base_url": cfg.get("base_url", ""),
+        "model": cfg.get("model", ""),
+        "memory_model": cfg.get("memory_model", ""),
+        "temperature": cfg.get("temperature", 0.2),
+        "has_api_key": bool(api_key),
+        "api_key_masked": _mask_api_key(api_key),
+    }
+
+
+def _load_config() -> dict[str, Any]:
+    with _config_lock:
+        if not AI_CONFIG_FILE.is_file():
+            return dict(DEFAULT_CONFIG)
+        try:
+            raw = json.loads(AI_CONFIG_FILE.read_text(encoding="utf-8"))
+            return _normalize_config(raw)
+        except Exception:
+            return dict(DEFAULT_CONFIG)
+
+
+def _save_config(payload: dict[str, Any]) -> dict[str, Any]:
+    with _config_lock:
+        current = dict(DEFAULT_CONFIG)
+        if AI_CONFIG_FILE.is_file():
+            try:
+                current = _normalize_config(json.loads(AI_CONFIG_FILE.read_text(encoding="utf-8")))
+            except Exception:
+                current = dict(DEFAULT_CONFIG)
+
+        base_url = str(payload.get("base_url") if "base_url" in payload else current["base_url"]).strip().rstrip("/")
+        model = str(payload.get("model") if "model" in payload else current["model"]).strip()
+        memory_model = str(payload.get("memory_model") if "memory_model" in payload else current["memory_model"]).strip()
+        temperature = _clamp_temperature(
+            payload.get("temperature") if "temperature" in payload else current["temperature"],
+            current["temperature"],
+        )
+
+        if payload.get("clear_api_key"):
+            api_key = ""
+        else:
+            incoming_key = str(payload.get("api_key") or "").strip()
+            api_key = incoming_key if incoming_key else str(current.get("api_key") or "")
+
+        next_cfg = {
+            "base_url": base_url,
+            "model": model,
+            "memory_model": memory_model,
+            "temperature": temperature,
+            "api_key": api_key,
+        }
+        _atomic_write_json(AI_CONFIG_FILE, next_cfg)
+        return _public_config(next_cfg)
+
+
+def _default_memory() -> dict[str, Any]:
+    return {
+        "version": 1,
+        "profile": {
+            "session_count": 0,
+            "weaknesses": [],
+            "pedagogical_reflections": [],
+        },
+        "traces": [],
+    }
+
+
+def _normalize_reflection_item(item: Any) -> dict[str, Any] | None:
+    if isinstance(item, str):
+        text = item.strip()
+        if not text:
+            return None
+        return {
+            "id": f"dr_{uuid.uuid4().hex[:8]}",
+            "content": text,
+            "updated_at": _utc_now_iso(),
+        }
+    if isinstance(item, dict):
+        text = str(item.get("content") or item.get("rule") or item.get("text") or "").strip()
+        if not text:
+            return None
+        rid = str(item.get("id") or f"dr_{uuid.uuid4().hex[:8]}").strip()
+        return {
+            "id": rid,
+            "content": text,
+            "updated_at": str(item.get("updated_at") or _utc_now_iso()),
+        }
+    return None
+
+
+def _normalize_weakness_item(item: Any) -> dict[str, Any] | None:
+    if not isinstance(item, dict):
+        return None
+    topic = str(item.get("topic") or "").strip()
+    misconception = str(item.get("misconception") or "").strip()
+    if not topic and not misconception:
+        return None
+    status = str(item.get("status") or "unknown").strip()
+    if status not in VALID_DW_STATUSES:
+        status = "unknown"
+    subject = str(item.get("subject") or "math_analysis").strip()
+    if subject not in ("math_analysis", "advanced_algebra"):
+        subject = "math_analysis"
+    card_ids = [str(c).strip() for c in (item.get("card_ids") or []) if str(c).strip()]
+    card_ids = list(dict.fromkeys(card_ids))
+    evidence_ids = [str(t).strip() for t in (item.get("evidence_trace_ids") or []) if str(t).strip()]
+    evidence_ids = list(dict.fromkeys(evidence_ids))
+    try:
+        streak = max(0, int(item.get("resolved_streak") or 0))
+    except (TypeError, ValueError):
+        streak = 0
+    return {
+        "id": str(item.get("id") or f"dw_{uuid.uuid4().hex[:8]}").strip(),
+        "topic": topic or "未命名薄弱点",
+        "subject": subject,
+        "card_ids": card_ids,
+        "status": status,
+        "misconception": misconception,
+        "evidence_trace_ids": evidence_ids,
+        "resolved_streak": streak,
+        "updated_at": str(item.get("updated_at") or _utc_now_iso()),
+    }
+
+
+def _normalize_trace_item(item: Any) -> dict[str, Any] | None:
+    if not isinstance(item, dict):
+        return None
+    summary = str(item.get("session_summary") or "").strip()
+    card_id = str(item.get("card_id") or "").strip()
+    if not summary and not card_id:
+        return None
+    subject = str(item.get("subject") or "math_analysis").strip()
+    if subject not in ("math_analysis", "advanced_algebra"):
+        subject = "math_analysis"
+    outcome = str(item.get("outcome") or "explored").strip()
+    if outcome not in VALID_TRACE_OUTCOMES:
+        outcome = "explored"
+    steps = [str(s).strip() for s in (item.get("key_steps") or []) if str(s).strip()][:8]
+    return {
+        "id": str(item.get("id") or f"tr_{uuid.uuid4().hex[:8]}").strip(),
+        "card_id": card_id,
+        "subject": subject,
+        "session_summary": summary,
+        "key_steps": steps,
+        "outcome": outcome,
+        "timestamp": str(item.get("timestamp") or _utc_now_iso()),
+    }
+
+
+def _normalize_memory(raw: Any) -> dict[str, Any]:
+    src = raw.get("memory") if isinstance(raw, dict) and isinstance(raw.get("memory"), dict) else raw
+    if not isinstance(src, dict):
+        return _default_memory()
+    prof_src = src.get("profile") if isinstance(src.get("profile"), dict) else {}
+    try:
+        session_count = max(0, int(prof_src.get("session_count") or 0))
+    except (TypeError, ValueError):
+        session_count = 0
+
+    weaknesses: list[dict[str, Any]] = []
+    seen_dw_ids: set[str] = set()
+    for raw_w in (prof_src.get("weaknesses") or []):
+        nw = _normalize_weakness_item(raw_w)
+        if nw and nw["id"] not in seen_dw_ids:
+            seen_dw_ids.add(nw["id"])
+            weaknesses.append(nw)
+
+    reflections: list[dict[str, Any]] = []
+    seen_dr_texts: set[str] = set()
+    for raw_r in (prof_src.get("pedagogical_reflections") or []):
+        nr = _normalize_reflection_item(raw_r)
+        if nr:
+            key = re.sub(r"\s+", " ", nr["content"]).lower()
+            if key not in seen_dr_texts:
+                seen_dr_texts.add(key)
+                reflections.append(nr)
+    if len(reflections) > MAX_REFLECTIONS:
+        reflections = reflections[-MAX_REFLECTIONS:]
+
+    traces: list[dict[str, Any]] = []
+    seen_tr_ids: set[str] = set()
+    for raw_t in (src.get("traces") or []):
+        nt = _normalize_trace_item(raw_t)
+        if nt and nt["id"] not in seen_tr_ids:
+            seen_tr_ids.add(nt["id"])
+            traces.append(nt)
+    if len(traces) > MAX_TRACES:
+        traces = traces[-MAX_TRACES:]
+
+    return {
+        "version": 1,
+        "profile": {
+            "session_count": session_count,
+            "weaknesses": weaknesses,
+            "pedagogical_reflections": reflections,
+        },
+        "traces": traces,
+    }
+
+
+def _load_memory_unlocked() -> dict[str, Any]:
+    if not TUTOR_MEMORY_FILE.is_file():
+        return _default_memory()
+    try:
+        raw = json.loads(TUTOR_MEMORY_FILE.read_text(encoding="utf-8"))
+        return _normalize_memory(raw)
+    except Exception:
+        return _default_memory()
+
+
+def _load_memory() -> dict[str, Any]:
+    with _memory_lock:
+        return _load_memory_unlocked()
+
+
+def _save_memory(raw: Any) -> dict[str, Any]:
+    with _memory_lock:
+        normalized = _normalize_memory(raw)
+        _write_memory_with_history(normalized, force_pre_shrink=True)
+        return normalized
+
+
+def _is_local_endpoint(base_url: str) -> bool:
+    try:
+        parsed = urllib.parse.urlparse(base_url)
+        host = (parsed.hostname or "").lower()
+        return host in ("127.0.0.1", "localhost", "::1")
+    except Exception:
+        return False
+
+
+def _build_completions_url(base_url: str) -> str:
+    clean = str(base_url or "").strip().rstrip("/")
+    if not clean:
+        raise ValueError("尚未配置 Base URL，请先在「推演接口配置」中填写。")
+    parsed = urllib.parse.urlparse(clean)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError("Base URL 格式无效，必须以 http:// 或 https:// 开头。")
+    if clean.endswith("/chat/completions"):
+        return clean
+    return f"{clean}/chat/completions"
+
+
+def _make_upstream_request(
+    url: str,
+    api_key: str,
+    payload: dict[str, Any],
+    timeout: float = 90.0,
+):
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "text/event-stream, application/json",
+        "User-Agent": "ColumnMath/4.3.0",
+    }
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+    return urllib.request.urlopen(req, timeout=timeout)
+
+
+def _format_http_error(exc: urllib.error.HTTPError) -> str:
+    status = getattr(exc, "code", 502)
+    detail = ""
+    try:
+        raw = exc.read(1024).decode("utf-8", errors="replace").strip()
+        if raw:
+            try:
+                err_obj = json.loads(raw)
+                if isinstance(err_obj, dict) and isinstance(err_obj.get("error"), dict):
+                    detail = str(err_obj["error"].get("message") or raw)
+                else:
+                    detail = str(err_obj.get("message") or err_obj.get("error") or raw)
+            except Exception:
+                detail = raw
+    except Exception:
+        detail = str(exc.reason or "")
+    detail = detail[:280]
+    return f"上游接口返回 HTTP {status}" + (f"：{detail}" if detail else "")
+
+
+_LATEX_NOISE_TOKENS = {
+    "frac", "left", "right", "begin", "end", "aligned", "text", "textbf",
+    "cdot", "quad", "qquad", "displaystyle", "limits", "mathrm", "mathbb",
+}
+
+
+def _tokenize_math_text(text: str) -> list[str]:
+    """纯标准库中英数学混排分词：英文/LaTeX 术语 + 汉字 2/3-gram。"""
+    s = str(text or "").lower()
+    if not s:
+        return []
+    tokens: list[str] = []
+    for word in re.findall(r"[a-z]{2,}", s):
+        if word not in _LATEX_NOISE_TOKENS:
+            tokens.append(word)
+    for run in re.findall(r"[\u4e00-\u9fff]+", s):
+        n = len(run)
+        if n == 1:
+            tokens.append(run)
+        else:
+            for i in range(n - 1):
+                tokens.append(run[i : i + 2])
+            for i in range(n - 2):
+                tokens.append(run[i : i + 3])
+    return tokens
+
+
+def _match_relevant_weaknesses(
+    memory: dict[str, Any],
+    entry: dict[str, Any],
+    graph_neighbors: Any = None,
+    limit: int = 6,
+) -> list[dict[str, Any]]:
+    eid = str(entry.get("id") or "").strip()
+    subj = str(entry.get("subject") or "").strip()
+    candidates = [
+        w for w in memory.get("profile", {}).get("weaknesses", [])
+        if isinstance(w, dict) and w.get("status") != "known_well"
+    ]
+    if not candidates:
+        return []
+
+    neighbor_terms = " ".join(
+        f"{nb.get('node_label', '')} {nb.get('chain_title', '')}"
+        for nb in (graph_neighbors or [])
+        if isinstance(nb, dict)
+    )
+    query_text = " ".join(
+        [
+            str(entry.get("title") or ""),
+            str(entry.get("topicTitle") or ""),
+            str(entry.get("topicStage") or ""),
+            str(entry.get("chapterTitle") or ""),
+            str(entry.get("sectionTitle") or ""),
+            " ".join(str(t) for t in (entry.get("tags") or [])),
+            str(entry.get("primary") or "")[:500],
+            neighbor_terms,
+        ]
+    )
+    title_topic_lower = " ".join(
+        [
+            str(entry.get("title") or ""),
+            str(entry.get("topicTitle") or ""),
+            str(entry.get("chapterTitle") or ""),
+            str(entry.get("sectionTitle") or ""),
+            " ".join(str(t) for t in (entry.get("tags") or [])),
+        ]
+    ).lower()
+
+    q_tokens = set(_tokenize_math_text(query_text))
+    doc_tf_list = [
+        Counter(_tokenize_math_text(f"{w.get('topic', '')} {w.get('topic', '')} {w.get('misconception', '')}"))
+        for w in candidates
+    ]
+    doc_lens = [sum(tf.values()) for tf in doc_tf_list]
+    n_docs = len(candidates)
+    avgdl = (sum(doc_lens) / n_docs) if n_docs > 0 else 1.0
+    if avgdl <= 0:
+        avgdl = 1.0
+
+    df_map: Counter[str] = Counter()
+    for tf in doc_tf_list:
+        for tok in tf:
+            df_map[tok] += 1
+
+    k1 = 1.5
+    b = 0.75
+    scored: list[tuple[float, dict[str, Any]]] = []
+
+    for w, tf_map, dl in zip(candidates, doc_tf_list, doc_lens):
+        card_hit = bool(eid and eid in (w.get("card_ids") or []))
+        topic_str = str(w.get("topic") or "").strip().lower()
+        subj_same = not subj or not w.get("subject") or w.get("subject") == subj
+        topic_hit = bool(subj_same and topic_str and len(topic_str) >= 2 and topic_str in title_topic_lower)
+
+        overlap = [tok for tok in q_tokens if tok in tf_map]
+        bm25 = 0.0
+        if overlap and dl > 0:
+            for tok in overlap:
+                df = df_map[tok]
+                idf = math.log(1.0 + (n_docs - df + 0.5) / (df + 0.5))
+                tf = tf_map[tok]
+                bm25 += idf * (tf * (k1 + 1.0)) / (tf + k1 * (1.0 - b + b * (dl / avgdl)))
+            if not subj_same:
+                bm25 *= 0.65
+
+        has_strong_latin = any(tok.isascii() and len(tok) >= 4 for tok in overlap)
+        semantic_hit = (len(overlap) >= 2 or (len(overlap) >= 1 and has_strong_latin)) and bm25 >= 1.2
+
+        if card_hit or topic_hit or semantic_hit:
+            total_score = bm25 + (100.0 if card_hit else 0.0) + (3.0 if topic_hit else 0.0)
+            reason = "本条目直接关联" if card_hit else ("同专题匹配" if topic_hit else "跨条目 BM25 相似检索")
+            enriched = dict(w)
+            enriched["_match_reason"] = reason
+            scored.append((total_score, enriched))
+
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    return [item for _, item in scored[:limit]]
+
+
+def _get_card_traces(memory: dict[str, Any], card_id: str, limit: int = 5) -> list[dict[str, Any]]:
+    if not card_id:
+        return []
+    hits = [t for t in memory.get("traces", []) if t.get("card_id") == card_id]
+    return hits[-limit:]
+
+
+def _format_graph_neighbors(graph_neighbors: Any) -> str:
+    if not isinstance(graph_neighbors, list) or not graph_neighbors:
+        return "（当前条目未命中预设图谱邻域节点）"
+    lines: list[str] = []
+    for nb in graph_neighbors[:12]:
+        if not isinstance(nb, dict):
+            continue
+        direction = str(nb.get("direction") or "related")
+        dir_label = {
+            "prerequisite": "前置依赖",
+            "dependent": "后续推演",
+            "equivalent": "等价转化",
+            "same_node": "同节点核心结论",
+        }.get(direction, "关联节点")
+        chain = str(nb.get("chain_title") or "").strip()
+        node_label = str(nb.get("node_label") or "").strip()
+        edge_label = str(nb.get("edge_label") or "").strip()
+        entries = nb.get("entries") or []
+        entry_titles = "；".join(
+            f"[{e.get('id', '')}] {e.get('title', '')}"
+            for e in entries[:3]
+            if isinstance(e, dict)
+        )
+        line = f"- {dir_label}｜{node_label}"
+        if edge_label:
+            line += f"（关系：{edge_label}）"
+        if chain:
+            line += f"｜所属链：{chain}"
+        if entry_titles:
+            line += f"｜关联条目：{entry_titles}"
+        lines.append(line)
+    return "\n".join(lines) if lines else "（当前条目未命中预设图谱邻域节点）"
+
+
+def _build_tutor_system_prompt(
+    mode: str,
+    entry: dict[str, Any],
+    graph_neighbors: Any,
+    memory: dict[str, Any],
+) -> str:
+    subj_name = "高等代数" if entry.get("subject") == "advanced_algebra" else "数学分析"
+    mode_norm = mode if mode in ("hint", "verify", "variant") else "hint"
+
+    matched_dw = _match_relevant_weaknesses(memory, entry, graph_neighbors=graph_neighbors)
+    recent_dr = (memory.get("profile", {}).get("pedagogical_reflections") or [])[-10:]
+    past_traces = _get_card_traces(memory, str(entry.get("id") or ""), limit=5)
+
+    dw_text = (
+        "\n".join(
+            f"- [{w['id']}] ({w['status']} | {w.get('_match_reason', '关联')}) {w['topic']}：{w['misconception']}"
+            for w in matched_dw
+        )
+        if matched_dw
+        else "（暂无命中未攻克薄弱点）"
+    )
+    dr_text = (
+        "\n".join(f"- {r['content']}" for r in recent_dr if r.get("content"))
+        if recent_dr
+        else "（暂无记录）"
+    )
+    trace_text = (
+        "\n".join(
+            f"- {t['timestamp']} [{t['outcome']}] {t['session_summary']}"
+            for t in past_traces
+        )
+        if past_traces
+        else "（本条目尚无历史推演记录）"
+    )
+
+    secondary = str(entry.get("secondary") or "").strip()
+    if mode_norm == "hint":
+        solution_block = (
+            f"【参考解答（仅作内部核验基准，严禁向学习者直接泄露完整证明、最终结论或完整构造步骤）】\n"
+            f"{secondary or '（本题暂无参考解答文本）'}"
+        )
+        mode_instruction = (
+            "当前模式：提示思路（hint）。\n"
+            "严格要求：\n"
+            "1. 绝对禁止直接写出完整证明过程、完整解答或一步到位的核心构造公式。\n"
+            "2. 仅给出 1–2 条克制的构造方向、可用引理/定理名称或边界检查提示。\n"
+            "3. 末尾提出 1 个聚焦的微问题，引导学习者自己写出下一步关键推导。"
+        )
+    elif mode_norm == "verify":
+        solution_block = (
+            f"【参考解答（核验对照基准）】\n"
+            f"{secondary or '（本题暂无参考解答文本）'}"
+        )
+        mode_instruction = (
+            "当前模式：核验推导（verify）。\n"
+            "严格要求：\n"
+            "1. 逐行审阅学习者的推导草稿，明确逐条标注 `[成立]`、`[逻辑缺口]`、`[条件遗漏]` 或 `[计算有误]`。\n"
+            "2. 重点核查定理使用前提（如闭区间连续性、一致收敛、可微性、矩阵秩/可逆条件、端点或特例讨论）。\n"
+            "3. 若存在漏洞，指出缺口所在位置与需补全的引理条件，不直接整段代写。"
+        )
+    else:
+        solution_block = (
+            f"【原题参考解答】\n"
+            f"{secondary or '（本题暂无参考解答文本）'}"
+        )
+        mode_instruction = (
+            "当前模式：同源变式（variant）。\n"
+            "严格要求：\n"
+            "1. 基于当前条目的核心思想与命中的未攻克薄弱点 Dw，构造 1 道同源变式题（例如弱化/改写边界条件、交换极限/积分顺序、改变维度或参数反例）。\n"
+            "2. 若学习者随后提交解答，再按核验标准点评；首次出题时仅给出「变式题面」与至多 1 句「思考切入点」，不直接剧透解答。"
+        )
+
+    tags_str = "、".join(str(t) for t in (entry.get("tags") or []))
+    entry_meta = " · ".join(
+        p
+        for p in [
+            subj_name,
+            str(entry.get("chapterTitle") or ""),
+            str(entry.get("sectionTitle") or ""),
+            str(entry.get("topicTitle") or ""),
+            str(entry.get("type") or ""),
+            str(entry.get("difficulty") or ""),
+        ]
+        if p
+    )
+
+    return (
+        "你是考研数学（数学分析、高等代数）助教，正在「Column math 纸墨工作台」中以学术边注形式批注学习者的演草推导。\n"
+        "全局硬性约束：\n"
+        "- 严格使用严谨、克制的考研数学与教科书语体，直入数学结构与逻辑本身。\n"
+        "- 严禁使用任何表情符号（Emoji）、装饰符号、感叹号客套或营销鼓励语（如“好问题”“太棒了”“你很聪明”“开启学习之旅”等）。\n"
+        "- 所有数学公式必须严格使用标准 LaTeX：行内公式用 `$...$`，独立公式块用 `$$...$$`，不要使用 `\\(...\\)` 或 `\\[...\\]`。\n"
+        "- 若引用【前置与关联依赖链（SKG）】中的定理或条目，可保留其精确编号（如 `MA-CORE-7.1-01`），前端会自动生成原文直达链接。\n\n"
+        f"{mode_instruction}\n\n"
+        f"【当前条目全文】\n"
+        f"编号：{entry.get('id', '')}\n"
+        f"标题：{entry.get('title', '')}\n"
+        f"归属：{entry_meta}\n"
+        + (f"标签：{tags_str}\n" if tags_str else "")
+        + f"陈述：\n{entry.get('primary', '')}\n\n"
+        f"{solution_block}\n\n"
+        f"【前置与关联依赖链（SKG）】\n{_format_graph_neighbors(graph_neighbors)}\n\n"
+        f"【命中的未攻克薄弱点 Dw】\n{dw_text}\n\n"
+        f"【最近教学反思 Dr】\n{dr_text}\n\n"
+        f"【本条目历史推演轨迹】\n{trace_text}\n"
+    )
+
+
+_LATEX_T_COMMANDS = (
+    "text", "theta", "times", "to", "tan", "triangle", "tau", "top", "tilde", "tfrac", "tag"
+)
+_LATEX_R_COMMANDS = ("right", "rho", "rangle", "rceil", "rfloor", "rightarrow", "Rightarrow")
+_LATEX_N_COMMANDS = ("nabla", "neq", "not", "nu", "natural", "newline", "nmid")
+
+
+def _repair_json_string_escapes(candidate: str) -> str:
+    """容错修复大模型输出 JSON 中未双转义的 LaTeX 反斜杠（如 \\varepsilon、\\forall、\\sum）。"""
+    out: list[str] = []
+    in_string = False
+    i = 0
+    n = len(candidate)
+
+    while i < n:
+        ch = candidate[i]
+        if not in_string:
+            out.append(ch)
+            if ch == '"':
+                in_string = True
+            i += 1
+            continue
+
+        if ch == '"':
+            in_string = False
+            out.append(ch)
+            i += 1
+            continue
+
+        if ch == "\\":
+            if i + 1 >= n:
+                out.append("\\\\")
+                i += 1
+                continue
+            nxt = candidate[i + 1]
+            if nxt in ('"', "\\", "/"):
+                out.append("\\" + nxt)
+                i += 2
+                continue
+            if nxt == "u" and i + 5 < n and all(c in "0123456789abcdefABCDEF" for c in candidate[i + 2 : i + 6]):
+                out.append(candidate[i : i + 6])
+                i += 6
+                continue
+            tail = candidate[i + 1 :]
+            if nxt in ("b", "f"):
+                # 数学总结中 \b / \f 几乎总是未转义的 \forall / \frac / \beta / \binom
+                if len(tail) > 1 and tail[1].isalpha():
+                    out.append("\\\\" + nxt)
+                    i += 2
+                    continue
+                out.append("\\" + nxt)
+                i += 2
+                continue
+            if nxt == "t":
+                if any(tail[1:].startswith(cmd[1:]) for cmd in _LATEX_T_COMMANDS):
+                    out.append("\\\\t")
+                    i += 2
+                    continue
+                out.append("\\t")
+                i += 2
+                continue
+            if nxt == "r":
+                if any(tail[1:].startswith(cmd[1:]) for cmd in _LATEX_R_COMMANDS):
+                    out.append("\\\\r")
+                    i += 2
+                    continue
+                out.append("\\r")
+                i += 2
+                continue
+            if nxt == "n":
+                if any(tail[1:].startswith(cmd[1:]) for cmd in _LATEX_N_COMMANDS):
+                    out.append("\\\\n")
+                    i += 2
+                    continue
+                out.append("\\n")
+                i += 2
+                continue
+            # 其余所有非标准 JSON 转义（\varepsilon、\sum、\alpha、\underline 等）统一补双斜杠
+            out.append("\\\\" + nxt)
+            i += 2
+            continue
+
+        out.append(ch)
+        i += 1
+
+    repaired = "".join(out)
+    # 顺带清理对象或数组末尾可能多出的尾逗号
+    repaired = re.sub(r",\s*([}\]])", r"\1", repaired)
+    return repaired
+
+
+def _has_accidental_control_chars(obj: Any) -> bool:
+    if isinstance(obj, str):
+        return "\x08" in obj or "\x0c" in obj
+    if isinstance(obj, list):
+        return any(_has_accidental_control_chars(x) for x in obj)
+    if isinstance(obj, dict):
+        return any(_has_accidental_control_chars(v) for v in obj.values())
+    return False
+
+
+def _extract_json_object(raw_text: str) -> dict[str, Any]:
+    text = str(raw_text or "").strip()
+    if not text:
+        raise ValueError("模型未返回可解析内容")
+    # 剥离 ```json ... ``` 包裹
+    fenced = re.search(r"```(?:json)?\s*([\s\S]*?)```", text, flags=re.IGNORECASE)
+    if fenced:
+        text = fenced.group(1).strip()
+    start = text.find("{")
+    end = text.rfind("}")
+    if start == -1 or end == -1 or end <= start:
+        raise ValueError("模型输出中未找到有效 JSON 对象")
+    candidate = text[start : end + 1]
+    try:
+        parsed = json.loads(candidate)
+        if not _has_accidental_control_chars(parsed):
+            return parsed
+    except json.JSONDecodeError:
+        pass
+
+    repaired = _repair_json_string_escapes(candidate)
+    parsed = json.loads(repaired, strict=False)
+    if not isinstance(parsed, dict):
+        raise ValueError("模型输出 JSON 根节点必须为对象")
+    return parsed
+
+
+def _find_matching_weakness(
+    weaknesses: list[dict[str, Any]],
+    target_id: str,
+    topic: str,
+    subject: str,
+    card_id: str,
+) -> dict[str, Any] | None:
+    if target_id:
+        for w in weaknesses:
+            if w["id"] == target_id:
+                return w
+    norm_topic = re.sub(r"\s+", "", topic.lower())
+    for w in weaknesses:
+        if w.get("subject") != subject:
+            continue
+        w_topic = re.sub(r"\s+", "", str(w.get("topic") or "").lower())
+        if norm_topic and w_topic and (norm_topic == w_topic or norm_topic in w_topic or w_topic in norm_topic):
+            if not card_id or card_id in (w.get("card_ids") or []) or norm_topic == w_topic:
+                return w
+    return None
+
+
+def _distill_memory_with_llm(payload: dict[str, Any]) -> dict[str, Any]:
+    cfg = _load_config()
+    url = _build_completions_url(cfg["base_url"])
+    api_key = cfg["api_key"]
+    if not api_key and not _is_local_endpoint(cfg["base_url"]):
+        raise ValueError("尚未配置 API Key，请先在「推演接口配置」中填写。")
+
+    model_name = cfg["memory_model"] or cfg["model"]
+    if not model_name:
+        raise ValueError("尚未配置推演模型或记忆归档模型。")
+
+    entry = payload.get("entry") if isinstance(payload.get("entry"), dict) else {}
+    messages = payload.get("messages") if isinstance(payload.get("messages"), list) else []
+    mode = str(payload.get("mode") or "hint")
+
+    cleaned_turns = [
+        f"{'学习者' if m.get('role') == 'user' else '批注'}：{str(m.get('content') or '').strip()}"
+        for m in messages
+        if isinstance(m, dict) and str(m.get("content") or "").strip()
+    ]
+    if not cleaned_turns:
+        raise ValueError("当前推演草稿为空，无法归档。")
+
+    card_id = str(entry.get("id") or "").strip()
+    subject = str(entry.get("subject") or "math_analysis").strip()
+    if subject not in ("math_analysis", "advanced_algebra"):
+        subject = "math_analysis"
+
+    memory_snapshot = _load_memory()
+    matched_dw = _match_relevant_weaknesses(memory_snapshot, entry)
+    dw_context = (
+        "\n".join(
+            f"- id={w['id']} | status={w['status']} | topic={w['topic']} | misconception={w['misconception']}"
+            for w in matched_dw
+        )
+        if matched_dw
+        else "（无）"
+    )
+
+    distill_system = (
+        "你是学术记忆归档分析器，负责将学习者在考研数学条目下的演草推演对话提炼为严格 JSON。\n"
+        "只输出一个合法 JSON 对象，不得包含 Markdown 以外的解释文字或表情符号。\n"
+        "JSON Schema：\n"
+        "{\n"
+        '  "session_summary": "一句克制准确的学术总结（20-80字）",\n'
+        '  "key_steps": ["本轮核心推导或暴露的关键步骤/节点，1-5条"],\n'
+        '  "outcome": "resolved | partial | unresolved | explored",\n'
+        '  "weakness_updates": [\n'
+        "    {\n"
+        '      "action": "add | progress | resolve | reopen",\n'
+        '      "target_id": "若命中下方已有 Dw 则填其 id，否则留空字符串",\n'
+        '      "topic": "具体数学知识点名称",\n'
+        '      "misconception": "具体逻辑错因、边界遗漏或概念混淆",\n'
+        '      "card_ids": ["关联条目ID"]\n'
+        "    }\n"
+        "  ],\n"
+        '  "pedagogical_reflection": "可选：仅当对话体现出明确有效的提示策略或反复出现的审题习惯时写1句，否则空字符串"\n'
+        "}\n"
+        "严格规则：\n"
+        "- 仅当学习者明确纠正了原有错因、并独立完成关键推导时，才可输出 outcome=resolved 且对对应 Dw 标记 action=resolve。\n"
+        "- 若仅在提示下部分修正或思路尚未完整闭环，用 outcome=partial 与 action=progress。\n"
+        "- 若暴露新错因用 action=add；若已掌握项再次犯错用 action=reopen。\n"
+        "- 若本轮未暴露任何错因且无待更新薄弱点，weakness_updates 可为空数组 []。\n"
+        "- 所有 JSON 字符串内的 LaTeX 反斜杠必须双写转义（例如 \\\\varepsilon、\\\\forall、\\\\sum）。"
+    )
+
+    distill_user = (
+        f"条目：{card_id}｜{entry.get('title', '')}\n"
+        f"学科：{subject}｜专题：{entry.get('topicTitle', '')}｜章节：{entry.get('chapterTitle', '')}\n"
+        f"推演模式：{mode}\n"
+        f"已有相关 Dw：\n{dw_context}\n\n"
+        f"本轮对话记录：\n" + "\n\n".join(cleaned_turns)
+    )
+
+    req_body = {
+        "model": model_name,
+        "temperature": 0.1,
+        "max_tokens": 1024,
+        "stream": False,
+        "messages": [
+            {"role": "system", "content": distill_system},
+            {"role": "user", "content": distill_user},
+        ],
+    }
+
+    with _make_upstream_request(url, api_key, req_body, timeout=60.0) as resp:
+        resp_json = json.loads(resp.read().decode("utf-8"))
+
+    choices = resp_json.get("choices") or []
+    content = ""
+    if choices and isinstance(choices[0], dict):
+        msg = choices[0].get("message") or {}
+        content = str(msg.get("content") or "")
+    parsed = _extract_json_object(content)
+
+    now_iso = _utc_now_iso()
+    trace_id = f"tr_{uuid.uuid4().hex[:8]}"
+    outcome = str(parsed.get("outcome") or "explored").strip()
+    if outcome not in VALID_TRACE_OUTCOMES:
+        outcome = "explored"
+
+    new_trace = _normalize_trace_item(
+        {
+            "id": trace_id,
+            "card_id": card_id,
+            "subject": subject,
+            "session_summary": str(parsed.get("session_summary") or "完成一轮演草推敲。").strip(),
+            "key_steps": parsed.get("key_steps") or [],
+            "outcome": outcome,
+            "timestamp": now_iso,
+        }
+    )
+
+    with _memory_lock:
+        mem = _load_memory_unlocked()
+        mem["profile"]["session_count"] = int(mem["profile"].get("session_count") or 0) + 1
+        if new_trace:
+            mem["traces"].append(new_trace)
+            if len(mem["traces"]) > MAX_TRACES:
+                mem["traces"] = mem["traces"][-MAX_TRACES:]
+
+        weaknesses = mem["profile"]["weaknesses"]
+        raw_updates = parsed.get("weakness_updates") or []
+        if isinstance(raw_updates, list):
+            for upd in raw_updates:
+                if not isinstance(upd, dict):
+                    continue
+                action = str(upd.get("action") or "add").strip().lower()
+                target_id = str(upd.get("target_id") or "").strip()
+                topic = str(upd.get("topic") or entry.get("topicTitle") or entry.get("title") or "").strip()
+                misconception = str(upd.get("misconception") or "").strip()
+                upd_cards = [str(c).strip() for c in (upd.get("card_ids") or []) if str(c).strip()]
+                if card_id and card_id not in upd_cards:
+                    upd_cards.insert(0, card_id)
+
+                existing = _find_matching_weakness(weaknesses, target_id, topic, subject, card_id)
+
+                if action == "resolve":
+                    # 仅当学习者明确纠正错因并独立完成关键推导时跃迁为 known_well
+                    if existing and outcome == "resolved":
+                        existing["status"] = "known_well"
+                        existing["resolved_streak"] = int(existing.get("resolved_streak") or 0) + 1
+                        existing["updated_at"] = now_iso
+                        for cid in upd_cards:
+                            if cid not in existing["card_ids"]:
+                                existing["card_ids"].append(cid)
+                        if trace_id not in existing["evidence_trace_ids"]:
+                            existing["evidence_trace_ids"].append(trace_id)
+                elif action == "progress":
+                    if existing:
+                        if existing["status"] == "unknown":
+                            existing["status"] = "partially_known"
+                        if misconception:
+                            existing["misconception"] = misconception
+                        existing["updated_at"] = now_iso
+                        for cid in upd_cards:
+                            if cid not in existing["card_ids"]:
+                                existing["card_ids"].append(cid)
+                        if trace_id not in existing["evidence_trace_ids"]:
+                            existing["evidence_trace_ids"].append(trace_id)
+                    elif misconception or topic:
+                        nw = _normalize_weakness_item(
+                            {
+                                "id": f"dw_{uuid.uuid4().hex[:8]}",
+                                "topic": topic,
+                                "subject": subject,
+                                "card_ids": upd_cards,
+                                "status": "partially_known",
+                                "misconception": misconception or "思路尚待独立闭环",
+                                "evidence_trace_ids": [trace_id],
+                                "resolved_streak": 0,
+                                "updated_at": now_iso,
+                            }
+                        )
+                        if nw:
+                            weaknesses.append(nw)
+                else:  # add / reopen
+                    if existing:
+                        existing["status"] = "unknown"
+                        existing["resolved_streak"] = 0
+                        if misconception:
+                            existing["misconception"] = misconception
+                        existing["updated_at"] = now_iso
+                        for cid in upd_cards:
+                            if cid not in existing["card_ids"]:
+                                existing["card_ids"].append(cid)
+                        if trace_id not in existing["evidence_trace_ids"]:
+                            existing["evidence_trace_ids"].append(trace_id)
+                    elif misconception or topic:
+                        nw = _normalize_weakness_item(
+                            {
+                                "id": f"dw_{uuid.uuid4().hex[:8]}",
+                                "topic": topic,
+                                "subject": subject,
+                                "card_ids": upd_cards,
+                                "status": "unknown",
+                                "misconception": misconception or "推导存在逻辑缺口或条件遗漏",
+                                "evidence_trace_ids": [trace_id],
+                                "resolved_streak": 0,
+                                "updated_at": now_iso,
+                            }
+                        )
+                        if nw:
+                            weaknesses.append(nw)
+
+        refl_text = str(parsed.get("pedagogical_reflection") or "").strip()
+        if refl_text:
+            refl_norm = re.sub(r"\s+", " ", refl_text).lower()
+            existing_norms = {
+                re.sub(r"\s+", " ", str(r.get("content") or "")).lower()
+                for r in mem["profile"]["pedagogical_reflections"]
+            }
+            if refl_norm not in existing_norms:
+                nr = _normalize_reflection_item(
+                    {"id": f"dr_{uuid.uuid4().hex[:8]}", "content": refl_text, "updated_at": now_iso}
+                )
+                if nr:
+                    mem["profile"]["pedagogical_reflections"].append(nr)
+                    if len(mem["profile"]["pedagogical_reflections"]) > MAX_REFLECTIONS:
+                        mem["profile"]["pedagogical_reflections"] = mem["profile"]["pedagogical_reflections"][
+                            -MAX_REFLECTIONS:
+                        ]
+
+        normalized = _normalize_memory(mem)
+        _write_memory_with_history(normalized, force_pre_shrink=False)
+        return {"ok": True, "trace": new_trace, "memory": normalized}
+
+
+def _read_json_body(handler: Any) -> dict[str, Any]:
+    length_raw = handler.headers.get("Content-Length", "0")
+    try:
+        length = int(length_raw)
+    except ValueError:
+        raise ValueError("Invalid Content-Length")
+    if length <= 0 or length > MAX_BODY_BYTES:
+        raise ValueError("Invalid payload size")
+    raw = handler.rfile.read(length)
+    parsed = json.loads(raw.decode("utf-8"))
+    if not isinstance(parsed, dict):
+        raise ValueError("Payload must be a JSON object")
+    return parsed
+
+
+def _send_sse_event(handler: Any, data_str: str) -> bool:
+    try:
+        payload = f"data: {data_str}\n\n".encode("utf-8")
+        handler.wfile.write(payload)
+        handler.wfile.flush()
+        return True
+    except (BrokenPipeError, ConnectionResetError, OSError):
+        return False
+
+
+def _handle_ai_chat_stream(handler: Any, payload: dict[str, Any]) -> None:
+    cfg = _load_config()
+    try:
+        url = _build_completions_url(cfg["base_url"])
+    except ValueError as exc:
+        handler._send_json(400, {"ok": False, "error": str(exc)})
+        return
+
+    api_key = cfg["api_key"]
+    if not api_key and not _is_local_endpoint(cfg["base_url"]):
+        handler._send_json(400, {"ok": False, "error": "尚未配置 API Key，请先打开「推演接口配置」。"})
+        return
+
+    model_name = cfg["model"]
+    if not model_name:
+        handler._send_json(400, {"ok": False, "error": "尚未配置推演模型名称。"})
+        return
+
+    mode = str(payload.get("mode") or "hint").strip()
+    entry = payload.get("entry") if isinstance(payload.get("entry"), dict) else {}
+    graph_neighbors = payload.get("graph_neighbors") or []
+    raw_messages = payload.get("messages") if isinstance(payload.get("messages"), list) else []
+
+    chat_messages: list[dict[str, str]] = []
+    for m in raw_messages[-16:]:
+        if not isinstance(m, dict):
+            continue
+        role = "assistant" if m.get("role") == "assistant" else "user"
+        content = str(m.get("content") or "").strip()
+        if content:
+            chat_messages.append({"role": role, "content": content})
+
+    if not chat_messages:
+        fallback_input = str(payload.get("user_input") or "").strip()
+        if fallback_input:
+            chat_messages.append({"role": "user", "content": fallback_input})
+
+    if not chat_messages:
+        handler._send_json(400, {"ok": False, "error": "推演输入不能为空。"})
+        return
+
+    memory = _load_memory()
+    system_prompt = _build_tutor_system_prompt(mode, entry, graph_neighbors, memory)
+
+    upstream_payload = {
+        "model": model_name,
+        "temperature": cfg["temperature"],
+        "stream": True,
+        "messages": [{"role": "system", "content": system_prompt}, *chat_messages],
+    }
+
+    try:
+        upstream_resp = _make_upstream_request(url, api_key, upstream_payload, timeout=120.0)
+    except urllib.error.HTTPError as exc:
+        handler._send_json(502, {"ok": False, "error": _format_http_error(exc)})
+        return
+    except urllib.error.URLError as exc:
+        handler._send_json(502, {"ok": False, "error": f"连接上游接口失败：{exc.reason}"})
+        return
+    except Exception as exc:
+        handler._send_json(502, {"ok": False, "error": f"请求推演接口异常：{exc}"})
+        return
+
+    handler.send_response(200)
+    handler.send_header("Content-Type", "text/event-stream; charset=utf-8")
+    handler.send_header("Cache-Control", "no-cache, no-store")
+    handler.send_header("X-Accel-Buffering", "no")
+    handler.end_headers()
+
+    saw_done = False
+    try:
+        with upstream_resp:
+            for raw_line in upstream_resp:
+                line = raw_line.decode("utf-8", errors="replace").rstrip("\r\n")
+                if not line or line.startswith(":"):
+                    continue
+                if line.startswith("data:"):
+                    data_part = line[5:].strip()
+                    if not data_part:
+                        continue
+                    if data_part == "[DONE]":
+                        saw_done = True
+                        _send_sse_event(handler, "[DONE]")
+                        break
+                    if not _send_sse_event(handler, data_part):
+                        break
+        if not saw_done:
+            _send_sse_event(handler, "[DONE]")
+    except (BrokenPipeError, ConnectionResetError, OSError):
+        pass
+    except Exception as exc:
+        err_json = json.dumps({"error": str(exc)}, ensure_ascii=False)
+        _send_sse_event(handler, err_json)
+        _send_sse_event(handler, "[DONE]")
+
+
+def _handle_ai_test(payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    saved = _load_config()
+    base_url = str(payload.get("base_url") or saved["base_url"]).strip().rstrip("/")
+    model_name = str(payload.get("model") or saved["model"]).strip()
+    incoming_key = str(payload.get("api_key") or "").strip()
+    api_key = "" if payload.get("clear_api_key") else (incoming_key or saved["api_key"])
+
+    url = _build_completions_url(base_url)
+    if not api_key and not _is_local_endpoint(base_url):
+        return 400, {"ok": False, "error": "尚未填写 API Key。"}
+    if not model_name:
+        return 400, {"ok": False, "error": "尚未填写模型名称。"}
+
+    test_body = {
+        "model": model_name,
+        "messages": [{"role": "user", "content": "ping"}],
+        "max_tokens": 8,
+        "temperature": 0,
+        "stream": False,
+    }
+    t0 = time.monotonic()
+    try:
+        with _make_upstream_request(url, api_key, test_body, timeout=20.0) as resp:
+            raw_data = resp.read().decode("utf-8", errors="replace")
+        latency_ms = int((time.monotonic() - t0) * 1000)
+        parsed = json.loads(raw_data)
+        preview = ""
+        choices = parsed.get("choices") or []
+        if choices and isinstance(choices[0], dict):
+            msg = choices[0].get("message") or {}
+            preview = str(msg.get("content") or "").strip()[:60]
+        return 200, {
+            "ok": True,
+            "model": parsed.get("model") or model_name,
+            "latency_ms": latency_ms,
+            "reply_preview": preview,
+        }
+    except urllib.error.HTTPError as exc:
+        return 502, {"ok": False, "error": _format_http_error(exc)}
+    except urllib.error.URLError as exc:
+        return 502, {"ok": False, "error": f"网络不可达或地址无效：{exc.reason}"}
+    except Exception as exc:
+        return 502, {"ok": False, "error": f"连通性测试异常：{exc}"}
+
+
+def handle_get(handler: Any, path_only: str) -> bool:
+    if path_only == "/api/ai/config":
+        cfg = _load_config()
+        handler._send_json(200, _public_config(cfg))
+        return True
+
+    if path_only == "/api/memory":
+        mem = _load_memory()
+        handler._send_json(200, {"ok": True, **mem})
+        return True
+
+    return False
+
+
+def handle_post(handler: Any, path_only: str) -> bool:
+    if path_only == "/api/ai/config":
+        try:
+            payload = _read_json_body(handler)
+            res = _save_config(payload)
+            handler._send_json(200, res)
+        except Exception as exc:
+            handler._send_json(400, {"ok": False, "error": str(exc)})
+        return True
+
+    if path_only == "/api/ai/test":
+        try:
+            length = int(handler.headers.get("Content-Length", "0") or "0")
+            payload = _read_json_body(handler) if length > 0 else {}
+            status, res = _handle_ai_test(payload)
+            handler._send_json(status, res)
+        except Exception as exc:
+            handler._send_json(400, {"ok": False, "error": str(exc)})
+        return True
+
+    if path_only == "/api/ai/chat":
+        try:
+            payload = _read_json_body(handler)
+        except Exception as exc:
+            handler._send_json(400, {"ok": False, "error": str(exc)})
+            return True
+        _handle_ai_chat_stream(handler, payload)
+        return True
+
+    if path_only == "/api/memory":
+        try:
+            payload = _read_json_body(handler)
+            saved = _save_memory(payload)
+            handler._send_json(200, {"ok": True, **saved})
+        except Exception as exc:
+            handler._send_json(400, {"ok": False, "error": str(exc)})
+        return True
+
+    if path_only == "/api/memory/distill":
+        try:
+            payload = _read_json_body(handler)
+            res = _distill_memory_with_llm(payload)
+            handler._send_json(200, res)
+        except urllib.error.HTTPError as exc:
+            handler._send_json(502, {"ok": False, "error": _format_http_error(exc)})
+        except urllib.error.URLError as exc:
+            handler._send_json(502, {"ok": False, "error": f"连接归档模型失败：{exc.reason}"})
+        except Exception as exc:
+            handler._send_json(400, {"ok": False, "error": str(exc)})
+        return True
+
+    return False

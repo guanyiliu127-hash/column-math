@@ -1002,6 +1002,12 @@
       : "";
 
     const isL4Focused = CM.state.layer4Open && CM.state.layer4EntryId === item.id;
+    const dwBoost = CM.tutor && typeof CM.tutor.getWeaknessBoostMap === "function"
+      ? (CM.tutor.getWeaknessBoostMap()[item.id] || 0)
+      : 0;
+    const dwMetaHtml = dwBoost > 0
+      ? '<span class="meta-sep">·</span><span class="card-dw-indicator" title="错因档案中有待巩固薄弱点"><span class="tutor-dot is-review"></span>待巩固</span>'
+      : "";
 
     return (
       '<article class="entry-item math-card tier-' +
@@ -1015,6 +1021,7 @@
       metaSegments.join('<span class="meta-sep">·</span>') +
       '<span class="srs-badge-slot">' +
       (statusMetaHtml ? '<span class="meta-sep">·</span>' + statusMetaHtml : "") +
+      dwMetaHtml +
       "</span>" +
       "</div>" +
       '<div class="entry-tools">' +
@@ -1326,7 +1333,61 @@
     return false;
   }
 
+  function savePreFocusScopeIfNeeded() {
+    if (CM.state.focusedEntryId) return;
+    if (CM.state.layerDepth !== "desk") {
+      CM.state.preFocusScope = null;
+      return;
+    }
+    CM.state.preFocusScope = {
+      subject: CM.state.activeSubject,
+      appMode: CM.state.appMode,
+      practiceNavBy: CM.state.practiceNavBy,
+      selectedTopic: CM.state.selectedTopic,
+      selectedStage: CM.state.selectedStage,
+      selectedVol: CM.state.selectedVol,
+      selectedChap: CM.state.selectedChap,
+      selectedSec: CM.state.selectedSec,
+      statusFilter: CM.state.statusFilter
+    };
+  }
+
+  function restoreScopeAfterFocus(prevFocusedId, forceStayOnDesk) {
+    const saved = CM.state.preFocusScope;
+    CM.state.preFocusScope = null;
+    if (saved && saved.subject === CM.state.activeSubject) {
+      CM.state.appMode = saved.appMode;
+      CM.state.practiceNavBy = saved.practiceNavBy;
+      CM.state.selectedTopic = saved.selectedTopic;
+      CM.state.selectedStage = saved.selectedStage;
+      CM.state.selectedVol = saved.selectedVol;
+      CM.state.selectedChap = saved.selectedChap;
+      CM.state.selectedSec = saved.selectedSec;
+      if (!forceStayOnDesk) {
+        CM.state.statusFilter = saved.statusFilter;
+      }
+      return true;
+    }
+    if (prevFocusedId) {
+      const item = CM.state.entryIndex.get(prevFocusedId);
+      if (item) {
+        if (CM.filter.isTopicNavActive(CM.state) && item.topicId) {
+          CM.state.selectedTopic = item.topicId;
+          CM.state.selectedStage = "all";
+          return true;
+        }
+        if (!CM.filter.isTopicNavActive(CM.state) && item.chapterSlug) {
+          CM.state.selectedChap = item.chapterSlug;
+          CM.state.selectedSec = "all";
+          return true;
+        }
+      }
+    }
+    return ensureActiveScopeOrHub(Boolean(forceStayOnDesk));
+  }
+
   function resetAllFilters() {
+    const prevFocus = CM.state.focusedEntryId;
     CM.state.focusedEntryId = null;
     CM.state.statusFilter = "all";
     CM.state.selectedStage = "all";
@@ -1343,10 +1404,13 @@
     const searchInput = document.getElementById("searchInput");
     if (searchInput) searchInput.value = "";
 
+    const hasScope = prevFocus
+      ? restoreScopeAfterFocus(prevFocus, true)
+      : ensureActiveScopeOrHub(true);
     syncNavModeButtons();
     renderSidebarFilters();
     renderSubfilterBar();
-    if (ensureActiveScopeOrHub(false)) {
+    if (hasScope) {
       renderMainContent();
     }
   }
@@ -1481,6 +1545,10 @@
       CM.progression && item
         ? CM.progression.getEntryEarnedExp(item, CM.state.userProgress.status, CM.state.userProgress.reviewMeta)
         : 0;
+    const beforeSnap =
+      CM.progression && typeof CM.progression.computeProgressionSnapshot === "function"
+        ? CM.progression.computeProgressionSnapshot(true)
+        : null;
 
     if (curStatus === "mastered" && !wasDue) {
       delete CM.state.userProgress.status[id];
@@ -1506,6 +1574,7 @@
           ? CM.progression.getEntryEarnedExp(item, CM.state.userProgress.status, CM.state.userProgress.reviewMeta)
           : 0;
         const evRes = CM.progression.recordStudyEvent({
+          beforeSnap: beforeSnap,
           triggerCheckIn: true,
           timelyReviewItem: wasDue ? item : null,
           masteredItem: item,
@@ -1638,10 +1707,14 @@
 
   const handleNoteInputDebounced = CM.utils.debounce(function (id, val, cardEl) {
     const hadBefore = CM.storage.hasEntryNote(id);
+    const beforeSnap = !hadBefore && val && val.trim() && CM.progression && typeof CM.progression.computeProgressionSnapshot === "function"
+      ? CM.progression.computeProgressionSnapshot(true)
+      : null;
     if (val && val.trim()) CM.state.userProgress.notes[id] = val;
     else delete CM.state.userProgress.notes[id];
     if (!hadBefore && val && val.trim() && CM.progression && typeof CM.progression.recordStudyEvent === "function") {
       CM.progression.recordStudyEvent({
+        beforeSnap: beforeSnap,
         triggerCheckIn: true,
         noteItem: CM.state.entryIndex.get(id) || { id: id }
       });
@@ -1727,6 +1800,12 @@
 
     const weakTopicsHtml = snap.weakTopics.length
       ? snap.weakTopics.map(function (wt) {
+          const dwBadge = (wt.weaknessCount || 0) > 0
+            ? '<span class="tutor-dot is-review" style="margin-right:6px;" title="含错因档案待巩固条目"></span>'
+            : "";
+          const remText = wt.unmastered > 0
+            ? "未掌握 " + wt.unmastered + ((wt.weaknessCount || 0) > 0 ? " · 错因 " + wt.weaknessCount : "") + " →"
+            : "待巩固 " + (wt.weaknessCount || 0) + " →";
           return (
             '<button type="button" class="prof-weak-row" data-dash-jump="topic" data-jump-subj="' +
             CM.utils.escapeHtml(wt.subjectKey) +
@@ -1735,11 +1814,11 @@
             '">' +
             '<div class="prof-weak-left">' +
             '<span class="prof-weak-subj">' + CM.utils.escapeHtml(wt.subjectLabel) + "</span>" +
-            '<span class="prof-weak-title">' + CM.utils.escapeHtml(wt.title) + "</span>" +
+            '<span class="prof-weak-title">' + dwBadge + CM.utils.escapeHtml(wt.title) + "</span>" +
             "</div>" +
             '<div class="prof-weak-right">' +
             '<span class="prof-weak-pct">' + wt.weightedPct + "%</span>" +
-            '<span class="prof-weak-rem">未掌握 ' + wt.unmastered + " 条 →</span>" +
+            '<span class="prof-weak-rem">' + CM.utils.escapeHtml(remText) + "</span>" +
             "</div>" +
             "</button>"
           );
@@ -2079,7 +2158,7 @@
           mode: targetMode,
           practiceNavBy: "topic",
           topic: targetTopicId,
-          statusFilter: "unmastered"
+          statusFilter: matchedTopic && matchedTopic.unmastered === 0 && (matchedTopic.weaknessCount || 0) > 0 ? "all" : "unmastered"
         });
         return;
       }
@@ -2366,6 +2445,7 @@
     if (hubOrb) hubOrb.classList.toggle("is-active", nextDepth === "hub");
 
     if (nextDepth === "hub") {
+      CM.state.preFocusScope = null;
       resetSinglePracticeTimer();
       closeLayer4Drawer();
       renderLayer1Hub();
@@ -2484,7 +2564,13 @@
         const ch = ds.chapterMap ? ds.chapterMap.get(CM.state.selectedChap) : null;
         if (ch) flLabel = ch.title;
       } else if (CM.state.statusFilter !== "all") {
-        const qNames = { review: "待复盘队列", starred: "重点收藏", mastered: "已掌握", notes: "个人笔记" };
+        const qNames = {
+          unmastered: "未掌握",
+          review: "待复盘队列",
+          starred: "重点收藏",
+          mastered: "已掌握",
+          notes: "个人笔记"
+        };
         flLabel = qNames[CM.state.statusFilter] || "队列视图";
       }
 
@@ -2820,6 +2906,16 @@
     const bodyEl = document.getElementById("layer4Body");
     const titleEl = document.getElementById("layer4Title");
     if (!bodyEl) return;
+
+    if (CM.state.layer4Tab === "tutor" && CM.tutor && typeof CM.tutor.renderTutorTab === "function") {
+      CM.tutor.renderTutorTab(bodyEl, titleEl);
+      return;
+    }
+
+    if (CM.state.layer4Tab === "memory" && CM.tutor && typeof CM.tutor.renderMemoryTab === "function") {
+      CM.tutor.renderMemoryTab(bodyEl, titleEl);
+      return;
+    }
 
     if (CM.state.layer4Tab === "graph") {
       if (titleEl) titleEl.textContent = "逻辑依赖图谱速查";
@@ -3479,6 +3575,75 @@
       .catch(function () {});
   }
 
+  async function jumpToEntryById(entryId, opts) {
+    if (!entryId) return false;
+    const o = opts || {};
+    savePreFocusScopeIfNeeded();
+    const inferredSubj =
+      String(entryId).indexOf("AA-") === 0 || String(entryId).indexOf("WANG-") === 0
+        ? "advanced_algebra"
+        : "math_analysis";
+    const targetSubj = o.subjectKey || inferredSubj;
+
+    if (targetSubj && targetSubj !== CM.state.activeSubject && CM.actions && typeof CM.actions.switchSubject === "function") {
+      await CM.actions.switchSubject(targetSubj);
+    } else if (!CM.state.datasets[targetSubj] && CM.filter && typeof CM.filter.ensureSubjectLoaded === "function") {
+      await CM.filter.ensureSubjectLoaded(targetSubj);
+    }
+
+    if (!CM.state.entryIndex.has(entryId)) {
+      CM.utils.showToast("未在当前词库找到条目：" + entryId);
+      return false;
+    }
+
+    CM.state.statusFilter = "all";
+    CM.state.selectedTopic = "all";
+    CM.state.selectedStage = "all";
+    CM.state.selectedSource = "all";
+    CM.state.selectedType = "all";
+    CM.state.selectedDiff = "all";
+    CM.state.selectedVol = "all";
+    CM.state.selectedChap = "all";
+    CM.state.selectedSec = "all";
+    CM.state.selectedTag = "all";
+    CM.state.searchQuery = "";
+    const searchInput = document.getElementById("searchInput");
+    if (searchInput) searchInput.value = "";
+
+    CM.state.focusedEntryId = entryId;
+    CM.state.currentPage = 1;
+    if (o.expandProof !== false) {
+      CM.state.expandedIds.add(entryId);
+    }
+
+    syncNavModeButtons();
+    renderSidebarFilters();
+    renderSubfilterBar();
+    setLayerDepth("desk");
+
+    if (o.openLayer4Tab) {
+      openLayer4Inspector(entryId, o.openLayer4Tab);
+    }
+
+    const scrollEl = document.getElementById("contentScroll");
+    if (scrollEl) scrollEl.scrollTop = 0;
+
+    setTimeout(function () {
+      const cardEl = document.querySelector('.entry-item[data-entry-id="' + CSS.escape(entryId) + '"]');
+      if (cardEl) {
+        cardEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        cardEl.classList.remove("is-flash-target");
+        void cardEl.offsetWidth;
+        cardEl.classList.add("is-flash-target");
+      }
+    }, 30);
+
+    if (o.toastMsg !== null) {
+      CM.utils.showToast(o.toastMsg || ("已定位条目：" + entryId));
+    }
+    return true;
+  }
+
   function toggleNotePreview(id, cardEl) {
     if (!id) return;
     if (CM.state.previewNoteIds.has(id)) CM.state.previewNoteIds.delete(id);
@@ -3502,6 +3667,7 @@
     loadLastFloor, saveLastFloor, openCascadePanel, closeCascadePanel, setLayerDepth,
     toggleLayer2Structure, syncLayer2StructurePanel, renderSpatialBreadcrumb,
     drawSpireBridgeLines, renderLayer1Hub, openLayer4Inspector, closeLayer4Drawer,
-    renderLayer4Content, bindHakoniwaEvents, hasCrossFloorQuery, ensureActiveScopeOrHub
+    renderLayer4Content, bindHakoniwaEvents, hasCrossFloorQuery, ensureActiveScopeOrHub,
+    savePreFocusScopeIfNeeded, restoreScopeAfterFocus, jumpToEntryById
   });
 })();
