@@ -6,13 +6,13 @@
 
 | 目录 / 文件 | 说明 | 详细文档 |
 | :--- | :--- | :--- |
-| `fused_math_app/` | 100% 离线交互式学习与刷题工作台（本地 KaTeX 0.16.9、SRS 间隔重复、全局等级与六维雷达、全文检索、A4 打印、桌面启动器与 v4.3 演草推敲/错因档案） | [fused_math_app/README.md](fused_math_app/README.md) |
-| `fused_knowledge_base/` | 双科 35 篇（112 小节、3,292 条上游结构化内容，经规范化清洗拆分后为 3,945 条卡片）融合知识库 Markdown 与 JSON 数据源 | [fused_knowledge_base/README.md](fused_knowledge_base/README.md) |
+| `fused_math_app/` | 100% 离线交互式学习与刷题工作台（本地 KaTeX 0.16.9、SRS 间隔重复、全局等级与六维雷达、全文检索、A4 打印、桌面启动器与 v4.3.5 演草推敲/错因档案） | [fused_math_app/README.md](fused_math_app/README.md) |
+| `fused_knowledge_base/` | 双科 35 篇（112 小节、3,292 条上游结构化内容，经规范化清洗拆分后为 3,936 条卡片）融合知识库 Markdown 与 JSON 数据源 | [fused_knowledge_base/README.md](fused_knowledge_base/README.md) |
 | `study_derivatives/` | 衍生学习资料：Anki 速记卡包（`.apkg` / `.txt`）、定理证明依赖图谱、高频反例速查与全库勘误报告 | [全库核对与勘误报告.md](study_derivatives/全库核对与勘误报告.md) |
 | `规划与目录索引/` | `Column plan 2028` 离线 184 天规划工作台（`2028.html`）、原书 PDF 目录索引与按需切页渲染脚本 | [PDF_目录总索引.md](规划与目录索引/PDF_目录总索引.md) |
 | `演示视频与壁纸素材/` | 最新 `v4.2` 全功能演示视频（`Column_math_v4.2_全功能演示.mp4`） | [Column_math_v4.2_全功能演示.mp4](演示视频与壁纸素材/演示视频/Column_math_v4.2_全功能演示.mp4) |
 | `启动 Column math.vbs` | Windows 一键静默启动 `fused_math_app/launcher.py` 原生桌面窗口 | — |
-| `CHANGELOG.md` | 版本迭代与更新日志（最新：`v4.3.0` 演草推敲、Trace Forest 错因档案与 2028 离线规划台） | [CHANGELOG.md](CHANGELOG.md) |
+| `CHANGELOG.md` | 版本迭代与更新日志（最新：`v4.3.5` 全库严格勘误、三模式框架修复与安全加固） | [CHANGELOG.md](CHANGELOG.md) |
 
 > 注：原书版权 PDF（`原书PDF资料/`）、讲义 OCR 全文（`讲义Markdown全文/`）、早期单科应用（`早期单科应用/`）以及个人进度、AI 接口密钥与浏览器缓存（`fused_math_app/user_data/`）已通过 `.gitignore` 排除，不纳入 Git 版本控制；前端全部离线静态资源（KaTeX 0.16.9 与字体、`data_ma.js`、`data_aa.js`、`data_graph.js`、SAO 字体/音效/壁纸/开机动画）均已随仓库提供，克隆后即可直接开箱复现。
 

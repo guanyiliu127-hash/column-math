@@ -22,9 +22,21 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from aa_errata_patch import apply_aa_errata_patches
+    from aa_errata_patch import (
+        apply_aa_entry_fixes,
+        apply_aa_errata_patches,
+        apply_aa_substring_fixes,
+    )
+    from ma_errata_patch import apply_ma_errata_patches
 except ImportError:
-    from fused_math_app.aa_errata_patch import apply_aa_errata_patches
+    from fused_math_app.aa_errata_patch import (
+        apply_aa_entry_fixes,
+        apply_aa_errata_patches,
+        apply_aa_substring_fixes,
+    )
+    from fused_math_app.ma_errata_patch import apply_ma_errata_patches
+
+SCHEMA_VERSION = "4.1.0"
 
 BOILERPLATE_PROOFS = {
     "该条目主要以结论记忆为主，证明细节请参考基础教材或结合相关例题推导。",
@@ -46,7 +58,7 @@ BOILERPLATE_PROOFS = {
 THEOREM_MERGES: dict[str, list[tuple[str, list[str], str]]] = {
     "math_analysis": [
         ("MA-CORE-4.2-04", ["MA-K-0041", "MA-K-0042"], "零点存在定理与介值性定理（华师大主线 + 李扬讲义）"),
-        ("MA-CORE-4.2-05", ["MA-K-0049"], "Cantor 闭区间一致连续定理"),
+        ("MA-CORE-4.2-05", ["MA-K-0047", "MA-K-0049"], "一致连续的定义与 Cantor 闭区间一致连续定理"),
         ("MA-CORE-5.1-01", ["MA-K-0061"], "导数与单侧导数定义"),
         ("MA-CORE-5.4-01", ["MA-K-0065"], "Leibniz 高阶求导公式"),
         ("MA-CORE-6.1-01", ["MA-K-0069"], "Rolle 中值定理"),
@@ -75,7 +87,6 @@ THEOREM_MERGES: dict[str, list[tuple[str, list[str], str]]] = {
         ("XIE-1.3.3", ["MA-K-0004"], "平均值不等式 AM-GM（谢惠民 + 李扬）"),
         ("XIE-1.3.5", ["MA-K-0005"], "Cauchy 不等式（谢惠民 + 李扬）"),
         ("MA-CORE-3.3-01", ["MA-K-0032"], "Heine 归结原理（华师大 + 李扬）"),
-        ("MA-CORE-4.2-05", ["MA-K-0047"], "一致连续的定义（华师大 + 李扬）"),
     ],
     "advanced_algebra": [
         ("AA-CORE-2.2-01", ["AA-K-0042"], "Vandermonde 行列式"),
@@ -103,7 +114,8 @@ COROLLARY_FOLDS: dict[str, list[tuple[str, list[str], str]]] = {
     "math_analysis": [
         ("MA-K-0002", ["MA-K-0003"], "根式差绝对值直接推论"),
         ("MA-K-0023", ["MA-K-0024"], "等差子列极限一致推论"),
-        ("MA-CORE-4.2-04", ["MA-K-0043", "MA-K-0044", "MA-K-0045"], "连续函数介值/有界直接推论 3 条"),
+        ("MA-CORE-4.2-04", ["MA-K-0043"], "连续函数介值性直接推论"),
+        ("MA-CORE-4.2-02", ["MA-K-0044", "MA-K-0045"], "闭区间连续函数有界性直接推论 2 条"),
         ("MA-K-0075", ["MA-K-0076", "MA-K-0077"], "导数介值定理（Darboux）直接推论 2 条"),
         ("MA-K-0037", ["MA-K-0038"], "幂平均极限直接推论"),
         ("MA-K-0129", ["MA-K-0130", "MA-K-0131", "MA-K-0132"], "积分 Schwarz 不等式直接推论 3 条"),
@@ -295,23 +307,11 @@ ENTRY_TEXT_PATCHES: dict[str, list[tuple[str, str, str]]] = {
     ],
     "AA-P-0195": [("secondary", "\\cos _{2}^{2\\theta}", "\\cos^{2}\\frac{\\theta}{2}")],
     "AA-P-0354": [("primary", "x\\bar =_{n}^{1}", "\\bar{x}=\\frac{1}{n}")],
-    "AA-P-0390": [("secondary", "1_{2}(n-|s|)=_{2}^{1}", "\\frac{1}{2}(n-|s|)=\\frac{1}{2}")],
     "AA-P-0409": [("secondary", "e^{2_{n}^{\\pi}i}", "e^{\\frac{2\\pi}{n}i}")],
     "AA-P-0450": [("secondary", "x_{i}=_{\\lambda}^{1_{i}}A\\eta_{i}", "x_{i}=\\frac{1}{\\lambda_{i}}A\\eta_{i}")],
-    "AA-K-0158": [
-        ("secondary", "A_{n-1}-_{a}^{1_{11}}", "A_{n-1}-\\frac{1}{a_{11}}"),
-        ("secondary", "(_{E}^{A})", "\\begin{pmatrix} A \\\\ E \\end{pmatrix}"),
-    ],
     "AA-K-0159": [("secondary", "(_{O}^{C})", "\\begin{pmatrix} C \\\\ O \\end{pmatrix}")],
     "AA-K-0023": [("title", "($xn\\pm 1$的分解)", "($x^{n}\\pm 1$ 的分解)")],
     "MA-P-0556": [("secondary", "\n\n## 第 6 竃 反常积分\n\n", "\n\n")],
-    "MA-P-0929": [
-        (
-            "secondary",
-            "可知 $w_u = 0$.\n\n第 12 竾 $y = y(x)$, 在点 $x = x_0$ 处有",
-            "可知 $w_u = 0$.",
-        ),
-    ],
     "MA-P-0173": [("primary", "\n\n## 周期函数", "")],
     "MA-P-0175": [("secondary", "\n\n## 最值问题", "")],
     "MA-P-0574": [("secondary", "\n\n## 裂项相消", "")],
@@ -426,9 +426,28 @@ def _parse_labeled_blocks(text: str) -> list[tuple[str, str]]:
     return blocks
 
 
-def _parse_label_token_info(label: str) -> tuple[bool, set[str], set[str]]:
+def _detect_label_kind(text: str) -> str:
+    """识别题号标签的显式子类别，防止同一题组中“思考题 1”与“练习题 1”跨类串题。"""
+    s = str(text or "")
+    for kw, tag in (
+        ("思考题", "思考"),
+        ("思考", "思考"),
+        ("练习题", "练习"),
+        ("参考题", "参考"),
+        ("综合习题", "综合"),
+        ("综合题", "综合"),
+        ("补充题", "补充"),
+        ("总习题", "总习"),
+        ("例题", "例"),
+    ):
+        if kw in s:
+            return tag
+    return ""
+
+
+def _parse_label_token_info(label: str) -> tuple[bool, set[str], set[str], str]:
     """
-    将题号标签拆解为 (是否含节号前缀, 节号限定 token 集, 裸题号 token 集)。
+    将题号标签拆解为 (是否含节号前缀, 节号限定 token 集, 裸题号 token 集, 显式题类标签)。
     若存在多个 `&`/`和`/`vs` 并联子段且含各自节号（如 "例 3.5.1 & 3.5.3 题 1–4"），分段独立提取防止串号。
     """
     raw = label.replace("**", "").strip()
@@ -436,6 +455,7 @@ def _parse_label_token_info(label: str) -> tuple[bool, set[str], set[str]]:
     raw = re.sub(r"\([^)]*\)", "", raw)
     raw = re.sub(r"[–—\-~]\s*$", "", raw).strip()
 
+    kind_tag = _detect_label_kind(raw)
     sub_segments = re.split(r"\s*(?:&|和|vs)\s*", raw) if len(re.findall(r"\d+\.\d+", raw)) >= 2 else [raw]
 
     has_sec = False
@@ -467,7 +487,7 @@ def _parse_label_token_info(label: str) -> tuple[bool, set[str], set[str]]:
             grp_prefix = g + "-"
             s = m_grp.group(2).strip()
 
-        s = re.sub(r"^(?:例题?|习题?|补充题?|总习题?|练习题?|思考题?|题)\s*", "", s).strip()
+        s = re.sub(r"^(?:例题?|习题?|补充题?|总习题?|练习题?|思考题?|参考题?|题)\s*", "", s).strip()
 
         for part in re.split(r"[,，、&和与\s]+", s):
             part = part.strip().strip(".")
@@ -490,21 +510,116 @@ def _parse_label_token_info(label: str) -> tuple[bool, set[str], set[str]]:
                 if sec_prefix:
                     sec_tokens.add(f"{sec_prefix}{grp_prefix}{part}")
 
-    return has_sec, sec_tokens, bare_tokens
+    return has_sec, sec_tokens, bare_tokens, kind_tag
 
 
 def _extract_label_tokens(label: str) -> set[str]:
     """将各种题号标签（如 '题 17(3)–(4)', '第 7 题（可数）', '第一组 1', '谢 5.5.2 题 1'）归一化为可匹配 token 集合。"""
-    _, sec_toks, bare_toks = _parse_label_token_info(label)
+    _, sec_toks, bare_toks, _ = _parse_label_token_info(label)
     return sec_toks | bare_toks
 
 
-def _labels_match(q_info: tuple[bool, set[str], set[str]], s_info: tuple[bool, set[str], set[str]]) -> bool:
-    q_has_sec, q_sec, q_bare = q_info
-    s_has_sec, s_sec, s_bare = s_info
+def _labels_match(
+    q_info: tuple[bool, set[str], set[str], str],
+    s_info: tuple[bool, set[str], set[str], str],
+) -> bool:
+    q_has_sec, q_sec, q_bare, q_kind = q_info
+    s_has_sec, s_sec, s_bare, s_kind = s_info
+    if q_kind and s_kind and q_kind != s_kind:
+        return False
     if q_has_sec and s_has_sec:
         return bool(q_sec & s_sec)
     return bool((q_sec | q_bare) & (s_sec | s_bare))
+
+
+def _strip_group_range_suffix(seg: str) -> str:
+    """剥离旧题组标题末尾的题号范围（如 `1–12`、`第 6–10 题`、`6, 8–9, 11–12`、`精选/全量`）。"""
+    # 先剥离全角中文括号注释（可安全吞掉内部含 ASCII 括号的 LaTeX 公式）
+    s = re.sub(r"（[^（）]*）", "", seg or "").strip()
+    # 先剥离含小题括号的 "第 1(1)–(4),(14), 2(1)–(5), 3–6 题" 整体范围后缀
+    s = re.sub(r"\s*第\s*\d[\d\s()（）–—\-~,，、]*题\s*$", "", s).strip()
+    # 再剥离残留半角括号注释
+    s = re.sub(r"\([^()]*\)", "", s).strip()
+    s = re.sub(r"(?:全量精选|全量|精选|精华|习题全解)\s*$", "", s).strip()
+    # 循环剥离末尾的题号范围列举（如 "第 1–10 题" / "1–5" / "6, 8–9, 11–12" / "一组 1, 3"）
+    range_tail_re = re.compile(
+        r"(?:\s*(?:第\s*)?\d+(?:\s*[–—\-~]\s*\d+)?(?:\s*[,，、]\s*\d+(?:\s*[–—\-~]\s*\d+)?)*\s*题?)\s*$"
+    )
+    prev = None
+    while prev != s:
+        prev = s
+        # 避免把节号（如 "谢 6.1.4" / "习题 14.1"）误删
+        m = range_tail_re.search(s)
+        if not m:
+            break
+        prefix = s[: m.start()].rstrip()
+        if not prefix or prefix.endswith(".") or re.search(r"\d\.$", prefix):
+            break
+        # 若前缀本身仅剩书名（如 "Ch1"），说明数字前还有 "补充题" 等，已在 prefix 中保留
+        s = prefix
+        s = re.sub(r"(?:全量精选|全量|精选|精华)\s*$", "", s).strip()
+    return s.strip(" ·：:-—&")
+
+
+def _build_split_card_title(base_code: str, ql: str) -> str:
+    """为拆出的单题/合题卡片生成干净标题：剥离老题组题号范围，仅保留书目+节号+本题真实题号。"""
+    ql_clean = (ql or "").strip()
+    # 先剥离 base_code 中的全角括号注释，避免括号内的 `&` 干扰多段切分
+    raw_base = re.sub(r"（[^（）]*）", "", (base_code or "")).strip()
+    if not raw_base:
+        return ql_clean
+
+    # 若 ql 本身已自带完整书目+题号（如 "程二 13.1 题 1"、"谢 12.2.3 题 2(1) & 3 & 7"），直接使用
+    if re.match(r"^(?:谢|程[一二三]?|王高代)\s+(?:\d+\.\d+|综合题|习题|练习题|思考题|参考题)", ql_clean):
+        return ql_clean
+
+    # 提取书目前缀（如 "谢"、"程一"、"程二"、"程三"）
+    m_book = re.match(r"^(谢|程[一二三]?|王高代|全书总习题|Ch\d+)\b", raw_base)
+    book_prefix = m_book.group(1) if m_book else ""
+
+    # 若 ql 本身已含明确节号（如 "10.5.2 二组题 2 & 3"、"习题 18.3 题 3"、"5.3.3 题 1"）
+    if re.match(r"^(?:习题\s*)?\d+\.\d+", ql_clean):
+        if book_prefix and not ql_clean.startswith(book_prefix):
+            return f"{book_prefix} · {ql_clean}"
+        return ql_clean
+
+    # 若 base_code 含 `&` 串联多个小节/题类，优先挑出与 ql 同类的子段
+    chosen_base = raw_base
+    if "&" in raw_base:
+        segs = [seg.strip() for seg in raw_base.split("&") if seg.strip()]
+        q_kind = _detect_label_kind(ql_clean)
+        picked = None
+        if q_kind:
+            for seg in segs:
+                if _detect_label_kind(seg) == q_kind:
+                    picked = seg
+                    break
+        if not picked and re.search(r"综合", ql_clean):
+            for seg in segs:
+                if "综合" in seg:
+                    picked = seg
+                    break
+        if picked:
+            if book_prefix and not picked.startswith(book_prefix):
+                chosen_base = f"{book_prefix} {picked}"
+            else:
+                chosen_base = picked
+        else:
+            chosen_base = segs[0]
+
+    clean_prefix = _strip_group_range_suffix(chosen_base)
+    if not clean_prefix:
+        return ql_clean
+
+    # 若 ql 开头重复了 prefix 末尾的子题类（如 prefix="谢 22.1.4 练习题", ql="练习题 1"），去掉重复词
+    for kind_word in ("思考题", "练习题", "参考题", "综合习题", "综合题", "补充题", "总习题", "习题"):
+        if clean_prefix.endswith(kind_word) and ql_clean.startswith(kind_word):
+            trimmed = clean_prefix[: -len(kind_word)].strip()
+            if trimmed:
+                clean_prefix = trimmed
+            break
+
+    return f"{clean_prefix} · {ql_clean}"
 
 
 def _dollars_balanced(text: str) -> bool:
@@ -521,12 +636,14 @@ def _dollars_balanced(text: str) -> bool:
 
 def split_supp_problem_entry(entry: dict[str, Any]) -> tuple[list[dict[str, Any]], bool]:
     """
-    尝试将单个 supp_p 多题组拆分为单题卡片列表。
+    尝试将单个 supp_p 多题组拆分为单题（或共享合答范围题）卡片列表。
     返回 (结果卡片列表, 是否成功拆分)。
     铁律：
       1) 必须 100% 匹配掉原解答中的每一个解答块（len(used_s) == len(s_real)），绝不丢失任何解答文字！
-      2) 每张拆分卡片必须满足 LaTeX 定界符平衡，否则放弃拆分、完整保留原组。
-      3) 若有极少数题干块在原书中未附单独解答，将其合并入一张精炼伴随卡片（非空解答注记），保证 0 空字段。
+      2) 按二分图连通分量分组：每一段解答块至多归属 1 张卡片，绝不跨卡复用造成串题；
+         若 2 道以上相邻题共享同一段合并解答（如题 9–10），自动并成 1 张精准范围卡。
+      3) 每张拆分卡片必须满足 LaTeX 定界符平衡，否则放弃拆分、完整保留原组。
+      4) 若有极少数题干块在原书中未附单独解答，将其合并入一张精炼伴随卡片（非空解答注记），保证 0 空字段。
     """
     q_blks = _parse_labeled_blocks(entry.get("primary", ""))
     s_blks = _parse_labeled_blocks(entry.get("secondary", ""))
@@ -539,39 +656,84 @@ def split_supp_problem_entry(entry: dict[str, Any]) -> tuple[list[dict[str, Any]
     if len(q_real) <= 1 or len(s_real) <= 1:
         return [entry], False
 
+    q_tokens = [_parse_label_token_info(ql) for ql, _ in q_real]
     s_tokens = [_parse_label_token_info(sl) for sl, _ in s_real]
-    used_s: set[int] = set()
-    matched_q: list[tuple[str, str, str]] = []
+
+    q_adj: list[list[int]] = [[] for _ in range(len(q_real))]
+    s_adj: list[list[int]] = [[] for _ in range(len(s_real))]
+    for qi, qt in enumerate(q_tokens):
+        for si, st in enumerate(s_tokens):
+            if _labels_match(qt, st):
+                q_adj[qi].append(si)
+                s_adj[si].append(qi)
+
+    # 铁律 1：必须 100% 消耗掉所有解答块
+    if any(not s_adj[si] for si in range(len(s_real))):
+        return [entry], False
+
+    # 计算二分图连通分量，保证每段解答块严格 1 对 1 归属单张卡片
+    visited_q: set[int] = set()
+    visited_s: set[int] = set()
+    components: list[tuple[list[int], list[int]]] = []
     unmatched_q: list[tuple[str, str]] = []
 
-    for ql, qb in q_real:
-        qt = _parse_label_token_info(ql)
-        found = []
-        for si, (sl, sb) in enumerate(s_real):
-            st = s_tokens[si]
-            if _labels_match(qt, st):
-                found.append((si, sl, sb))
-                used_s.add(si)
-        if found:
-            if len(found) == 1:
-                sol_text = found[0][2]
+    for qi in range(len(q_real)):
+        if not q_adj[qi]:
+            unmatched_q.append(q_real[qi])
+            continue
+        if qi in visited_q:
+            continue
+        comp_q: list[int] = []
+        comp_s: list[int] = []
+        stack: list[tuple[str, int]] = [("q", qi)]
+        visited_q.add(qi)
+        while stack:
+            kind, idx_node = stack.pop()
+            if kind == "q":
+                comp_q.append(idx_node)
+                for si in q_adj[idx_node]:
+                    if si not in visited_s:
+                        visited_s.add(si)
+                        stack.append(("s", si))
             else:
-                sol_text = "\n\n".join(f"- **{sl}**：{sb}" for _, sl, sb in found)
-            matched_q.append((ql, qb, sol_text))
-        else:
-            unmatched_q.append((ql, qb))
+                comp_s.append(idx_node)
+                for nqi in s_adj[idx_node]:
+                    if nqi not in visited_q:
+                        visited_q.add(nqi)
+                        stack.append(("q", nqi))
+        comp_q.sort()
+        comp_s.sort()
+        components.append((comp_q, comp_s))
 
-    # 铁律：必须 100% 消耗掉所有解答块，且至少拆出 2 道带完整解答的单题
-    if len(used_s) != len(s_real) or len(matched_q) < 2:
+    components.sort(key=lambda c: c[0][0])
+
+    # 至少拆出 2 张带完整解答的卡片才值得拆分
+    if len(components) < 2:
         return [entry], False
 
     out_cards: list[dict[str, Any]] = []
     base_id = entry["id"]
     base_code = entry.get("code") or ""
-    base_title = entry.get("title") or base_code
 
-    for idx, (ql, qb, sol_text) in enumerate(matched_q, 1):
-        full_q = f"{q_pre}\n\n{qb}" if q_pre else qb
+    for idx, (comp_q, comp_s) in enumerate(components, 1):
+        if len(comp_q) == 1:
+            ql, qb = q_real[comp_q[0]]
+            card_label = ql
+            body_q = qb
+        else:
+            # 多道相邻题共享同一段合答：合并题干并使用精准范围标签
+            body_q = "\n\n".join(f"- **{q_real[i][0]}**：{q_real[i][1]}" for i in comp_q)
+            if len(comp_s) == 1:
+                card_label = s_real[comp_s[0]][0]
+            else:
+                card_label = " & ".join(q_real[i][0] for i in comp_q)
+
+        if len(comp_s) == 1:
+            sol_text = s_real[comp_s[0]][1]
+        else:
+            sol_text = "\n\n".join(f"- **{s_real[j][0]}**：{s_real[j][1]}" for j in comp_s)
+
+        full_q = f"{q_pre}\n\n{body_q}" if q_pre else body_q
         full_s = sol_text
         if s_pre and idx == 1:
             full_s = f"{s_pre}\n\n{sol_text}"
@@ -580,14 +742,15 @@ def split_supp_problem_entry(entry: dict[str, Any]) -> tuple[list[dict[str, Any]
         if not (_dollars_balanced(full_q) and _dollars_balanced(full_s)):
             return [entry], False
 
+        clean_title = _build_split_card_title(base_code, card_label)
         card = copy.deepcopy(entry)
         card["id"] = f"{base_id}-Q{idx}"
-        card["code"] = f"{base_code} · {ql}" if base_code else ql
-        card["title"] = f"{base_code} · {ql}" if base_code else ql
+        card["code"] = clean_title
+        card["title"] = clean_title
         card["primary"] = full_q.strip()
         card["secondary"] = full_s.strip()
         card["_splitParent"] = base_id
-        card["_splitLabel"] = ql
+        card["_splitLabel"] = card_label
         out_cards.append(card)
 
     # 若原题组中有 1~几道无单独解答的基础小题，保留为精炼伴随卡，做到 0 丢字 + 0 空解答
@@ -600,17 +763,18 @@ def split_supp_problem_entry(entry: dict[str, Any]) -> tuple[list[dict[str, Any]
         rem_labels = "、".join(ql for ql, _ in unmatched_q[:4])
         if len(unmatched_q) > 4:
             rem_labels += f" 等 {len(unmatched_q)} 题"
+        rem_title = _build_split_card_title(base_code, f"{rem_labels}（练习）")
         rem_card = copy.deepcopy(entry)
         rem_card["id"] = f"{base_id}-QREM"
-        rem_card["code"] = f"{base_code} · 其余练习" if base_code else "其余练习"
-        rem_card["title"] = f"{base_code} · {rem_labels}（练习）" if base_code else f"{rem_labels}（练习）"
+        rem_card["code"] = _build_split_card_title(base_code, "其余练习")
+        rem_card["title"] = rem_title
         rem_card["primary"] = rem_q.strip()
         rem_card["secondary"] = (
             "以上小题在原书精选汇编中仅收录题干或已将核心提示融入题目条件，"
             "建议结合本节核心定理独立推导，或点击本条目的 PDF 页码直达原书核对。"
         )
         rem_card["_splitParent"] = base_id
-        rem_card["_splitLabel"] = "__REM__"
+        rem_card["_splitLabel"] = unmatched_q[0][0] if len(unmatched_q) == 1 else "__REM__"
         out_cards.append(rem_card)
 
     return out_cards, True
@@ -735,6 +899,8 @@ def _polish_math_segment(seg: str) -> str:
 
     s = _RE_ORPHAN_FRAC.sub(_fix_orphan_frac, s)
     s = _align_matrix_vdots_rows(s)
+    # KaTeX 默认未定义 \arccot，统一规范为 \operatorname{arccot}（兼容 KaTeX 与 Anki MathJax）
+    s = re.sub(r"\\arccot\b", r"\\operatorname{arccot}", s)
     return s
 
 
@@ -768,14 +934,19 @@ def _polish_rich_text(text: str) -> str:
             parts[i] = _polish_math_segment(part)
         else:
             parts[i] = _polish_prose_segment(part)
-    return "".join(parts).strip()
+    out = "".join(parts).strip()
+    # 清理末尾因 OCR 粘连残留的孤立 Markdown 小节标题（如 "### 柯西准则" / "## 级数的乘积"）
+    out = re.sub(r"(?:\n+#{1,4}\s+[^\n]+)+\s*$", "", out).strip()
+    return out
 
 
 def _polish_title(title: str) -> str:
-    parts = _RE_MATH_SPLIT.split(title or "")
+    t_raw = (title or "").replace("$—$", "—")
+    parts = _RE_MATH_SPLIT.split(t_raw)
     t = "".join(p if i % 2 == 1 else p.replace("**", "") for i, p in enumerate(parts)).strip()
     t = re.sub(r"\s*\(推论\.?\)\s*$", "", t)
     t = re.sub(r"\s*\(推论\s*(\d+)\.?\)\s*$", r" (\1)", t)
+    t = re.sub(r"[:：]\s*\)$", ")", t)
     # 修复极少数拆分后缺失闭合中文右括号的标题
     if t.count("（") == t.count("）") + 1 and t.endswith("（练习）"):
         t = t[:-4] + "）（练习）"
@@ -824,8 +995,20 @@ def _polish_all_entries(entries: list[dict[str, Any]], subject: str = "") -> dic
         if text_changed:
             stats["polished_texts"] += 1
 
+    # 4. 后置学科勘误补丁（基于净化后文本精确匹配，完成后再做一轮幂等净化）
+    patched_now = 0
     if subject == "advanced_algebra":
-        stats["patched_entries"] += apply_aa_errata_patches(entries)
+        patched_now = apply_aa_substring_fixes(entries)
+    elif subject == "math_analysis":
+        patched_now = apply_ma_errata_patches(entries)
+    stats["patched_entries"] += patched_now
+
+    if patched_now:
+        for e in entries:
+            e["title"] = _polish_title(e.get("title", ""))
+            for field in ("primary", "secondary"):
+                if e.get(field):
+                    e[field] = _polish_rich_text(e[field])
 
     return stats
 
@@ -846,6 +1029,9 @@ def normalize_subject_entries(
     """
     entries = copy.deepcopy(raw_entries)
     _clean_text_glitches(entries)
+    # 高代整条勘误补丁须在 Phase B 定理合并前注入，避免被吸收的条目（如 AA-K-0016/0018/0005）将未修 OCR 污染进主条目
+    if subject == "advanced_algebra":
+        apply_aa_entry_fixes(entries)
 
     id_redirects: dict[str, str] = {}
     report: dict[str, Any] = {
@@ -935,7 +1121,10 @@ def normalize_subject_entries(
                 continue
             c_stmt = (cor.get("primary") or "").strip()
             c_code = cor.get("code") or cor.get("title") or cid
-            folded_blocks.append(f"- **{c_code}**：{c_stmt}")
+            if c_stmt.startswith("$$"):
+                folded_blocks.append(f"- **{c_code}**：\n\n{c_stmt}")
+            else:
+                folded_blocks.append(f"- **{c_code}**：{c_stmt}")
             c_proof = (cor.get("secondary") or "").strip()
             if not _is_boilerplate_proof(c_proof):
                 folded_blocks.append(f"  *证明要点*：{c_proof}")

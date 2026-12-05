@@ -15,8 +15,8 @@
   const CURVE_EXPONENT = 1.45;
   const FALLBACK_ENTRY_AVG_WEIGHT = 12.6;
   const FALLBACK_TOTALS = {
-    math_analysis: 2786,
-    advanced_algebra: 1159
+    math_analysis: 2778,
+    advanced_algebra: 1158
   };
 
   const SAO_TITLES = [

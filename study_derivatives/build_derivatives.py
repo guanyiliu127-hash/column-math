@@ -673,11 +673,24 @@ def write_graph_markdown_and_js(chains: list[dict], ma_entries: list[dict], aa_e
 # ============================================================================
 def extract_kb_counterexamples(ma_entries: list[dict], aa_entries: list[dict]) -> list[dict]:
     found = []
+    specific_ce_kw = ("Dirichlet 函数", "Riemann 函数", "Weierstrass 处处连续", "Weierstrass 病态", "Peano 反例", "Volterra")
     for e in ma_entries + aa_entries:
-        hi = f"{e['type']} {e['title']} {' '.join(e.get('tags', []))}"
-        if "反例" in hi or "误区" in hi or "辨析" in hi or "陷阱" in hi or "Dirichlet" in e["title"] or "Riemann 函数" in e["title"] or "Weierstrass" in e["title"]:
+        eid = e.get("id", "")
+        is_split = bool(re.search(r"-Q(?:\d+|REM)$", eid))
+        title = e.get("title", "") or ""
+        etype = e.get("type", "") or ""
+        # 拆出的单题卡不再仅凭继承自父题组的 tags 误匹配，须在标题或题干/解答中显式含反例/辨析信号
+        if is_split:
+            hay = f"{etype} {title} {(e.get('primary') or '')[:220]}"
+        else:
+            hay = f"{etype} {title} {' '.join(e.get('tags', []))}"
+        if any(k in hay for k in ("反例", "误区", "辨析", "陷阱")) or any(k in title for k in specific_ce_kw):
             found.append(e)
     return found
+
+
+def _md_cell(text: str) -> str:
+    return str(text or "").replace("|", "\\|").replace("\n", " ")
 
 
 def write_counterexamples_manual(kb_ces: list[dict]) -> Path:
@@ -698,7 +711,7 @@ def write_counterexamples_manual(kb_ces: list[dict]) -> Path:
         "| :---: | :--- | :--- | :--- | :--- |",
     ]
     for i, c in enumerate(ma_curated, 1):
-        lines.append(f"| {i} | {c['topic']} | {c['claim']} | {c['counterexample']} | {c['reason']} |")
+        lines.append(f"| {i} | {_md_cell(c['topic'])} | {_md_cell(c['claim'])} | {_md_cell(c['counterexample'])} | {_md_cell(c['reason'])} |")
 
     lines.extend([
         "",
@@ -710,7 +723,7 @@ def write_counterexamples_manual(kb_ces: list[dict]) -> Path:
         "| :---: | :--- | :--- | :--- | :--- |",
     ])
     for i, c in enumerate(aa_curated, 1):
-        lines.append(f"| {i} | {c['topic']} | {c['claim']} | {c['counterexample']} | {c['reason']} |")
+        lines.append(f"| {i} | {_md_cell(c['topic'])} | {_md_cell(c['claim'])} | {_md_cell(c['counterexample'])} | {_md_cell(c['reason'])} |")
 
     lines.extend([
         "",
@@ -738,11 +751,16 @@ def write_counterexamples_manual(kb_ces: list[dict]) -> Path:
 # ============================================================================
 # 6. Anki MathJax 转换与原生 .apkg + 标准 .txt 导出器（零第三方依赖）
 # ============================================================================
-def to_anki_mathjax_html(raw: str) -> str:
+def to_anki_mathjax_html(raw: str, inline: bool = False) -> str:
     """将 Markdown + $...$ / $$...$$ 转换为 Anki 2.1.54+ 原生 MathJax HTML（\\(...\\) 与 \\[...\\]）"""
     if not raw:
         return ""
     store = []
+
+    def save_escaped_dollar(_m):
+        idx = len(store)
+        store.append("$")
+        return f"\x00AM{idx}\x00"
 
     def save_block(m):
         idx = len(store)
@@ -757,7 +775,8 @@ def to_anki_mathjax_html(raw: str) -> str:
         store.append(f"\\({tex}\\)")
         return f"\x00AM{idx}\x00"
 
-    text = re.sub(r"\$\$([\s\S]*?)\$\$", save_block, str(raw))
+    text = re.sub(r"\\\$", save_escaped_dollar, str(raw))
+    text = re.sub(r"\$\$([\s\S]*?)\$\$", save_block, text)
     text = re.sub(r"\$([^\n$]+?)\$", save_inline, text)
 
     text = html.escape(text, quote=False)
@@ -766,24 +785,27 @@ def to_anki_mathjax_html(raw: str) -> str:
     text = re.sub(r"`([^`]+?)`", r"<code>\1</code>", text)
     text = re.sub(r"^#{1,4}\s+(.+)$", r"<strong>\1</strong>", text, flags=re.M)
 
-    paras = []
-    for blk in re.split(r"\n{2,}", text):
-        b = blk.strip()
-        if not b:
-            continue
-        if re.match(r"^(?:-{3,}|\*{3,})$", b):
-            paras.append('<hr class="answer-sep">')
-            continue
-        lines = b.split("\n")
-        if all(re.match(r"^[-*•]\s+", ln.strip()) for ln in lines):
-            items_html = "".join("<li>" + re.sub(r"^[-*•]\s+", "", ln.strip()) + "</li>" for ln in lines)
-            paras.append(f"<ul>{items_html}</ul>")
-        elif len(lines) >= 2 and all(re.match(r"^\d+\.\s+", ln.strip()) for ln in lines):
-            items_html = "".join("<li>" + re.sub(r"^\d+\.\s+", "", ln.strip()) + "</li>" for ln in lines)
-            paras.append(f"<ol>{items_html}</ol>")
-        else:
-            paras.append("<p>" + "<br>".join(lines) + "</p>")
-    out = "".join(paras)
+    if inline:
+        out = "<br>".join(ln.strip() for ln in text.strip().splitlines() if ln.strip())
+    else:
+        paras = []
+        for blk in re.split(r"\n{2,}", text):
+            b = blk.strip()
+            if not b:
+                continue
+            if re.match(r"^(?:-{3,}|\*{3,})$", b):
+                paras.append('<hr class="answer-sep">')
+                continue
+            lines = b.split("\n")
+            if all(re.match(r"^[-*•]\s+", ln.strip()) for ln in lines):
+                items_html = "".join("<li>" + re.sub(r"^[-*•]\s+", "", ln.strip()) + "</li>" for ln in lines)
+                paras.append(f"<ul>{items_html}</ul>")
+            elif len(lines) >= 2 and all(re.match(r"^\d+\.\s+", ln.strip()) for ln in lines):
+                items_html = "".join("<li>" + re.sub(r"^\d+\.\s+", "", ln.strip()) + "</li>" for ln in lines)
+                paras.append(f"<ol>{items_html}</ol>")
+            else:
+                paras.append("<p>" + "<br>".join(lines) + "</p>")
+        out = "".join(paras)
 
     def restore(m):
         return store[int(m.group(1))]
@@ -995,8 +1017,8 @@ def write_anki_apkg(cards: list[dict], root_deck_name: str, out_apkg: Path):
         )
 
         for idx, c in enumerate(cards, 1):
-            nid = now_ms + idx * 10
-            cid = nid + 1
+            nid = stable_int_id(f"note:{c['uid']}")
+            cid = stable_int_id(f"card:{c['uid']}")
             guid = stable_guid(c["uid"])
             tags_str = " " + " ".join(c["tags"]) + " " if c["tags"] else ""
             flds = f"{c['front']}\x1f{c['back']}"
@@ -1029,7 +1051,7 @@ def entry_to_anki_card(e: dict, root_deck: str) -> dict:
     if e.get("origin"):
         meta_parts.append(e["origin"])
     meta_html = f'<div class="meta">{" · ".join(html.escape(p) for p in meta_parts if p)}</div>'
-    title_html = f'<div class="title">{to_anki_mathjax_html(e["title"])}</div>'
+    title_html = f'<div class="title">{to_anki_mathjax_html(e["title"], inline=True)}</div>'
     body_html = f'<div class="body">{to_anki_mathjax_html(e["primary"])}</div>'
     proof_raw = e["secondary"] if (e["secondary"] and e["secondary"].strip()) else "（主线核心表述 / 融合深化注记，请对照原书理解推导脉络）"
     back_html = f'<div class="proof">{to_anki_mathjax_html(proof_raw)}<div class="qed">□</div></div>'
@@ -1072,8 +1094,8 @@ def build_all_anki_packages(ma_entries: list[dict], aa_entries: list[dict], kb_c
         )
         back = (
             f'<div class="proof">'
-            f'<p><strong>经典反例：</strong>{to_anki_mathjax_html(c["counterexample"])}</p>'
-            f'<p><strong>失效本质：</strong>{to_anki_mathjax_html(c["reason"])}</p>'
+            f'<p><strong>经典反例：</strong>{to_anki_mathjax_html(c["counterexample"], inline=True)}</p>'
+            f'<p><strong>失效本质：</strong>{to_anki_mathjax_html(c["reason"], inline=True)}</p>'
             f'<div class="qed">□</div></div>'
         )
         ce_cards.append({

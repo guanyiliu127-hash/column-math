@@ -8,6 +8,8 @@ read-only raw JSON archives in `fused_knowledge_base/`.
 
 from __future__ import annotations
 
+import re
+
 # Full field replacements: entry_id -> {field: clean_text}
 AA_ENTRY_FIXES: dict[str, dict[str, str]] = {
     # ======================== Chapter 1: 多项式 ========================
@@ -930,7 +932,15 @@ AA_ENTRY_FIXES: dict[str, dict[str, str]] = {
         ),
     },
     "AA-P-0154": {
-        "primary": r"设 $A=(a_{ij})_{3\times 3}$ 为数域 $P$ 上的三阶方阵，$A_{ij}$ 为行列式 $|A|$ 中元素 $a_{ij}$ 的代数余子式，且 $A_{ij}=a_{ij}\;(1\leq i,j\leq 3)$，又 $a_{11}\neq 0$，求 $|A|$。",
+        "primary": r"已知 $A=(a_{ij})$ 是一个四阶实方阵，满足 $A_{ij}=-a_{ij}\;(i,j=1,2,3,4)$，且 $a_{11}\neq 0$，证明：$|A|=-1$。",
+        "secondary": (
+            r"**解答.** 由 $A_{ij}=-a_{ij}$ 可知 $A^{*}=-A^{T}$。按第一行展开有 "
+            r"$|A|=\sum_{j=1}^{4}a_{1j}A_{1j}=-\sum_{j=1}^{4}a_{1j}^{2}$；"
+            r"因 $A$ 为实方阵且 $a_{11}\neq 0$，故 $|A|\leq -a_{11}^{2}<0$。"
+            r"另一方面，对 $A^{*}=-A^{T}$ 两边取行列式，由 $4$ 阶方阵性质得 "
+            r"$|A|^{3}=|A^{*}|=(-1)^{4}|A^{T}|=|A|$，即 $|A|(|A|^{2}-1)=0$。"
+            r"结合 $|A|<0$ 立得 $|A|=-1$。 $\square$"
+        ),
     },
 }
 
@@ -3834,10 +3844,218 @@ AA_SUBSTRING_FIXES: dict[str, list[tuple[str, str, str]]] = {
             r"记 $Q=TP$，显然 $Q$ 也是正交矩阵且 $Q^{T}AQ$ 为对角矩阵，即得 $A$ 正交相似于实对角矩阵。 $\square$",
         ),
     ],
+    # --- 全库深度审查新增高代精准勘误 ---
+    "AA-P-0276": [
+        (
+            "primary",
+            "设$n$阶方阵$A,B$满足$AB=A+B$.\n(1) 证明:$AB=BA$.",
+            "设 $n$ 阶方阵 $A,B$ 满足 $AB=A+B$。\n(1) 证明：$AB=BA$。\n(2) 若存在正整数 $k$ 使得 $A^{k}=O$，证明：对任意数 $\\lambda$，均有 $|B+\\lambda A|=|B|$。",
+        ),
+    ],
+    "AA-P-0195": [
+        (
+            "primary",
+            r"$$ ( - )( )^{-1} \theta (0 1) $$",
+            r"$$(E-A)(E+A)^{-1}=\tan\frac{\theta}{2}\begin{pmatrix} 0 & 1 \\ -1 & 0 \end{pmatrix}.$$",
+        ),
+    ],
+    "AA-P-0614": [
+        (
+            "secondary",
+            r"$$ \eta =\frac{\alpha_{0}-\beta_{0}}{2\alpha_{0},\eta}( ). $$",
+            r"$$\eta=\frac{\alpha_{0}-\beta_{0}}{2(\alpha_{0},\eta)}.$$",
+        ),
+        (
+            "secondary",
+            r"$$ \eta =\frac{\alpha_{0}-\beta_{0}}{\sqrt{2\not[1-(\alpha_{0},\beta_{0})]\not}}. $$",
+            r"$$\eta=\frac{\alpha_{0}-\beta_{0}}{\sqrt{2[1-(\alpha_{0},\beta_{0})]}}.$$",
+        ),
+        (
+            "secondary",
+            r"两个小细节:上面的式子中要求$(\alpha_{0},\beta_{0})=1$,即$\alpha_{0}=\beta_{0}$,而这是已知.",
+            r"两个小细节：上面的式子中要求 $(\alpha_{0},\beta_{0})\neq 1$，即 $\alpha_{0}\neq \beta_{0}$，而这是已知。",
+        ),
+    ],
+    "AA-K-0295": [
+        (
+            "secondary",
+            r"对应的$(1)$需要改为$(\alpha ,\beta )=(\beta ,\alpha )$",
+            r"对应的 $(1)$ 需要改为 $(\alpha ,\beta )=\overline{(\beta ,\alpha )}$",
+        ),
+    ],
+    "AA-K-0183": [
+        (
+            "secondary",
+            r"$$ A\alpha =\alpha \cos \theta -\beta \sin \theta ; $$" + "\n" + r"$$ \{ $$",
+            r"$$\begin{cases} A\alpha = \alpha\cos\theta - \beta\sin\theta, \\ A\beta = \alpha\sin\theta + \beta\cos\theta. \end{cases}$$",
+        ),
+    ],
+    "AA-P-0270": [
+        (
+            "primary",
+            "设$A,B$分别是$n\\times m$和$m\\times n$的矩阵,且$E_{n}-AB$可逆,证明$E_{m}-BA$也可逆,并求它的逆.\n分析.根据$(4.1)$式,可以猜测\n$$ (E -BA)^{-1}=\\frac{E_{m}}{E_{m} BA}=E +(BA)+(BA)^{2}+(BA)^{3}+\\cdots $$\n$$ m - m $$\n$$ =E_{m}+B(E_{n}+AB+(AB)^{2}+\\cdots )A $$",
+            "设 $A,B$ 分别是 $n\\times m$ 和 $m\\times n$ 的矩阵，且 $E_{n}-AB$ 可逆，证明 $E_{m}-BA$ 也可逆，并求它的逆。",
+        ),
+        (
+            "secondary",
+            "**解答.** 直接验证.",
+            "**分析.** 根据几何级数展开可启发式猜测 $(E_{m}-BA)^{-1}=E_{m}+BA+(BA)^{2}+\\cdots = E_{m}+B(E_{n}+AB+(AB)^{2}+\\cdots)A = E_{m}+B(E_{n}-AB)^{-1}A$。\n\n**解答.** 直接验证.",
+        ),
+    ],
+    "AA-P-0283": [
+        (
+            "primary",
+            "已知$A,C$分别是$m,n$阶可逆矩阵,求矩阵$\\begin{pmatrix} A & B \\\\ O & C \\end{pmatrix}$的逆矩阵.\n分析.和二阶矩阵一样,只要注意行变换对应左乘就可以,如下:\n$$ ABEO EA^{-1}BA^{-1} O EOA^{-1}-A^{-1}BC^{-1} $$\n$$ ( )\\to ( )\\to ( ) $$\n于是$\\begin{pmatrix} A & B \\\\ O & C \\end{pmatrix}$的逆矩阵为\n$$ \\begin{pmatrix} A^{-1} & -A^{-1}BC^{-1} \\\\ O & C^{-1} \\end{pmatrix}. $$",
+            "已知 $A,C$ 分别是 $m,n$ 阶可逆矩阵，求矩阵 $\\begin{pmatrix} A & B \\\\ O & C \\end{pmatrix}$ 的逆矩阵。",
+        ),
+    ],
+    "AA-P-0293": [
+        (
+            "secondary",
+            r"\begin{pmatrix} C_{11}^{T} & O \\ C^{T} & O \end{pmatrix}_{12}",
+            r"\begin{pmatrix} C_{11}^{T} & O \\ C_{12}^{T} & O \end{pmatrix}",
+        ),
+    ],
+    "AA-P-0294": [
+        (
+            "secondary",
+            "$$ E O EO $$\n$$ ( s ) ( t ) $$",
+            r"$$P_{1}AQ_{1}=\begin{pmatrix} E_{s} & O \\ O & O \end{pmatrix},\quad P_{2}BQ_{2}=\begin{pmatrix} E_{t} & O \\ O & O \end{pmatrix}.$$",
+        ),
+        (
+            "secondary",
+            r"\begin{pmatrix} P_{1}^{-1} & O \\ O & P^{-1} \end{pmatrix}_{2}",
+            r"\begin{pmatrix} P_{1}^{-1} & O \\ O & P_{2}^{-1} \end{pmatrix}",
+        ),
+        (
+            "secondary",
+            r"\begin{pmatrix} Q_{1}^{-1} & O \\ O & Q^{-1} \end{pmatrix}_{2}",
+            r"\begin{pmatrix} Q_{1}^{-1} & O \\ O & Q_{2}^{-1} \end{pmatrix}",
+        ),
+    ],
+    "AA-P-0296": [
+        (
+            "secondary",
+            "$$ E O E O B B B B $$\n$$ ( r ) -^{1}\\sim ( r )( 1 2) ( 1 2) $$",
+            r"$$AB=P\begin{pmatrix} E_{r} & O \\ O & O \end{pmatrix}QBP P^{-1}\sim \begin{pmatrix} E_{r} & O \\ O & O \end{pmatrix}\begin{pmatrix} B_{1} & B_{2} \\ B_{3} & B_{4} \end{pmatrix}=\begin{pmatrix} B_{1} & B_{2} \\ O & O \end{pmatrix},$$",
+        ),
+    ],
+    "AA-P-0297": [
+        (
+            "secondary",
+            "$$ O O $$\n$$ -^{1}( ) -^{1} $$",
+            r"$$K=M^{-1}\begin{pmatrix} O & O \\ O & -E_{n-r} \end{pmatrix}N^{-1}$$",
+        ),
+    ],
+    "AA-P-0306": [
+        (
+            "secondary",
+            "$$ E -A^{T}AO E O $$\n$$ ( n ) ( n ) $$",
+            r"$$r\begin{pmatrix} E_{s} & O \\ O & E_{n}-A^{T}A \end{pmatrix}=r\begin{pmatrix} E_{s}-AA^{T} & O \\ O & E_{n} \end{pmatrix},$$",
+        ),
+    ],
+    "AA-P-0324": [
+        (
+            "secondary",
+            r"\begin{pmatrix} 0 & \xi^{T}Q_{1} \\ Q^{-1}\eta & Q^{-1}A_{1}Q_{1} \end{pmatrix}_{1 1}",
+            r"\begin{pmatrix} 0 & \xi^{T}Q_{1} \\ Q_{1}^{-1}\eta & Q_{1}^{-1}A_{1}Q_{1} \end{pmatrix}",
+        ),
+    ],
+    "AA-P-0434": [
+        (
+            "secondary",
+            r"\begin{pmatrix} B_{1} & B_{2} \\ B^{T} & B_{4} \end{pmatrix}_{2}",
+            r"\begin{pmatrix} B_{1} & B_{2} \\ B_{2}^{T} & B_{4} \end{pmatrix}",
+        ),
+        (
+            "secondary",
+            r"O & T^{T}B_{4}T_{2} \end{pmatrix}_{2}",
+            r"O & T_{2}^{T}B_{4}T_{2} \end{pmatrix}",
+        ),
+    ],
+    "AA-P-0453": [
+        (
+            "secondary",
+            r"$$ ( )(- ) ( ) $$",
+            r"$$=(\alpha_{1},\alpha_{2},\dots,\alpha_{n})(-A_{2})+(i\alpha_{1},i\alpha_{2},\dots,i\alpha_{n})A_{1}.$$",
+        ),
+    ],
+    "AA-P-0465": [
+        (
+            "secondary",
+            r"$$ c=\frac{\varphi_{1}(\alpha_{n})}{\varphi_{2}\alpha_{n}}( ), $$",
+            r"$$c=\frac{\varphi_{1}(\alpha_{n})}{\varphi_{2}(\alpha_{n})},$$",
+        ),
+    ],
+    "AA-P-0493": [
+        (
+            "secondary",
+            r"\begin{pmatrix} 0 & \xi_{1}^{T}P_{1} \\ 0 & P^{-1}A_{1}P_{1} \end{pmatrix}_{1}",
+            r"\begin{pmatrix} 0 & \xi_{1}^{T}P_{1} \\ 0 & P_{1}^{-1}A_{1}P_{1} \end{pmatrix}",
+        ),
+        (
+            "secondary",
+            r"\begin{pmatrix} \lambda_{1} & \eta_{1}^{T}P_{1} \\ 0 & P^{-1}B_{1}P_{1} \end{pmatrix}_{1}",
+            r"\begin{pmatrix} \lambda_{1} & \eta_{1}^{T}P_{1} \\ 0 & P_{1}^{-1}B_{1}P_{1} \end{pmatrix}",
+        ),
+    ],
+    "AA-P-0504": [
+        (
+            "secondary",
+            r"$$ ( - )( )(^{2} ) $$",
+            r"$$=(x-1)(x+1)(x^{2}+1)$$",
+        ),
+    ],
+    "AA-P-0602": [
+        (
+            "secondary",
+            "$$ xp(x)=\\sum_{k=0}^{m+1} \\frac{(xp_{m}(x),p_{k}(x))}{p_{k}x,p_{k}x}p(x)= \\sum_{k=m-1}^{m+1}  \\frac{(xp_{m}(x),p_{k}(x))}{p_{k}x,p_{k}x}p(x), $$\n$$ m ( () ()) k ( () ()) k $$",
+            r"$$xp_{m}(x)=\sum_{k=0}^{m+1}\frac{(xp_{m}(x),p_{k}(x))}{(p_{k}(x),p_{k}(x))}p_{k}(x)=\sum_{k=m-1}^{m+1}\frac{(xp_{m}(x),p_{k}(x))}{(p_{k}(x),p_{k}(x))}p_{k}(x),$$",
+        ),
+    ],
+    "AA-P-0631": [
+        (
+            "secondary",
+            r"x_{1}x_{2}+x_{3}x_{4} & x^{2}+x^{2} \end{pmatrix}_{2 4}",
+            r"x_{1}x_{2}+x_{3}x_{4} & x_{2}^{2}+x_{4}^{2} \end{pmatrix}",
+        ),
+        (
+            "secondary",
+            r"x_{1}x_{3}+x_{2}x_{4} & x^{2}+x^{2} \end{pmatrix}_{3 4}",
+            r"x_{1}x_{3}+x_{2}x_{4} & x_{3}^{2}+x_{4}^{2} \end{pmatrix}",
+        ),
+    ],
+    "AA-K-0181": [
+        (
+            "secondary",
+            r"\begin{pmatrix} \lambda_{1} & 0^{T} \\ \alpha & A^{T} \end{pmatrix}_{n-1}",
+            r"\begin{pmatrix} \lambda_{1} & 0^{T} \\ \alpha & A_{n-1}^{H} \end{pmatrix}",
+        ),
+        (
+            "secondary",
+            r"\begin{pmatrix} \lambda_{1} & 0^{T} \\ 0 & T^{-1}A_{n-1}T_{1} \end{pmatrix}_{1}",
+            r"\begin{pmatrix} \lambda_{1} & 0^{T} \\ 0 & T_{1}^{-1}A_{n-1}T_{1} \end{pmatrix}",
+        ),
+    ],
+    "AA-K-0256": [
+        (
+            "primary",
+            "$$ F(x)=\\frac{f(x)}{f_{i}x} (i=1,2,\\dots ,s), $$\n$$ i () $$",
+            r"$$F_{i}(x)=\frac{f(x)}{f_{i}(x)} \quad (i=1,2,\dots,s),$$",
+        ),
+        ("primary", "ImF_", r"\operatorname{Im} F_"),
+    ],
+    "AA-K-0102": [("primary", "\n$$ \\oplus $$", "")],
+    "AA-P-0552": [("secondary", "\n$$ \\subseteq $$", "")],
+    "AA-P-0236": [("primary", r"\alpha_{1},\alpha ,\dots ,\alpha_{n}", r"\alpha_{1},\alpha_{2},\dots ,\alpha_{n}")],
+    "AA-P-0603": [("secondary", r"\alpha_{1},\alpha ,\dots ,\alpha_{n}", r"\alpha_{1},\alpha_{2},\dots ,\alpha_{n}")],
+    "AA-P-0349": [("primary", "\n当然还有一些简单的二次型题目可以直接由打洞原理搞定,下面举一个例子:", "")],
+    "AA-P-0560": [("secondary", "\n做题时,要经常问问自己反之怎么样?下面的例题留给读者:", "")],
+    "AA-P-0571": [("secondary", "\n对于可化为秩$1$矩阵与数量矩阵之和的方阵,也可以通过秩$1$矩阵的性质计算其$n$次方,\n具体如下:", "")],
 }
 
 
-_RE_RAW_LITERAL_NL = __import__("re").compile(r"\\n(?![a-zA-Z])")
+_RE_RAW_LITERAL_NL = re.compile(r"\\n(?![a-zA-Z])")
 
 
 def _normalize_patch_text(text: str) -> str:
@@ -3845,20 +4063,33 @@ def _normalize_patch_text(text: str) -> str:
     return _RE_RAW_LITERAL_NL.sub("\n", text)
 
 
-def apply_aa_errata_patches(entries: list[dict]) -> int:
-    """Apply curated Advanced Algebra errata fixes and substring repairs in-place."""
+def apply_aa_entry_fixes(entries: list[dict]) -> int:
+    """Pre-merge pass: apply full-field AA_ENTRY_FIXES so merged canonical entries inherit clean text."""
+    fixed = 0
+    for e in entries:
+        full_patch = AA_ENTRY_FIXES.get(e.get("id", ""))
+        if not full_patch:
+            continue
+        changed = False
+        for field, val in full_patch.items():
+            clean_val = _normalize_patch_text(val)
+            if e.get(field) != clean_val:
+                e[field] = clean_val
+                changed = True
+        if changed:
+            fixed += 1
+    return fixed
+
+
+def apply_aa_substring_fixes(entries: list[dict]) -> int:
+    """Post-merge pass: apply AA_SUBSTRING_FIXES (including canonical merged IDs) and fix $CTC$ titles."""
     fixed = 0
     for e in entries:
         eid = e.get("id", "")
         changed = False
-        full_patch = AA_ENTRY_FIXES.get(eid)
-        if full_patch:
-            for field, val in full_patch.items():
-                clean_val = _normalize_patch_text(val)
-                if e.get(field) != clean_val:
-                    e[field] = clean_val
-                    changed = True
-
+        if "$CTC$" in (e.get("title") or ""):
+            e["title"] = e["title"].replace("$CTC$", "$C^{T}C$")
+            changed = True
         sub_patches = AA_SUBSTRING_FIXES.get(eid)
         if sub_patches:
             for field, old_sub, new_sub in sub_patches:
@@ -3866,7 +4097,11 @@ def apply_aa_errata_patches(entries: list[dict]) -> int:
                 if old_sub in cur:
                     e[field] = cur.replace(old_sub, _normalize_patch_text(new_sub))
                     changed = True
-
         if changed:
             fixed += 1
     return fixed
+
+
+def apply_aa_errata_patches(entries: list[dict]) -> int:
+    """Apply both entry-level and substring-level Advanced Algebra errata patches in-place."""
+    return apply_aa_entry_fixes(entries) + apply_aa_substring_fixes(entries)

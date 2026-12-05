@@ -55,7 +55,7 @@
   --text-ink: #f7f6f2;
   --text-secondary: #deddd6;
   --text-muted: #b0afa7;
-  --text-faint: #7d7c75;
+  --text-faint: #908f87;
   --text-inverse: #141413;
 
   --hairline: #32322f;
@@ -3039,6 +3039,16 @@ html.boot-playing .hakoniwa-ambient-ring img {
   clip-path: polygon(0 0, 100% 0, 96% 100%, 0 100%);
 }
 
+[data-theme="dark"] .sao-hp-track {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.table-scroll-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .sao-hp-fill {
   display: block;
   height: 100%;
@@ -3418,7 +3428,7 @@ body.is-desk-mode .hakoniwa-ambient-ring img {
    ========================================================================== */
 .sao-rail {
   position: relative;
-  z-index: 60;
+  z-index: 85;
   width: 68px;
   flex: 0 0 68px;
   display: flex;

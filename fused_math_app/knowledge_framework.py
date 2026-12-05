@@ -32,8 +32,14 @@ MA_BARE_TITLE_MAP: dict[str, str] = {
     "MA-K-0035": "常用基本等价无穷小/无穷大量公式族",
     "MA-K-0036": "乘除法中的等价无穷小替换定理",
     "MA-K-0040": "单调函数复合 $f[f(x)]$ 的单调递增性",
-    "MA-K-0047": "一致连续的 $\\varepsilon$-$\\delta$ 定义",
     "MA-K-0048": "一致连续的数列刻画（双数列距离差准则）",
+    "MA-K-0053": "单侧极限存在推开区间一致连续",
+    "MA-K-0210": "函数列一致收敛的局部有界性",
+    "MA-K-0217": "函数项级数一致收敛的必要条件",
+    "MA-K-0220": "函数项级数 Dirichlet 与 Abel 一致收敛判别法",
+    "MA-K-0245": "幂级数逐项积分与收敛域端点连续性",
+    "MA-K-0384": "第二型曲面积分的对称性与方向判定（一）",
+    "MA-K-0385": "第二型曲面积分的对称性与方向判定（二）",
     "MA-K-0050": "开区间一致连续的端点有限极限充要条件",
     "MA-K-0051": "Lipschitz 条件蕴含一致连续性",
     "MA-K-0052": "导数有界蕴含一致连续性（中值定理推论）",
@@ -205,7 +211,7 @@ MA_TOPICS: list[dict[str, Any]] = [
         "subchains": ["实数构造与确界", "完备性七大等价定理", "数列极限与单调迭代", "函数极限与局部阶估计"],
         "skeletonNodes": [
             {"key": "const", "label": "实数公理与构造", "tier": "定义/构造", "keywords": ["实数", "Dedekind", "Cauchy 列", "十进小数"]},
-            {"key": "sup", "label": "确界原理", "tier": "公理起点", "keywords": ["确界原理", "上确界", "下确界"]},
+            {"key": "sup", "label": "确界原理", "tier": "公理起点", "keywords": ["确界原理"]},
             {"key": "equiv7", "label": "完备性七定理循环等价", "tier": "核心等价", "keywords": ["完备性", "单调有界", "区间套", "Bolzano", "Heine-Borel", "Cauchy"]},
             {"key": "seq", "label": "数列极限 · Stolz/压缩迭代", "tier": "计算推论", "keywords": ["Stolz", "迭代", "压缩映射"]},
             {"key": "fun", "label": "函数极限 · Heine 归结与无穷小阶", "tier": "桥梁", "keywords": ["Heine", "归结原理", "等价无穷小"]},
@@ -295,7 +301,7 @@ MA_TOPICS: list[dict[str, Any]] = [
             {"key": "unif", "label": "一致收敛定义 · M/Abel/Dirichlet 判别", "tier": "核心框架", "keywords": ["一致收敛", "Weierstrass", "Dini"]},
             {"key": "exch", "label": "极限、连续、求导与积分顺序交换", "tier": "四大定理", "keywords": ["逐项积分", "逐项求导", "逐项极限", "Arzelà"]},
             {"key": "power", "label": "幂级数收敛半径与内闭一致收敛", "tier": "特化分析", "keywords": ["幂级数", "收敛半径", "Hadamard"]},
-            {"key": "abel", "label": "Abel 第二定理与 Taylor 展开充要性", "tier": "边界与解析", "keywords": ["Abel", "Taylor 级数", "Maclaurin"]},
+            {"key": "abel", "label": "Abel 第二定理与 Taylor 展开充要性", "tier": "边界与解析", "keywords": ["Abel 第二定理", "Taylor 级数", "Maclaurin"]},
             {"key": "fourier", "label": "Riemann-Lebesgue · Dirichlet 核与 Parseval", "tier": "正交展开", "keywords": ["Fourier", "傅里叶", "Parseval", "Dirichlet 核"]},
         ],
         "bridges": [
@@ -649,7 +655,7 @@ def _causal_role_tier(entry: dict[str, Any]) -> int:
     if tg == "定义/概念":
         return 0
     if tg == "定理":
-        if tier in ("core_theorem", "core") or any(k in t for k in ("基本定理", "公理", "完备性", "存在性", "谱定理", "唯一")):
+        if entry.get("bucket") == "core" or any(k in t for k in ("基本定理", "公理", "完备性", "存在性", "谱定理", "唯一")):
             return 1
         return 2
     if tg in ("推论/引理", "命题"):
@@ -678,12 +684,14 @@ def clean_framework_title(entry: dict[str, Any]) -> str:
     if not raw:
         return eid
 
-    # 1. 问题类一般不在模式二中直接列出，但若用于“按专题刷题”仅做去前导“谢/程/Ch”轻微整洁即可
+    # 1. 问题类一般不在模式二中直接列出，但若用于“按专题刷题”保留清晰的“书目节号 · 真实题号”
     if entry.get("typeGroup") in PROBLEM_TYPE_GROUPS:
         if " · " in raw:
             parts = [p.strip() for p in raw.split(" · ") if p.strip()]
-            # 若最后一段只是 "题 4" 这类无题干后缀，保留上一节描述
-            if len(parts) >= 2 and re.match(r"^(?:题|练习题)\s*\d+", parts[-1]):
+            if len(parts) >= 2 and re.match(
+                r"^(?:题|练习题|思考题|参考题|综合题|补充题|第一组|第二组|二组|其余练习|习题|一-|二-|三-|\d+\.\d+)",
+                parts[-1],
+            ):
                 return raw
             return parts[-1]
         return raw
@@ -711,6 +719,21 @@ def clean_framework_title(entry: dict[str, Any]) -> str:
 
     # 清理末尾残留分隔符
     candidate = candidate.strip(" ·：:-—")
+    # 若整个标题被一对匹配的圆括号包裹（如 "(泰勒定理)" / "(向量组的秩)"），安全剥离最外层括号
+    for lbr, rbr in (("(", ")"), ("（", "）")):
+        if len(candidate) >= 3 and candidate.startswith(lbr) and candidate.endswith(rbr):
+            depth = 0
+            wraps_whole = True
+            for idx, ch in enumerate(candidate):
+                if ch == lbr:
+                    depth += 1
+                elif ch == rbr:
+                    depth -= 1
+                if depth == 0 and idx < len(candidate) - 1:
+                    wraps_whole = False
+                    break
+            if wraps_whole and depth == 0:
+                candidate = candidate[1:-1].strip()
     return candidate or raw
 
 

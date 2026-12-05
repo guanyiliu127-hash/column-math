@@ -300,8 +300,9 @@
   function getSubjectOfItem(item) {
     if (!item) return CM.state.activeSubject || "math_analysis";
     if (item.subject === "advanced_algebra" || item.subject === "math_analysis") return item.subject;
-    if (String(item.id || "").indexOf("AA-") === 0) return "advanced_algebra";
-    if (String(item.id || "").indexOf("MA-") === 0) return "math_analysis";
+    const eid = String(item.id || "");
+    if (eid.indexOf("AA-") === 0 || eid.indexOf("WANG-") === 0) return "advanced_algebra";
+    if (eid.indexOf("MA-") === 0 || eid.indexOf("XIE-") === 0 || eid.indexOf("CHENG") === 0) return "math_analysis";
     return CM.state.activeSubject || "math_analysis";
   }
 

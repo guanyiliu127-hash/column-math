@@ -44,6 +44,7 @@
 
     try {
       await CM.filter.ensureSubjectLoaded(subjectKey);
+      if (CM.state.activeSubject !== subjectKey) return;
       CM.ui.updateProgressUI();
       CM.ui.renderSidebarFilters();
       CM.ui.renderSubfilterBar();
@@ -130,10 +131,14 @@
       return x.id === entryId;
     });
     if (idx === -1) {
-      // 若当前筛选阶段过滤掉了锚点条目，先切回全部阶段后再定位
+      // 若当前筛选阶段/搜索/标签过滤掉了锚点条目，先切回全部后再定位
       CM.state.selectedStage = "all";
       CM.state.statusFilter = "all";
       CM.state.selectedType = "all";
+      CM.state.selectedTag = "all";
+      CM.state.searchQuery = "";
+      const sInput = document.getElementById("searchInput");
+      if (sInput) sInput.value = "";
       CM.ui.renderSidebarFilters();
       CM.ui.renderSubfilterBar();
       const refreshed = CM.filter.getFilteredEntries();
@@ -373,8 +378,11 @@
         }
         if (e.key === "ArrowRight" || (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "n")) {
           e.preventDefault();
-          CM.state.singleIndex++;
-          CM.ui.renderMainContent();
+          const totalFiltered = CM.filter.getFilteredEntries().length;
+          if (CM.state.singleIndex < totalFiltered - 1) {
+            CM.state.singleIndex++;
+            CM.ui.renderMainContent();
+          }
           return;
         }
       }
@@ -428,7 +436,12 @@
         }
         CM.state.currentPage = 1;
         CM.ui.renderSidebarFilters();
-        CM.ui.renderMainContent();
+        if (nextType !== "all" && CM.state.layerDepth !== "desk") {
+          CM.ui.closeCascadePanel();
+          CM.ui.setLayerDepth("desk");
+        } else {
+          CM.ui.renderMainContent();
+        }
       });
     }
 
@@ -499,13 +512,22 @@
         }
         if (CM.state.appMode === "practice") {
           CM.state.appMode = "framework";
+          CM.ui.resetSinglePracticeTimer();
+          CM.state.expandedIds.clear();
+          try { localStorage.setItem(CM.cfg.APP_MODE_KEY, "framework"); } catch (_e) {}
           CM.ui.syncNavModeButtons();
+          CM.ui.updateProgressUI();
+          CM.ui.renderSubfilterBar();
           autoFixed.push("已切至知识库");
         }
         if (autoFixed.length > 0) CM.utils.showToast(autoFixed.join("，"));
       } else if (CM.cfg.PROBLEM_ONLY_TYPES.has(nextType) && CM.state.appMode === "framework") {
         CM.state.appMode = "practice";
+        CM.state.expandedIds.clear();
+        try { localStorage.setItem(CM.cfg.APP_MODE_KEY, "practice"); } catch (_e) {}
         CM.ui.syncNavModeButtons();
+        CM.ui.updateProgressUI();
+        CM.ui.renderSubfilterBar();
         CM.utils.showToast("已切至刷题模式");
       }
 
@@ -526,7 +548,11 @@
         const autoFixed = [];
         if (CM.state.appMode === "framework") {
           CM.state.appMode = "practice";
+          CM.state.expandedIds.clear();
+          try { localStorage.setItem(CM.cfg.APP_MODE_KEY, "practice"); } catch (_e) {}
           CM.ui.syncNavModeButtons();
+          CM.ui.updateProgressUI();
+          CM.ui.renderSubfilterBar();
           autoFixed.push("切至刷题模式");
         }
         if (CM.cfg.KNOWLEDGE_ONLY_TYPES.has(CM.state.selectedType)) {

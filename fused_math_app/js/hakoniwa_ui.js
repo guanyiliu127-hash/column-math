@@ -767,9 +767,9 @@
         "<summary>多书精确章节与 PDF 页码对照（" +
         ch.cross_refs.length +
         " 书）</summary>" +
-        '<table class="crossref-table"><thead><tr><th>参考书目</th><th>对应章节与主题</th><th>原书 PDF 直达</th></tr></thead><tbody>' +
+        '<div class="table-scroll-wrap"><table class="crossref-table"><thead><tr><th>参考书目</th><th>对应章节与主题</th><th>原书 PDF 直达</th></tr></thead><tbody>' +
         rows +
-        "</tbody></table></details>";
+        "</tbody></table></div></details>";
     }
 
     let secRefsHtml = "";
@@ -1021,8 +1021,8 @@
       metaSegments.join('<span class="meta-sep">·</span>') +
       '<span class="srs-badge-slot">' +
       (statusMetaHtml ? '<span class="meta-sep">·</span>' + statusMetaHtml : "") +
-      dwMetaHtml +
       "</span>" +
+      (dwMetaHtml ? '<span class="dw-badge-slot">' + dwMetaHtml + "</span>" : "") +
       "</div>" +
       '<div class="entry-tools">' +
       '<button type="button" class="icon-tool-btn' +
@@ -1203,8 +1203,8 @@
       return;
     }
 
-    // 沉浸单题流模式（仅模式一且选定单题流）
-    if (CM.state.appMode === "practice" && CM.state.practiceLayout === "single") {
+    // 沉浸单题流模式（仅模式一且选定单题流；从图谱/记忆聚焦特定条目时退回常规卡片以防定理被包进刷题试炼场）
+    if (CM.state.appMode === "practice" && CM.state.practiceLayout === "single" && !CM.state.focusedEntryId) {
       if (paginationBar) paginationBar.style.display = "none";
       if (CM.state.singleIndex < 0) CM.state.singleIndex = 0;
       if (CM.state.singleIndex >= totalFiltered) CM.state.singleIndex = totalFiltered - 1;
@@ -2922,6 +2922,7 @@
       bodyEl.innerHTML = '<div class="layer4-empty"><p>正在载入逻辑链数据...</p></div>';
       try {
         const chains = await CM.graph.ensureGraphLoaded();
+        if (!CM.state.layer4Open || CM.state.layer4Tab !== "graph") return;
         const subjChains = chains.filter(function (c) {
           return c.subject === CM.state.activeSubject;
         });

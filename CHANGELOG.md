@@ -4,6 +4,37 @@
 
 ---
 
+## [v4.3.5] - 2026-12-05 · 全库严格审查勘误、三模式框架修复与安全/状态同步加固
+
+围绕全库 **3,936 条规范化条目**（数学分析 2,778 条 + 高等代数 1,158 条）、三大交互模式、Anki 衍生管线及本地桌面端服务完成全量严格审查与系统性修复。
+
+### 内容与数据管线修复 (Corpus & Pipeline)
+- **补充题拆分与标题/答案对齐**（`fused_math_app/dedup_and_merge.py`）：
+  - 引入 `kind_tag` 命名空间隔离与二分图 1-to-1 配对，彻底修复多题拆分卡标题沿用旧组标题、题干与解答错位问题（`parents=214 | dup_secondary=0 | bad_titles=0 | cross_kind=0`）。
+  - 统一清理标题尾部范围后缀、孤立 `###` 标题、`$—$` 及非标准 `\arccot`（替换为 `\operatorname{arccot}`），并升级规范化结构版本至 `SCHEMA_VERSION = "4.1.0"`。
+  - 修复 `THEOREM_MERGES` / `COROLLARY_FOLDS` 归拢规则（合并重复 `MA-CORE-4.2-05`、修正 `MA-K-0044/0045` 归属、推论块内 `$$` 前自动补空行），清理失效补丁。
+- **数学分析全库勘误补丁**（新增 `fused_math_app/ma_errata_patch.py`）：
+  - 批量修复 71 条 `MA-P-*` 条目中 `**证明.**` 待证目标被误切入解答区的问题（`_repair_split_prove_goals`）。
+  - 修正 `MA-K-0030` 上下极限表述互换、`MA-K-0321` / `MA-K-0220` / `MA-K-0351` 等定理与 OCR 错漏，以及 `MA-P-0733/0734/0735/0737/0753/0782/0105/0230/0244/0255/1113`、`CHENG2-P-9.4-Q3`、`MA-CORE-4.2-05` 等多条习题题干与公式错漏。
+- **高等代数全库勘误补丁**（`fused_math_app/aa_errata_patch.py`）：
+  - 将高代勘误拆分为合并前（`apply_aa_entry_fixes`）与合并后（`apply_aa_substring_fixes`）两阶段执行，修复原合并后补丁失效导致 `WANG-1.4-BEZOUT` 与 `AA-CORE-1.5-01` 残留原始 OCR 的问题。
+  - 修正 `AA-P-0154`、`AA-P-0276` 缺漏第 (2) 问、`AA-P-0195`、`AA-P-0614`（`=` → `\neq`）、`AA-K-0295` 复内积共轭、`AA-K-0183` 冗余 `\{`、`$CTC$` → `$C^{T}C$`、6 处浮动矩阵下标、题干泄露分析段及 11 处 OCR 乱码块。
+- **Mode 2 知识骨架与衍生品管线优化**（`fused_math_app/knowledge_framework.py` + `study_derivatives/build_derivatives.py` + `verify_derivatives.py`）：
+  - 修复 `_causal_role_tier` 误判 `bucket == "core"` 导致大量教材核心定理被降级的问题，补全 `MA_BARE_TITLE_MAP` 并收紧骨架关键词与标题清洗正则。
+  - 收紧反例检索规则，消除泛定理误命中（反例 Anki 速记包精炼为 125 张高质量卡片），修复 Anki MathJax HTML 嵌套 `<p>`、`\$` 转义及确定性 `nid/cid` 生成。
+  - 在 `verify_derivatives.py` 中新增全库拆分完整性审计、`.apkg` 嵌套标签检查与 3,936 条目全库卫生断言。
+
+### 前端交互、安全与状态同步加固 (Frontend & Security)
+- **桌面端本地服务安全加固**（`fused_math_app/launcher.py` + `tutor_service.py`）：
+  - 新增静态路径白名单拦截（禁止通过 HTTP 访问 `user_data/`、`*.py` 与点文件）及目录列表 403 响应。
+  - 为 `/api/*` 请求补充 `Host` / `Origin` / `Content-Type: application/json` 校验，阻断本地 CSRF；更改 `base_url` 源站时不再复用旧 `api_key`，防止密钥外泄；`/api/backup` 改为流式传输，并缓存 Win32 `HICON` 句柄。
+- **前端三模式状态与渲染修复**（`app.js` + `js/*.js` + `style.css` + `index.html`）：
+  - KaTeX 渲染切换为 `trust: false`；`executeImport` 校验图片 Data URL 合法性；`applyIdRedirects` 支持传递重定向与笔记/附图合并，`loadUserProgress` 按模块隔离异常。
+  - 修复 `switchSubject` 异步竞态、`jumpToEntryAnchor` 未清空旧标签/搜索词、单题流快捷键越界、类型/难度筛选未同步持久化模式与重置计时器、Layer 04 图谱标签页异步竞态及窄屏表格横向滚动溢出。
+  - 修正 `tutor_engine.js` 学科前缀识别（兼容 `WANG-`/`XIE-`/`CHENG`），分离错因微标与 SRS 槽位，更新全局条目基数为 `2,778` / `1,158`，优化深色主题对比度与侧栏层级。
+
+---
+
 ## [v4.3.0] - 2026-12-04 · 演草推敲 AI 助教、Trace Forest 错因档案与 2028 离线规划台
 
 ### 新增功能 (Features)

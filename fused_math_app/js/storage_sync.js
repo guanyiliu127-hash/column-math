@@ -226,6 +226,20 @@
 
   window.addEventListener("pagehide", flushDesktopBackupBeacon);
 
+  function isSafeImageDataUrl(s) {
+    return typeof s === "string" && /^data:image\/(?:png|jpe?g|webp|gif);base64,/i.test(s);
+  }
+
+  function resolveRedirectTarget(redirectsMap, id) {
+    let cur = id;
+    const seen = new Set();
+    while (cur && redirectsMap[cur] && redirectsMap[cur] !== cur && !seen.has(cur)) {
+      seen.add(cur);
+      cur = redirectsMap[cur];
+    }
+    return cur;
+  }
+
   function applyIdRedirects(redirectsMap) {
     if (!redirectsMap || typeof redirectsMap !== "object") return false;
     let changed = false;
@@ -235,10 +249,27 @@
       const keys = Object.keys(mapObj);
       for (let i = 0; i < keys.length; i++) {
         const oldId = keys[i];
-        const newId = redirectsMap[oldId];
+        const newId = resolveRedirectTarget(redirectsMap, oldId);
         if (!newId || newId === oldId) continue;
         if (mapObj[newId] === undefined) {
           mapObj[newId] = mapObj[oldId];
+        } else if (bucket === "notes" && typeof mapObj[oldId] === "string" && mapObj[oldId].trim()) {
+          const curNote = String(mapObj[newId] || "").trim();
+          if (!curNote) {
+            mapObj[newId] = mapObj[oldId];
+          } else if (curNote.indexOf(mapObj[oldId].trim()) === -1) {
+            mapObj[newId] = curNote + "\n\n---\n" + mapObj[oldId].trim();
+          }
+        } else if (bucket === "noteImages" && Array.isArray(mapObj[oldId])) {
+          const curImgs = Array.isArray(mapObj[newId]) ? mapObj[newId] : [];
+          const seenIds = new Set(curImgs.map(function (x) { return x && x.id; }));
+          mapObj[oldId].forEach(function (im) {
+            if (im && im.id && !seenIds.has(im.id)) {
+              curImgs.push(im);
+              seenIds.add(im.id);
+            }
+          });
+          mapObj[newId] = curImgs;
         }
         delete mapObj[oldId];
         changed = true;
@@ -272,6 +303,8 @@
       if (raw) {
         CM.state.userProgress = ensureProgressShape(JSON.parse(raw));
       }
+    } catch (_e) {}
+    try {
       const savedTheme = localStorage.getItem(CM.cfg.THEME_KEY);
       if (savedTheme === "dark" || savedTheme === "light") {
         document.documentElement.setAttribute("data-theme", savedTheme);
@@ -291,6 +324,8 @@
       if (savedPdfDir !== null) {
         CM.state.pdfBaseDir = CM.pdf.normalizePdfBaseDir(savedPdfDir);
       }
+    } catch (_e) {}
+    try {
       const savedWp = localStorage.getItem(CM.cfg.WALLPAPER_KEY);
       if (savedWp) {
         const wpObj = JSON.parse(savedWp);
@@ -298,7 +333,7 @@
           CM.state.wallpaper = Object.assign({}, CM.cfg.DEFAULT_WALLPAPER_CFG, wpObj);
         }
       }
-    } catch (e) {}
+    } catch (_e) {}
     applyWallpaperUI({ skipPresets: true });
     syncBackupReminderUI();
   }
@@ -770,7 +805,7 @@
         const cur = Array.isArray(CM.state.userProgress.noteImages[k]) ? CM.state.userProgress.noteImages[k] : [];
         const seen = new Set(cur.map(function (x) { return x.id; }));
         inImgs[k].forEach(function (im) {
-          if (im && im.dataUrl && !seen.has(im.id)) {
+          if (im && isSafeImageDataUrl(im.dataUrl) && !seen.has(im.id)) {
             cur.push(im);
             seen.add(im.id);
           }

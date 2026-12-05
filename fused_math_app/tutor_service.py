@@ -205,6 +205,14 @@ def _load_config() -> dict[str, Any]:
             return dict(DEFAULT_CONFIG)
 
 
+def _url_origin(url: str) -> str:
+    try:
+        p = urllib.parse.urlsplit(str(url or "").strip())
+        return f"{p.scheme.lower()}://{p.netloc.lower()}" if p.scheme and p.netloc else ""
+    except Exception:
+        return ""
+
+
 def _save_config(payload: dict[str, Any]) -> dict[str, Any]:
     with _config_lock:
         current = dict(DEFAULT_CONFIG)
@@ -226,7 +234,8 @@ def _save_config(payload: dict[str, Any]) -> dict[str, Any]:
             api_key = ""
         else:
             incoming_key = str(payload.get("api_key") or "").strip()
-            api_key = incoming_key if incoming_key else str(current.get("api_key") or "")
+            same_origin = _url_origin(base_url) == _url_origin(current.get("base_url") or "")
+            api_key = incoming_key if incoming_key else (str(current.get("api_key") or "") if same_origin else "")
 
         next_cfg = {
             "base_url": base_url,
@@ -1238,7 +1247,8 @@ def _handle_ai_test(payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     base_url = str(payload.get("base_url") or saved["base_url"]).strip().rstrip("/")
     model_name = str(payload.get("model") or saved["model"]).strip()
     incoming_key = str(payload.get("api_key") or "").strip()
-    api_key = "" if payload.get("clear_api_key") else (incoming_key or saved["api_key"])
+    same_origin = _url_origin(base_url) == _url_origin(saved.get("base_url") or "")
+    api_key = "" if payload.get("clear_api_key") else (incoming_key or (saved["api_key"] if same_origin else ""))
 
     url = _build_completions_url(base_url)
     if not api_key and not _is_local_endpoint(base_url):

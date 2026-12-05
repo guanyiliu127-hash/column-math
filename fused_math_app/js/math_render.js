@@ -92,7 +92,7 @@
           displayMode: Boolean(displayMode),
           throwOnError: false,
           strict: false,
-          trust: true,
+          trust: false,
           macros: CM.cfg.KATEX_MACROS
         });
       } catch (err) {

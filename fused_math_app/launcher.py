@@ -16,8 +16,6 @@ launcher.py — Column math · 零依赖原生桌面端启动器 (v4.3)
 from __future__ import annotations
 
 import argparse
-import ctypes
-import ctypes.wintypes
 import functools
 import http.server
 import json
@@ -29,6 +27,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 import urllib.request
 import webbrowser
 from datetime import datetime
@@ -55,11 +54,18 @@ _active_theme = "light"
 _launched_browser_pid = 0
 
 
+_cached_win32_icons: tuple[int, int] | None = None
+
+
 def _apply_win32_window_appearance(theme: str = "light", target_pid: int = 0) -> int:
     """在 Windows 上同步原生长窗口标题栏颜色（DWM）及应用图标（column_math_234.ico）。"""
+    global _cached_win32_icons
     if sys.platform != "win32":
         return 0
     try:
+        import ctypes
+        import ctypes.wintypes
+
         user32 = ctypes.windll.user32
         dwmapi = ctypes.windll.dwmapi
 
@@ -72,9 +78,13 @@ def _apply_win32_window_appearance(theme: str = "light", target_pid: int = 0) ->
         hicon_sm = 0
         hicon_lg = 0
         if APP_ICON_ICO.is_file():
-            ico_str = str(APP_ICON_ICO)
-            hicon_sm = user32.LoadImageW(0, ico_str, 1, 16, 16, 0x0010)
-            hicon_lg = user32.LoadImageW(0, ico_str, 1, 48, 48, 0x0010)
+            if _cached_win32_icons is None:
+                ico_str = str(APP_ICON_ICO)
+                _cached_win32_icons = (
+                    user32.LoadImageW(0, ico_str, 1, 16, 16, 0x0010),
+                    user32.LoadImageW(0, ico_str, 1, 48, 48, 0x0010),
+                )
+            hicon_sm, hicon_lg = _cached_win32_icons
 
         matched_hwnds: list[int] = []
         enum_proc_type = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.wintypes.HWND, ctypes.wintypes.LPARAM)
@@ -333,6 +343,49 @@ class WorkbenchHandler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _verify_api_request(self, is_post: bool = False) -> bool:
+        port = self.server.server_port
+        allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}", "127.0.0.1", "localhost"}
+        host = (self.headers.get("Host") or "").strip().lower()
+        if host and host not in allowed_hosts:
+            self._send_json(403, {"ok": False, "error": "Forbidden host"})
+            return False
+        if is_post:
+            origin = (self.headers.get("Origin") or "").strip().lower()
+            if origin and origin not in {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}:
+                self._send_json(403, {"ok": False, "error": "Forbidden origin"})
+                return False
+            ctype = (self.headers.get("Content-Type") or "").strip().lower()
+            if not ctype.startswith("application/json"):
+                self._send_json(415, {"ok": False, "error": "Content-Type must be application/json"})
+                return False
+        return True
+
+    def _is_allowed_static_path(self, path_only: str) -> bool:
+        try:
+            fs_path = Path(self.translate_path(path_only)).resolve()
+            ws_root = WORKSPACE_ROOT.resolve()
+            rel = fs_path.relative_to(ws_root)
+        except Exception:
+            return False
+        parts = rel.parts
+        if not parts:
+            return False
+        if any(p.startswith(".") for p in parts):
+            return False
+        if fs_path.suffix.lower() in {".py", ".pyc", ".pyo", ".env"}:
+            return False
+        try:
+            fs_path.relative_to(USER_DATA_DIR.resolve())
+            return False
+        except ValueError:
+            pass
+        return parts[0] in {"fused_math_app", "原书PDF资料"}
+
+    def list_directory(self, path):  # noqa: A003
+        self.send_error(403, "Directory listing forbidden")
+        return None
+
     def do_GET(self) -> None:
         path_only = self.path.split("?", 1)[0]
 
@@ -352,6 +405,10 @@ class WorkbenchHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(raw_ico)
             return
 
+        if path_only.startswith("/api/"):
+            if not self._verify_api_request(is_post=False):
+                return
+
         if path_only == "/api/ping":
             self._send_json(200, {
                 "ok": True,
@@ -365,8 +422,13 @@ class WorkbenchHandler(http.server.SimpleHTTPRequestHandler):
             with _backup_lock:
                 if BACKUP_FILE.is_file():
                     try:
-                        data = json.loads(BACKUP_FILE.read_text(encoding="utf-8"))
-                        self._send_json(200, data)
+                        raw_bytes = BACKUP_FILE.read_bytes()
+                        self.send_response(200)
+                        self.send_header("Content-Type", "application/json; charset=utf-8")
+                        self.send_header("Content-Length", str(len(raw_bytes)))
+                        self.send_header("Cache-Control", "no-store")
+                        self.end_headers()
+                        self.wfile.write(raw_bytes)
                         return
                     except Exception as exc:
                         self._send_json(500, {"ok": False, "error": str(exc)})
@@ -377,11 +439,18 @@ class WorkbenchHandler(http.server.SimpleHTTPRequestHandler):
         if tutor_service.handle_get(self, path_only):
             return
 
+        if not self._is_allowed_static_path(path_only):
+            self.send_error(403, "Forbidden")
+            return
+
         super().do_GET()
 
     def do_POST(self) -> None:
         global _active_theme
         path_only = self.path.split("?", 1)[0]
+        if path_only.startswith("/api/"):
+            if not self._verify_api_request(is_post=True):
+                return
         if path_only == "/api/theme":
             try:
                 length = int(self.headers.get("Content-Length", "0"))
