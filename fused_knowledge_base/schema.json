@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Fused Postgraduate Math Knowledge Base (v1.2.0 — Complete 35-Chapter Deep Edition)",
-  "description": "以华东师大《数学分析》第5版（23章+附录Ⅰ）与王萼芳《高等代数》第5版（10章+附录）为主线，100%全量融合李扬强化讲义与谢惠民、程艺、王萼芳原书视觉精读命题与习题的结构化知识库数据规范。",
+  "title": "Fused Postgraduate Math Knowledge Base (v2.0.0 — SSOT Canonical Edition)",
+  "description": "单一数据源（Single Source of Truth）规范化知识库：以华东师大《数学分析》第5版（23章+附录Ⅰ）与王萼芳《高等代数》第5版（10章+附录）为主线，已固化全量去重、单题拆分、勘误补全、去 AI 味净化与 8 枚举类型收口。",
   "type": "object",
   "required": [
     "schema_version",
@@ -9,12 +9,13 @@
     "title",
     "main_textbook",
     "stats",
+    "idRedirects",
     "chapters"
   ],
   "properties": {
     "schema_version": {
       "type": "string",
-      "const": "1.2.0"
+      "const": "2.0.0"
     },
     "subject": {
       "type": "string",
@@ -32,6 +33,12 @@
     "stats": {
       "type": "object"
     },
+    "idRedirects": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
     "chapters": {
       "type": "array",
       "items": {
@@ -41,23 +48,17 @@
           "slug",
           "title",
           "volume",
+          "volGroup",
           "book_pages",
           "pdf_pages",
           "pdf_file",
           "xie_cheng_status",
           "summary",
           "cross_refs",
-          "sections",
-          "counts"
+          "counts",
+          "sections"
         ],
         "properties": {
-          "xie_cheng_status": {
-            "type": "string",
-            "enum": [
-              "deep_ingested",
-              "indexed_only"
-            ]
-          },
           "sections": {
             "type": "array",
             "items": {
@@ -67,15 +68,53 @@
                 "title",
                 "book_pages",
                 "pdf_pages",
-                "core_theorems",
-                "fusion_notes",
-                "supplement_knowledge",
-                "supplement_problems",
-                "liyang_knowledge",
-                "liyang_problems",
                 "xie_cheng_refs",
-                "counts"
-              ]
+                "counts",
+                "entries"
+              ],
+              "properties": {
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "subject",
+                      "category",
+                      "type",
+                      "typeGroup",
+                      "title",
+                      "primary",
+                      "secondary",
+                      "sourceGroups",
+                      "sourceLabel",
+                      "order"
+                    ],
+                    "properties": {
+                      "category": {
+                        "type": "string",
+                        "enum": [
+                          "knowledge",
+                          "problem"
+                        ]
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "定义",
+                          "定理",
+                          "命题",
+                          "推论",
+                          "引理",
+                          "反例",
+                          "例题",
+                          "习题"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         }

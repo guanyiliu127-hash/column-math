@@ -6,6 +6,7 @@
 
   const CM = (window.ColumnMath = window.ColumnMath || {
     cfg: {},
+    store: null,
     state: null,
     utils: {},
     pdf: {},
@@ -173,9 +174,9 @@
   const DAY_MS = 24 * 60 * 60 * 1000;
   const SRS_INTERVALS = [1, 3, 7, 15, 30];
 
-  const THEOREM_FAMILY_TYPES = new Set(["定理", "命题", "推论/引理"]);
-  const KNOWLEDGE_ONLY_TYPES = new Set(["定理", "定理+命题+推论", "命题", "推论/引理", "定义/概念", "深化/注记", "讲义/方法", "反例/辨析"]);
-  const PROBLEM_ONLY_TYPES = new Set(["例题/典例", "练习/习题", "补充/总习题"]);
+  const THEOREM_FAMILY_TYPES = new Set(["定理", "命题", "推论", "引理"]);
+  const KNOWLEDGE_ONLY_TYPES = new Set(["定义", "定理", "定理+命题+推论", "命题", "推论", "引理", "反例"]);
+  const PROBLEM_ONLY_TYPES = new Set(["例题", "习题"]);
   const IDB_NAME = "fused_math_workbench_db_v1";
   const IDB_STORE = "kv";
   const IDB_PROGRESS_KEY = "userProgress";
@@ -199,8 +200,8 @@
     "\\arccot": "\\operatorname{arccot}",
     "\\arcsec": "\\operatorname{arcsec}",
     "\\arccsc": "\\operatorname{arccsc}",
-    "\\sh": "\\operatorname{sh}",
-    "\\ch": "\\operatorname{ch}",
+    "\\sh": "\\sinh",
+    "\\ch": "\\cosh",
     "\\th": "\\operatorname{th}",
     "\\sgn": "\\operatorname{sgn}",
     "\\rank": "\\operatorname{rank}",
@@ -236,16 +237,15 @@
       ],
       types: [
         { key: "all", label: "全部" },
+        { key: "定义", label: "定义" },
         { key: "定理", label: "定理" },
         { key: "定理+命题+推论", label: "定理+命题+推论" },
         { key: "命题", label: "命题" },
-        { key: "推论/引理", label: "推论/引理" },
-        { key: "定义/概念", label: "定义/概念" },
-        { key: "深化/注记", label: "深化注记" },
-        { key: "讲义/方法", label: "讲义/方法" },
-        { key: "反例/辨析", label: "反例" },
-        { key: "例题/典例", label: "例题/典例" },
-        { key: "练习/习题", label: "练习/习题" }
+        { key: "推论", label: "推论" },
+        { key: "引理", label: "引理" },
+        { key: "反例", label: "反例" },
+        { key: "例题", label: "例题" },
+        { key: "习题", label: "习题" }
       ]
     },
     advanced_algebra: {
@@ -266,16 +266,14 @@
       ],
       types: [
         { key: "all", label: "全部" },
+        { key: "定义", label: "定义" },
         { key: "定理", label: "定理" },
         { key: "定理+命题+推论", label: "定理+命题+推论" },
         { key: "命题", label: "命题" },
-        { key: "推论/引理", label: "推论/引理" },
-        { key: "定义/概念", label: "定义/概念" },
-        { key: "深化/注记", label: "深化注记" },
-        { key: "讲义/方法", label: "讲义/方法" },
-        { key: "例题/典例", label: "例题/典例" },
-        { key: "补充/总习题", label: "补充/总习题" },
-        { key: "练习/习题", label: "课后习题" }
+        { key: "推论", label: "推论" },
+        { key: "引理", label: "引理" },
+        { key: "例题", label: "例题" },
+        { key: "习题", label: "习题" }
       ]
     }
   };
@@ -292,86 +290,8 @@
     } catch (e) {}
   }
 
-  const state = {
-    datasets: {
-      math_analysis: null,
-      advanced_algebra: null
-    },
-    entryIndex: new Map(),
-    activeSubject: "math_analysis",
-    pdfBaseDir: "../",
-    wallpaper: Object.assign({}, DEFAULT_WALLPAPER_CFG),
-
-    layerDepth: "hub",
-    layer2Collapsed: false,
-    layer2Floating: false,
-    layer4Open: false,
-    layer4Tab: "inspector",
-    layer4EntryId: null,
-    activeCascadePanel: null,
-    lastVisitedFloor: null,
-
-    appMode: "framework",
-    statusFilter: "all",
-    practiceNavBy: "topic",
-    practiceLayout: "list",
-    selectedTopic: "all",
-    selectedStage: "all",
-    singleIndex: 0,
-    singleTimerSec: 0,
-    singleTimerRunning: false,
-    singleTimerHandle: null,
-
-    selectedSource: "all",
-    selectedType: "all",
-    selectedDiff: "all",
-    selectedVol: "all",
-    selectedChap: "all",
-    selectedSec: "all",
-    selectedTag: "all",
-    searchQuery: "",
-    focusedEntryId: null,
-    preFocusScope: null,
-
-    currentPage: 1,
-    pageSize: 30,
-    expandAllOnPage: false,
-    expandedIds: new Set(),
-    openNoteIds: new Set(),
-    previewNoteIds: new Set(),
-
-    pendingImportData: null,
-    pendingImportTutorMemory: null,
-    pendingNoteImageEntryId: null,
-    desktopServerMode: false,
-
-    userProgress: {
-      starred: {},
-      status: {},
-      notes: {},
-      noteImages: {},
-      reviewMeta: {},
-      xpProfile: {
-        bonusExp: {
-          checkIn: 0,
-          timelyReview: 0
-        },
-        streakDays: 0,
-        lastCheckInDate: "",
-        selectedTitleId: "auto",
-        lastKnownLevel: 0,
-        growthLog: []
-      },
-      meta: {
-        updatedAt: 0,
-        lastExportAt: 0,
-        changesSinceExport: 0
-      }
-    }
-  };
-
   /* ==========================================================================
-     工具函数与持久化
+     工具函数与 PDF 路径解析（全局状态已统一收拢至 js/store.js）
      ========================================================================== */
   function normalizePdfBaseDir(raw) {
     let s = String(raw || "").trim();
@@ -452,7 +372,7 @@
 
   function buildPdfHref(pdfFilename, pageNum) {
     if (!pdfFilename) return "";
-    const base = normalizePdfBaseDir(state.pdfBaseDir);
+    const base = normalizePdfBaseDir(CM.state ? CM.state.pdfBaseDir : "../");
     const relPath = base === "../"
       ? String(pdfFilename)
       : String(pdfFilename).split("/").pop();
@@ -530,27 +450,11 @@
     return out;
   }
 
-  function getActiveDataset() {
-    return state.datasets[state.activeSubject] || {
-      chapters: [],
-      topics: [],
-      entries: [],
-      chapterMap: new Map(),
-      topicMap: new Map()
-    };
-  }
-
   function formatTimer(sec) {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
     return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
   }
-
-
-  state.progressRev = 0;
-  CM.bumpProgressRev = function () {
-    state.progressRev = (state.progressRev || 0) + 1;
-  };
 
   Object.assign(CM.cfg, {
     STORAGE_KEY, THEME_KEY, SUBJECT_KEY, PDF_DIR_KEY, WALLPAPER_KEY,
@@ -559,7 +463,6 @@
     IDB_NAME, IDB_STORE, IDB_PROGRESS_KEY, PDF_FILES, KATEX_MACROS,
     SUBJECT_CONFIG, APP_MODE_KEY, LAST_FLOOR_KEY, VALID_APP_MODES
   });
-  CM.state = state;
   Object.assign(CM.utils, {
     playSaoSfx, showToast, escapeHtml, debounce, formatTimer
   });
@@ -567,5 +470,4 @@
     normalizePdfBaseDir, resolvePdfFileByHint, buildPdfHref,
     makePdfAnchor, renderPdfPageRangesHtml, linkifyOriginPdfPages
   });
-  CM.getActiveDataset = getActiveDataset;
 })();

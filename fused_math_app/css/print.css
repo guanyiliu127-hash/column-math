@@ -1,0 +1,147 @@
+/* ==========================================================================
+   css/print.css — A4 精装试卷与错题本打印样式（末位加载，依靠选择器权重覆盖）
+   ========================================================================== */
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 15mm 16mm 17mm;
+  }
+
+  html,
+  html body,
+  html[data-theme="dark"],
+  html[data-theme="dark"] body {
+    height: auto;
+    overflow: visible;
+    background: #ffffff;
+    color: #111111;
+    font-size: 11pt;
+  }
+
+  html body .hakoniwa-shell,
+  html body .hakoniwa-viewport,
+  html body .hakoniwa-stage,
+  html body .hakoniwa-shell[data-depth="desk"] .hakoniwa-stage,
+  html body .layer34-workspace,
+  html body .layer3-desk-window {
+    display: block;
+    height: auto;
+    width: auto;
+    overflow: visible;
+    border: none;
+    box-shadow: none;
+    clip-path: none;
+    background: #ffffff;
+  }
+
+  html body .wallpaper-stage,
+  html body .hakoniwa-ambient-grid,
+  html body .hakoniwa-ambient-ring,
+  html body #bootOverlay.boot-overlay,
+  html body #saoPortalOverlay.sao-portal-overlay,
+  html body .sao-rail,
+  html body .sao-coord-bar,
+  html body .hakoniwa-hub,
+  html body .hakoniwa-shell[data-depth="hub"] .hakoniwa-hub,
+  html body .layer2-structure-panel,
+  html body .layer3-head,
+  html body .layer4-extension-drawer,
+  html body .layer4-extension-drawer.open,
+  html body .subfilter-bar,
+  html body .active-filters-bar,
+  html body .pagination-bar,
+  html body .entry-tools,
+  html body .entry-action-row,
+  html body .mobile-backdrop,
+  html body .toast-msg,
+  html body .image-lightbox,
+  html body .note-img-del-btn,
+  html body .modal-header,
+  html body .overview-details {
+    display: none;
+  }
+
+  html body .content-scroll,
+  html body .layer3-desk-window .content-scroll {
+    height: auto;
+    overflow: visible;
+    padding: 0;
+    background: #ffffff;
+  }
+
+  html body .reading-column,
+  html body.has-wallpaper .reading-column,
+  html[data-theme="dark"] body.has-wallpaper .reading-column,
+  html body .layer3-desk-window .reading-column {
+    max-width: 100%;
+    background: #ffffff;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  html body .print-sheet-header {
+    display: block;
+    font-family: var(--font-serif);
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+    border-bottom: 1.5px solid #111111;
+    font-size: 13.5pt;
+    font-weight: 700;
+    color: #111111;
+  }
+
+  html body .entry-item {
+    padding: 12px 0;
+    border-left: none;
+    border-bottom: 1px solid #d4d4d4;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  html body .card-proof-wrapper:not(.expanded) {
+    display: none;
+  }
+
+  html body .card-proof-wrapper.expanded {
+    display: block;
+    margin-top: 8px;
+  }
+
+  html body .card-proof-inner {
+    overflow: visible;
+  }
+
+  html body .pdf-link {
+    border-bottom: none;
+    color: #444444;
+  }
+
+  html body.printing-modal .hakoniwa-shell {
+    display: none;
+  }
+
+  html body.printing-modal .modal-backdrop.open {
+    position: static;
+    display: block;
+    background: #ffffff;
+    padding: 0;
+  }
+
+  html body.printing-modal .modal-dialog {
+    max-width: 100%;
+    max-height: none;
+    border: none;
+    box-shadow: none;
+    clip-path: none;
+    overflow: visible;
+    background: #ffffff;
+  }
+
+  html body.printing-modal .modal-body {
+    overflow: visible;
+    padding: 0;
+  }
+}

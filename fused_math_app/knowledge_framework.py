@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-PROBLEM_TYPE_GROUPS = {"例题/典例", "练习/习题", "补充/总习题"}
+PROBLEM_TYPE_GROUPS = {"例题", "习题"}
 
 # 132 条数分裸编号标题精确补全映射（按条目标识符一一对应，绝不丢失核心概念名）
 MA_BARE_TITLE_MAP: dict[str, str] = {
@@ -646,23 +646,22 @@ def _substage_index(subject: str, topic_id: str, entry: dict[str, Any]) -> int:
 
 
 def _causal_role_tier(entry: dict[str, Any]) -> int:
-    """在每个知识子阶段内，按数学因果链排序：定义(0) -> 核心/公理定理(1) -> 一般定理(2) -> 命题推论(3) -> 深化方法(4) -> 反例辨析(5)。"""
-    tg = entry.get("typeGroup", "")
+    """在每个知识子阶段内，按数学因果链排序：定义(0) -> 核心/公理定理(1) -> 一般定理/引理(2) -> 命题/推论(3) -> 反例(4)。"""
+    tg = entry.get("typeGroup") or entry.get("type") or ""
     t = entry.get("title", "")
-    tier = entry.get("knowledgeTier", "")
-    if tg == "反例/辨析" or "反例" in (entry.get("type") or "") or ("反例" in t and "辨析" in t):
-        return 5
-    if tg == "定义/概念":
+    if tg == "反例":
+        return 4
+    if tg == "定义":
         return 0
     if tg == "定理":
         if entry.get("bucket") == "core" or any(k in t for k in ("基本定理", "公理", "完备性", "存在性", "谱定理", "唯一")):
             return 1
         return 2
-    if tg in ("推论/引理", "命题"):
+    if tg == "引理":
+        return 2
+    if tg in ("命题", "推论"):
         return 3
-    if tg in ("讲义/方法", "深化/注记"):
-        return 4
-    return 6
+    return 5
 
 
 _CORE_LECTURE_PREFIX_RE = re.compile(

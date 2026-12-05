@@ -27,15 +27,14 @@ ANKI_DIR = OUT_DIR / "anki"
 
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
-from dedup_and_merge import load_raw_subject_entries, normalize_subject_entries
+from build_app_data import load_canonical_subject
 
 
 # ============================================================================
-# 1. 与 fused_math_app/build_app_data.py 共用同一套条目加载与规范化流水线
+# 1. 与 fused_math_app/build_app_data.py 共用 SSOT 规范化知识库加载器
 # ============================================================================
 def load_canonical_entries(json_path: Path) -> tuple[dict, list[dict]]:
-    raw, _, entries = load_raw_subject_entries(json_path)
-    entries, _, _ = normalize_subject_entries(raw["subject"], entries)
+    raw, _, entries, _ = load_canonical_subject(json_path)
     return raw, entries
 
 
@@ -602,7 +601,7 @@ def write_graph_markdown_and_js(chains: list[dict], ma_entries: list[dict], aa_e
     lines = [
         "# 考研数学定理证明依赖图谱（数学分析 × 高等代数）",
         "",
-        f"> 基于融合知识库 `schema v1.2.0` 全量构建：**{core_total} 条主线定理 + {supp_total} 条原书拓展命题 + {ly_total} 条李扬强化结论**（另含 {fusion_total} 条多书深化注记），按逻辑证明依赖关系凝练为 **8 条核心主干链（数分 6 链 + 高代 2 链）**。",
+        f"> 基于融合知识库 `schema v2.0.0` 全量构建：**{core_total} 条主线定理 + {supp_total} 条原书拓展命题 + {ly_total} 条李扬强化结论**（另含 {fusion_total} 条多书融合理论条目），按逻辑证明依赖关系整理为 **8 条核心主干链（数分 6 链 + 高代 2 链）**。",
         "> 本图谱已同步编译为交互式前端数据 [`fused_math_app/data_graph.js`](../fused_math_app/data_graph.js)，可在精装讲义工作台顶栏点击「**图谱**」直接可视化浏览并一键跳转至对应条目证明。",
         "",
         "## 目录总览",
@@ -1053,7 +1052,7 @@ def entry_to_anki_card(e: dict, root_deck: str) -> dict:
     meta_html = f'<div class="meta">{" · ".join(html.escape(p) for p in meta_parts if p)}</div>'
     title_html = f'<div class="title">{to_anki_mathjax_html(e["title"], inline=True)}</div>'
     body_html = f'<div class="body">{to_anki_mathjax_html(e["primary"])}</div>'
-    proof_raw = e["secondary"] if (e["secondary"] and e["secondary"].strip()) else "（主线核心表述 / 融合深化注记，请对照原书理解推导脉络）"
+    proof_raw = e["secondary"] if (e["secondary"] and e["secondary"].strip()) else "（基本定义或直接结论）"
     back_html = f'<div class="proof">{to_anki_mathjax_html(proof_raw)}<div class="qed">□</div></div>'
 
     clean_tags = []

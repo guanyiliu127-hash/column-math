@@ -1,0 +1,511 @@
+/* ==========================================================================
+   css/layout.css — 壁纸舞台、箱庭四层空间框架、顶栏坐标与三模式阅读列布局
+   ========================================================================== */
+
+/* ==========================================================================
+   原生 HiDPI 高清壁纸层（零额外模糊/零灰雾，保持线稿与公式双重锐利）
+   ========================================================================== */
+.wallpaper-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+  display: block;
+  transform: translateZ(0);
+  contain: strict;
+}
+
+.wallpaper-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(250, 249, 246, var(--wp-scrim-light, 0.08));
+}
+
+[data-theme="dark"] .wallpaper-stage::after {
+  background: rgba(16, 17, 20, var(--wp-scrim-dark, 0.28));
+}
+
+body.has-wallpaper .wallpaper-stage {
+  display: block;
+}
+
+.wallpaper-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 50%;
+  user-select: none;
+  -webkit-user-drag: none;
+  transform: translateZ(0);
+}
+
+body.has-wallpaper .hakoniwa-shell {
+  background-color: transparent;
+}
+
+body.has-wallpaper .reading-column {
+  background-color: rgba(250, 249, 246, var(--wp-paper-alpha, 0.78));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-radius: 2px;
+  padding: 24px 36px 32px;
+  box-shadow: none;
+  border: none;
+}
+
+[data-theme="dark"] body.has-wallpaper .reading-column {
+  background-color: rgba(20, 21, 24, var(--wp-paper-alpha, 0.82));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  border: none;
+}
+
+/* 主阅读滚动区 + 黄金 780px 阅读列宽 */
+.content-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 32px 72px;
+  contain: layout style;
+}
+
+.reading-column {
+  max-width: var(--reading-width);
+  margin: 0 auto;
+  transition: max-width 0.22s ease, margin 0.22s ease;
+}
+
+/* 空间环境标尺网格 & 矢量星盘底纹 */
+.hakoniwa-ambient-grid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(148, 155, 168, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 155, 168, 0.09) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+[data-theme="dark"] .hakoniwa-ambient-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+}
+
+.hakoniwa-ambient-ring {
+  position: fixed;
+  right: -120px;
+  bottom: -140px;
+  width: min(520px, 60vmin);
+  height: min(520px, 60vmin);
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.085;
+}
+
+.hakoniwa-ambient-ring img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: saoTechSpin 90s linear infinite;
+}
+
+body.is-desk-mode .hakoniwa-ambient-ring img {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .hakoniwa-ambient-ring img,
+  body .sao-tech-ring img {
+    animation: none;
+  }
+}
+
+/* 主箱庭壳层 */
+.hakoniwa-shell {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+html body.sao-locked .hakoniwa-shell,
+html body.sao-locked .hakoniwa-ambient-grid,
+html body.sao-locked .hakoniwa-ambient-ring {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   主视口与顶部 SAO 空间坐标条
+   ========================================================================== */
+.hakoniwa-viewport {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.sao-coord-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 20px;
+  background: linear-gradient(180deg, rgba(246, 247, 249, 0.9) 0%, rgba(235, 238, 243, 0.8) 100%);
+  border-bottom: 1px solid var(--sao-border);
+  z-index: 30;
+}
+
+[data-theme="dark"] .sao-coord-bar {
+  background: linear-gradient(180deg, rgba(28, 30, 36, 0.92) 0%, rgba(22, 24, 30, 0.85) 100%);
+}
+
+.sao-coord-left,
+.sao-coord-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sao-mobile-rail-btn {
+  display: none;
+  padding: 4px 10px;
+  font-family: "SAO UI", var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--sao-border-strong);
+  background: var(--sao-panel-solid);
+  color: var(--text-ink);
+  cursor: pointer;
+}
+
+.spatial-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.crumb-sep {
+  font-family: "SAO UI", var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.crumb-node {
+  padding: 3px 9px;
+  font-family: "SAO UI", var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  border: 1px solid var(--sao-border);
+  background: var(--sao-panel-solid);
+  color: var(--text-secondary);
+  cursor: pointer;
+  clip-path: var(--sao-chamfer-sm);
+  transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+}
+
+.crumb-node:hover {
+  border-color: var(--sao-amber);
+  color: var(--text-ink);
+}
+
+.crumb-node.is-current {
+  background: var(--sao-amber-tint);
+  border-color: var(--sao-amber);
+  color: var(--text-ink);
+  font-weight: 700;
+}
+
+.desk-only-controls {
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.hakoniwa-shell[data-depth="desk"] .desk-only-controls {
+  display: inline-flex;
+}
+
+.sao-cmd-btn {
+  padding: 4px 10px;
+  font-family: "SAO UI", var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid var(--sao-border-strong);
+  background: var(--sao-panel-solid);
+  color: var(--text-secondary);
+  cursor: pointer;
+  clip-path: var(--sao-chamfer-sm);
+  transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+}
+
+.sao-cmd-btn:hover,
+.sao-cmd-btn.is-active {
+  border-color: var(--sao-amber);
+  background: var(--sao-amber-tint);
+  color: var(--text-ink);
+}
+
+.sao-player-hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border: 1px solid var(--sao-border-strong);
+  background: var(--sao-panel-solid);
+  clip-path: var(--sao-chamfer-sm);
+  cursor: pointer;
+  font-family: "SAO UI", var(--font-sans);
+  transition: border-color 0.14s ease;
+}
+
+.sao-player-hud:hover {
+  border-color: var(--sao-amber);
+}
+
+.sao-player-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-ink);
+  letter-spacing: 0.04em;
+}
+
+.sao-hp-track-mini {
+  width: 66px;
+  height: 7px;
+  flex: 0 0 auto;
+  background: rgba(25, 28, 36, 0.14);
+  clip-path: polygon(0 0, 100% 0, 94% 100%, 0 100%);
+  overflow: hidden;
+}
+
+[data-theme="dark"] .sao-hp-track-mini {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.sao-player-hud .sao-hp-numbers {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   LAYER 02 + 03 + 04：全高阶梯叠层舞台 (#hakoniwaStage)
+   ========================================================================== */
+.hakoniwa-stage {
+  flex: 1;
+  min-height: 0;
+  display: none;
+  flex-direction: column;
+  padding: 10px 18px 12px;
+  overflow: hidden;
+}
+
+.hakoniwa-shell[data-depth="desk"] .hakoniwa-stage {
+  display: flex;
+}
+
+/* LAYER 02：流首结构层（置入阅读流顶部，向下阅读自然退隐让出全屏阅读高度） */
+.layer2-structure-panel {
+  max-width: 860px;
+  margin: 0 auto 14px;
+  background: var(--sao-panel-solid);
+  border: 1px solid var(--sao-border-strong);
+  clip-path: var(--sao-chamfer);
+  overflow: hidden;
+}
+
+.layer2-structure-panel.is-floating-l2 {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  box-shadow: var(--sao-shadow);
+}
+
+.layer2-head-left,
+.layer3-head-left,
+.layer4-head-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.layer2-head-title,
+.layer4-head-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.layer2-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.layer2-body {
+  padding: 8px 14px 10px;
+}
+
+.layer2-structure-panel.is-collapsed .layer2-body {
+  display: none;
+}
+
+.layer2-structure-panel.is-empty-structure {
+  display: none;
+}
+
+/* LAYER 03 + 04 全高并排工作区 */
+.layer34-workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.layer3-desk-window {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--sao-panel);
+  border: 1px solid var(--sao-border-strong);
+  box-shadow: var(--sao-shadow);
+  clip-path: var(--sao-chamfer);
+  overflow: hidden;
+}
+
+.layer3-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.desk-hit-badge {
+  font-family: "SAO UI", var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.layer3-desk-window .content-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 22px 32px;
+  background: transparent;
+}
+
+.layer3-desk-window .reading-column {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 18px 30px 30px;
+  border: none;
+  border-top: 2px solid var(--sao-amber);
+  border-radius: 0;
+}
+
+.layer4-body .note-textarea {
+  min-height: 128px;
+}
+
+/* LAYER 04：侧挂延伸层 */
+.layer4-extension-drawer {
+  width: 0;
+  flex: 0 0 0;
+  opacity: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--sao-panel);
+  border: 1px solid var(--sao-border-strong);
+  box-shadow: var(--sao-shadow);
+  clip-path: var(--sao-chamfer);
+  overflow: hidden;
+  transition: width 0.18s cubic-bezier(0.22, 1, 0.36, 1), flex-basis 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+}
+
+.layer4-extension-drawer.open {
+  width: clamp(350px, 34vw, 480px);
+  flex: 0 0 clamp(350px, 34vw, 480px);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.layer4-tab-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--sao-panel-muted);
+  border-bottom: 1px solid var(--sao-border);
+}
+
+.layer4-tab {
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+
+.layer4-tab.active {
+  color: var(--text-ink);
+  background: var(--sao-panel-solid);
+  border-bottom-color: var(--sao-amber);
+}
+
+.layer4-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 16px 20px;
+}
+
+@media (hover: none) {
+  .icon-tool-btn {
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 860px) {
+  .wallpaper-stage {
+    left: 0;
+  }
+  .subfilter-bar {
+    padding: 4px 16px 8px;
+  }
+  .content-scroll {
+    padding: 12px 16px 56px;
+  }
+  body.has-wallpaper .reading-column {
+    padding: 14px 16px 20px;
+  }
+  .dash-chap-row {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+}
+

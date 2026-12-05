@@ -131,10 +131,11 @@
 
   function matchesTypeFilter(item, selectedType) {
     if (!selectedType || selectedType === "all") return true;
+    const t = item.type || item.typeGroup;
     if (selectedType === "定理+命题+推论") {
-      return CM.cfg.THEOREM_FAMILY_TYPES.has(item.typeGroup);
+      return CM.cfg.THEOREM_FAMILY_TYPES.has(t);
     }
-    return item.typeGroup === selectedType;
+    return t === selectedType;
   }
 
   function isTopicNavActive(opts) {
@@ -326,9 +327,10 @@
         }
       }
       if (okSource && okDiff) {
+        const tKey = item.type || item.typeGroup;
         typeCounts.all++;
-        typeCounts[item.typeGroup] = (typeCounts[item.typeGroup] || 0) + 1;
-        if (CM.cfg.THEOREM_FAMILY_TYPES.has(item.typeGroup)) {
+        typeCounts[tKey] = (typeCounts[tKey] || 0) + 1;
+        if (CM.cfg.THEOREM_FAMILY_TYPES.has(tKey)) {
           typeCounts["定理+命题+推论"] = (typeCounts["定理+命题+推论"] || 0) + 1;
         }
       }

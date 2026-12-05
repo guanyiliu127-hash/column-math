@@ -10,28 +10,8 @@
     if (!CM.cfg.SUBJECT_CONFIG[subjectKey]) return;
     if (CM.state.activeSubject === subjectKey && CM.state.datasets[subjectKey]) return;
 
-    CM.state.activeSubject = subjectKey;
-    try {
-      localStorage.setItem(CM.cfg.SUBJECT_KEY, subjectKey);
-    } catch (e) {}
-
-    CM.state.focusedEntryId = null;
-    CM.state.preFocusScope = null;
-    CM.state.selectedTopic = "all";
-    CM.state.selectedStage = "all";
-    CM.state.selectedSource = "all";
-    CM.state.selectedType = "all";
-    CM.state.selectedDiff = "all";
-    CM.state.selectedVol = "all";
-    CM.state.selectedChap = "all";
-    CM.state.selectedSec = "all";
-    CM.state.selectedTag = "all";
-    CM.state.currentPage = 1;
-    CM.state.singleIndex = 0;
-    CM.state.expandAllOnPage = false;
-    CM.state.expandedIds.clear();
+    CM.store.setSubject(subjectKey);
     CM.ui.resetSinglePracticeTimer();
-
     CM.ui.updateSubjectHeaderUI();
 
     const container = document.getElementById("cardsContainer");
@@ -71,49 +51,14 @@
   }
 
   function switchAppMode(nextMode, opts) {
-    if (!CM.cfg.VALID_APP_MODES.has(nextMode)) return;
-    const o = opts || {};
-    CM.state.focusedEntryId = null;
-    CM.state.preFocusScope = null;
-    CM.state.appMode = nextMode;
-    try {
-      localStorage.setItem(CM.cfg.APP_MODE_KEY, nextMode);
-    } catch (e) {}
-
-    if (nextMode === "framework") {
-      CM.state.selectedSource = "all";
-      CM.state.selectedDiff = "all";
-      if (CM.cfg.PROBLEM_ONLY_TYPES.has(CM.state.selectedType)) CM.state.selectedType = "all";
-      CM.state.expandAllOnPage = false;
-      CM.state.expandedIds.clear();
+    if (!CM.store.setMode(nextMode, opts)) return;
+    if (nextMode !== "practice") {
       CM.ui.resetSinglePracticeTimer();
-    } else if (nextMode === "practice") {
-      if (CM.cfg.KNOWLEDGE_ONLY_TYPES.has(CM.state.selectedType)) CM.state.selectedType = "all";
-      CM.state.expandedIds.clear();
-      CM.state.expandAllOnPage = false;
-    } else {
-      CM.state.expandAllOnPage = false;
-      CM.state.expandedIds.clear();
-      CM.ui.resetSinglePracticeTimer();
-    }
-
-    if (o.practiceNavBy) CM.state.practiceNavBy = o.practiceNavBy;
-    if (o.practiceLayout) CM.state.practiceLayout = o.practiceLayout;
-    if (o.selectedTopic !== undefined) {
-      CM.state.selectedTopic = o.selectedTopic;
-      CM.state.selectedStage = "all";
-    }
-    if (o.selectedChap !== undefined) {
-      CM.state.selectedChap = o.selectedChap;
-      CM.state.selectedSec = "all";
     }
 
     if (CM.state.layerDepth === "desk") {
       CM.ui.ensureActiveScopeOrHub(true);
     }
-
-    CM.state.currentPage = 1;
-    CM.state.singleIndex = 0;
 
     CM.ui.syncNavModeButtons();
     CM.ui.updateProgressUI();
@@ -230,11 +175,7 @@
 
     // 4. 筛选弹出面板内重置 & 已选筛选回显条清除
     document.getElementById("resetPopoverFiltersBtn").addEventListener("click", function () {
-      CM.state.selectedSource = "all";
-      CM.state.selectedType = "all";
-      CM.state.selectedDiff = "all";
-      CM.state.selectedTag = "all";
-      CM.state.currentPage = 1;
+      CM.store.resetFilters("popover");
       CM.ui.renderSidebarFilters();
       if (CM.state.layerDepth !== "desk" || CM.ui.ensureActiveScopeOrHub(false)) {
         CM.ui.renderMainContent();
@@ -429,12 +370,9 @@
         const btn = e.target.closest("[data-book-type]");
         if (!btn) return;
         const nextType = btn.getAttribute("data-book-type") || "all";
-        CM.state.focusedEntryId = null;
-        CM.state.selectedType = nextType;
-        if (CM.cfg.KNOWLEDGE_ONLY_TYPES.has(nextType) && CM.state.selectedDiff !== "all") {
-          CM.state.selectedDiff = "all";
-        }
-        CM.state.currentPage = 1;
+        const res = CM.store.setFilter("selectedType", nextType);
+        if (!res.applied) return;
+        if (res.note) CM.utils.showToast(res.note);
         CM.ui.renderSidebarFilters();
         if (nextType !== "all" && CM.state.layerDepth !== "desk") {
           CM.ui.closeCascadePanel();
@@ -450,12 +388,7 @@
       pnavToggle.addEventListener("click", function (e) {
         const btn = e.target.closest("[data-pnav]");
         if (!btn) return;
-        const nextNav = btn.getAttribute("data-pnav");
-        if (nextNav !== "topic" && nextNav !== "chapter") return;
-        CM.state.focusedEntryId = null;
-        CM.state.practiceNavBy = nextNav;
-        CM.state.currentPage = 1;
-        CM.state.singleIndex = 0;
+        if (!CM.store.setPracticeNavBy(btn.getAttribute("data-pnav"))) return;
         if (CM.state.layerDepth === "desk") {
           CM.ui.ensureActiveScopeOrHub(true);
         } else {
@@ -473,26 +406,23 @@
         const btn = e.target.closest("[data-playout]");
         if (!btn) return;
         const nextLayout = btn.getAttribute("data-playout");
-        if (nextLayout !== "list" && nextLayout !== "single") return;
-        CM.state.practiceLayout = nextLayout;
-        if (nextLayout === "single") {
-          CM.state.singleIndex = (CM.state.currentPage - 1) * CM.state.pageSize;
-        } else {
+        if (!CM.store.setPracticeLayout(nextLayout)) return;
+        if (nextLayout !== "single") {
           CM.ui.resetSinglePracticeTimer();
-          CM.state.currentPage = Math.floor(CM.state.singleIndex / CM.state.pageSize) + 1;
         }
         CM.ui.renderMainContent();
       });
     }
 
-    // 7. 来源 / 类型 / 难度（带互斥自动联动防空）
+    // 7. 来源 / 类型 / 难度（严格受当前模式白名单约束，绝不隐式强切模式）
     document.getElementById("sourcePillsContainer").addEventListener("click", function (e) {
       const btn = e.target.closest("[data-source-filter]");
       if (!btn) return;
-      CM.state.focusedEntryId = null;
-      CM.state.selectedSource = btn.getAttribute("data-source-filter");
-      CM.state.currentPage = 1;
-      CM.state.singleIndex = 0;
+      const res = CM.store.setFilter("selectedSource", btn.getAttribute("data-source-filter"));
+      if (!res.applied) {
+        if (res.note) CM.utils.showToast(res.note);
+        return;
+      }
       CM.ui.renderSidebarFilters();
       CM.ui.renderMainContent();
     });
@@ -500,39 +430,12 @@
     document.getElementById("typePillsContainer").addEventListener("click", function (e) {
       const btn = e.target.closest("[data-type-filter]");
       if (!btn) return;
-      const nextType = btn.getAttribute("data-type-filter");
-      CM.state.focusedEntryId = null;
-      CM.state.selectedType = nextType;
-
-      if (CM.cfg.KNOWLEDGE_ONLY_TYPES.has(nextType)) {
-        const autoFixed = [];
-        if (CM.state.selectedDiff !== "all") {
-          CM.state.selectedDiff = "all";
-          autoFixed.push("已重置题目难度");
-        }
-        if (CM.state.appMode === "practice") {
-          CM.state.appMode = "framework";
-          CM.ui.resetSinglePracticeTimer();
-          CM.state.expandedIds.clear();
-          try { localStorage.setItem(CM.cfg.APP_MODE_KEY, "framework"); } catch (_e) {}
-          CM.ui.syncNavModeButtons();
-          CM.ui.updateProgressUI();
-          CM.ui.renderSubfilterBar();
-          autoFixed.push("已切至知识库");
-        }
-        if (autoFixed.length > 0) CM.utils.showToast(autoFixed.join("，"));
-      } else if (CM.cfg.PROBLEM_ONLY_TYPES.has(nextType) && CM.state.appMode === "framework") {
-        CM.state.appMode = "practice";
-        CM.state.expandedIds.clear();
-        try { localStorage.setItem(CM.cfg.APP_MODE_KEY, "practice"); } catch (_e) {}
-        CM.ui.syncNavModeButtons();
-        CM.ui.updateProgressUI();
-        CM.ui.renderSubfilterBar();
-        CM.utils.showToast("已切至刷题模式");
+      const res = CM.store.setFilter("selectedType", btn.getAttribute("data-type-filter"));
+      if (!res.applied) {
+        if (res.note) CM.utils.showToast(res.note);
+        return;
       }
-
-      CM.state.currentPage = 1;
-      CM.state.singleIndex = 0;
+      if (res.note) CM.utils.showToast(res.note);
       CM.ui.renderSidebarFilters();
       CM.ui.renderMainContent();
     });
@@ -540,32 +443,12 @@
     document.getElementById("diffPillsContainer").addEventListener("click", function (e) {
       const btn = e.target.closest("[data-diff-filter]");
       if (!btn) return;
-      const nextDiff = btn.getAttribute("data-diff-filter");
-      CM.state.focusedEntryId = null;
-      CM.state.selectedDiff = nextDiff;
-
-      if (nextDiff !== "all") {
-        const autoFixed = [];
-        if (CM.state.appMode === "framework") {
-          CM.state.appMode = "practice";
-          CM.state.expandedIds.clear();
-          try { localStorage.setItem(CM.cfg.APP_MODE_KEY, "practice"); } catch (_e) {}
-          CM.ui.syncNavModeButtons();
-          CM.ui.updateProgressUI();
-          CM.ui.renderSubfilterBar();
-          autoFixed.push("切至刷题模式");
-        }
-        if (CM.cfg.KNOWLEDGE_ONLY_TYPES.has(CM.state.selectedType)) {
-          CM.state.selectedType = "all";
-          autoFixed.push("清除题型限制");
-        }
-        if (autoFixed.length > 0) {
-          CM.utils.showToast("已" + autoFixed.join("并") + "（" + nextDiff + "）");
-        }
+      const res = CM.store.setFilter("selectedDiff", btn.getAttribute("data-diff-filter"));
+      if (!res.applied) {
+        if (res.note) CM.utils.showToast(res.note);
+        return;
       }
-
-      CM.state.currentPage = 1;
-      CM.state.singleIndex = 0;
+      if (res.note) CM.utils.showToast(res.note);
       CM.ui.renderSidebarFilters();
       CM.ui.renderMainContent();
     });
@@ -880,21 +763,15 @@
 
     document.getElementById("savePdfBaseDirBtn").addEventListener("click", function () {
       const val = document.getElementById("pdfBaseDirInput").value;
-      CM.state.pdfBaseDir = CM.pdf.normalizePdfBaseDir(val);
-      try {
-        localStorage.setItem(CM.cfg.PDF_DIR_KEY, CM.state.pdfBaseDir);
-      } catch (e) {}
+      const normalized = CM.store.setPdfBaseDir(val);
       document.getElementById("pdfSettingModal").classList.remove("open");
       CM.ui.renderMainContent();
-      CM.utils.showToast("PDF 目录已更新：" + CM.state.pdfBaseDir);
+      CM.utils.showToast("PDF 目录已更新：" + normalized);
     });
 
     document.getElementById("resetPdfBaseDirBtn").addEventListener("click", function () {
-      CM.state.pdfBaseDir = "../";
+      CM.store.setPdfBaseDir("../");
       document.getElementById("pdfBaseDirInput").value = "../";
-      try {
-        localStorage.setItem(CM.cfg.PDF_DIR_KEY, "../");
-      } catch (e) {}
       CM.ui.renderMainContent();
       CM.utils.showToast("已恢复默认目录 ../");
     });
@@ -902,12 +779,7 @@
     document.getElementById("themeToggleBtn").addEventListener("click", function () {
       closeAllPopovers();
       const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
-      const next = cur === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      CM.storage.syncWindowThemeColor(next);
-      try {
-        localStorage.setItem(CM.cfg.THEME_KEY, next);
-      } catch (e) {}
+      const next = CM.store.setTheme(cur === "dark" ? "light" : "dark");
       CM.utils.showToast(next === "dark" ? "深色外观" : "浅色外观");
     });
 

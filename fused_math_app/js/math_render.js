@@ -88,12 +88,19 @@
 
     if (window.katex && typeof window.katex.renderToString === "function") {
       try {
+        const katexMacros = Object.assign(
+          {
+            "\\sh": "\\sinh",
+            "\\ch": "\\cosh"
+          },
+          CM.cfg.KATEX_MACROS || {}
+        );
         return window.katex.renderToString(tex, {
           displayMode: Boolean(displayMode),
           throwOnError: false,
           strict: false,
           trust: false,
-          macros: CM.cfg.KATEX_MACROS
+          macros: katexMacros
         });
       } catch (err) {
         return '<code class="latex-fallback">' + CM.utils.escapeHtml(tex) + "</code>";

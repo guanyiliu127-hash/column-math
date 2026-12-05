@@ -13,8 +13,12 @@
   <!-- 100% 本地离线 KaTeX 0.16.9 -->
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
   <script src="vendor/katex/katex.min.js"></script>
-  <link rel="stylesheet" href="style.css?v=39">
+  <link rel="stylesheet" href="css/base.css?v=1">
+  <link rel="stylesheet" href="css/layout.css?v=1">
+  <link rel="stylesheet" href="css/components.css?v=1">
+  <link rel="stylesheet" href="css/sao.css?v=1">
   <link rel="stylesheet" href="tutor_panel.css?v=1">
+  <link rel="stylesheet" href="css/print.css?v=1">
 </head>
 <body class="has-wallpaper sao-locked">
   <!-- ==================== Column math 沉浸式开机动画遮罩 ==================== -->
@@ -87,7 +91,7 @@
             <div class="sao-hp-track">
               <div class="sao-hp-fill" id="saoHpFill" style="width: 4%;"></div>
             </div>
-            <span class="sao-hp-numbers" id="saoHpNumbers">0 / 2778</span>
+            <span class="sao-hp-numbers" id="saoHpNumbers">0 / 2746</span>
           </div>
         </div>
       </div>
@@ -112,14 +116,14 @@
             <button type="button" class="sao-node-btn active" data-sao-subject="math_analysis" aria-pressed="true">
               <span class="sao-node-body">
                 <span class="sao-node-title">Mathematical Analysis</span>
-                <span class="sao-node-desc">9 Topics · 2,778 Entries</span>
+                <span class="sao-node-desc">9 Topics · 2,746 Entries</span>
               </span>
             </button>
 
             <button type="button" class="sao-node-btn" data-sao-subject="advanced_algebra" aria-pressed="false">
               <span class="sao-node-body">
                 <span class="sao-node-title">Advanced Algebra</span>
-                <span class="sao-node-desc">6 Topics · 1,158 Entries</span>
+                <span class="sao-node-desc">6 Topics · 1,117 Entries</span>
               </span>
             </button>
           </div>
@@ -765,14 +769,18 @@
   <!-- 开机动画、SAO 过场导航与经典离线模块链 (100% file:// 兼容，无需 ES Module) -->
   <script src="boot_intro.js?v=7"></script>
   <script src="sao_launcher.js?v=6"></script>
-  <script src="js/core_config.js?v=5"></script>
+  <script src="js/core_config.js?v=6"></script>
+  <script src="js/store.js?v=1"></script>
   <script src="js/progression_engine.js?v=2"></script>
   <script src="js/storage_sync.js?v=6"></script>
   <script src="js/math_render.js?v=2"></script>
   <script src="js/filter_engine.js?v=3"></script>
   <script src="js/graph_engine.js?v=3"></script>
   <script src="js/tutor_engine.js?v=1"></script>
-  <script src="js/hakoniwa_ui.js?v=5"></script>
-  <script src="app.js?v=19"></script>
+  <script src="js/ui_hub.js?v=1"></script>
+  <script src="js/ui_desk.js?v=1"></script>
+  <script src="js/ui_drawer.js?v=1"></script>
+  <script src="js/ui_modals.js?v=1"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>
