@@ -1,5 +1,5 @@
 /**
- * ui_drawer.js — Layer 04 延伸视窗（详览笔记/逻辑图谱/演草推敲/错因档案）与箱庭事件绑定
+ * ui_drawer.js — Layer 04 延伸视窗（条目详览与笔记/逻辑图谱速查/错因档案）与箱庭事件绑定
  */
 (function () {
   "use strict";
@@ -8,8 +8,13 @@
   function openLayer4Inspector(entryId, tab) {
     const drawer = document.getElementById("layer4ExtensionDrawer");
     if (!drawer) return;
-    if (entryId) CM.state.layer4EntryId = entryId;
-    if (tab) CM.state.layer4Tab = tab;
+    if (entryId) {
+      CM.state.layer4EntryId = entryId;
+      if (CM.tutor && typeof CM.tutor.setFocusedEntry === "function") {
+        CM.tutor.setFocusedEntry(entryId);
+      }
+    }
+    if (tab) CM.state.layer4Tab = tab === "tutor" ? "inspector" : tab;
     CM.state.layer4Open = true;
     drawer.classList.add("open");
     drawer.setAttribute("aria-hidden", "false");
@@ -74,9 +79,8 @@
     const titleEl = document.getElementById("layer4Title");
     if (!bodyEl) return;
 
-    if (CM.state.layer4Tab === "tutor" && CM.tutor && typeof CM.tutor.renderTutorTab === "function") {
-      CM.tutor.renderTutorTab(bodyEl, titleEl);
-      return;
+    if (CM.state.layer4Tab === "tutor") {
+      CM.state.layer4Tab = "inspector";
     }
 
     if (CM.state.layer4Tab === "memory" && CM.tutor && typeof CM.tutor.renderMemoryTab === "function") {
@@ -219,7 +223,12 @@
     bodyEl.innerHTML =
       '<div class="l4-inspector-section">' +
       stepperHtml +
+      '<div class="l4-sec-row">' +
       '<div class="l4-sec-label">TARGET ENTRY // 详览对照</div>' +
+      '<button type="button" class="l4-asuna-trigger" data-summon-asuna="' +
+      CM.utils.escapeHtml(item.id) +
+      '">唤起亚丝娜</button>' +
+      "</div>" +
       '<div class="l4-entry-title">' +
       CM.render.renderInlineMathText(l4DisplayTitle, "") +
       "</div>" +

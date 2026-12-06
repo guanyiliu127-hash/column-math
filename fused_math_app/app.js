@@ -736,6 +736,17 @@
       });
     }
 
+    const toggleSfxBtn = document.getElementById("toggleSfxBtn");
+    if (toggleSfxBtn) {
+      toggleSfxBtn.addEventListener("click", function () {
+        closeAllPopovers();
+        if (window.ColumnMathAudio && typeof window.ColumnMathAudio.toggleSfx === "function") {
+          const isOn = window.ColumnMathAudio.toggleSfx();
+          CM.utils.showToast(isOn ? "界面音效已开启" : "界面音效已关闭");
+        }
+      });
+    }
+
     const toggleAutoBootBtn = document.getElementById("toggleAutoBootBtn");
     const syncAutoBootLabel = function () {
       if (!toggleAutoBootBtn || !window.ColumnMathBoot) return;

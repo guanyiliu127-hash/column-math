@@ -17,6 +17,7 @@
   const APP_MODE_KEY = "fused_math_app_mode_v1";
   const WORKSPACE_BGM_KEY = "column_math_workspace_bgm_v1";
   const PORTAL_BGM_KEY = "column_math_portal_bgm_v1";
+  const SFX_ENABLED_KEY = "column_math_sfx_enabled_v1";
 
   function safeGet(key) {
     try {
@@ -44,6 +45,7 @@
 
       this.portalBgmEnabled = safeGet(PORTAL_BGM_KEY) !== "0";
       this.workspaceBgmEnabled = safeGet(WORKSPACE_BGM_KEY) === "1";
+      this.sfxEnabled = safeGet(SFX_ENABLED_KEY) !== "0";
 
       this.isPlayingBgm = false;
       this.isFadingOutBgm = false;
@@ -57,14 +59,7 @@
       this.padOscs = [];
       this.fadeTimer = null;
       this.fadeOutTimeout = null;
-      this.sfxCache = {};
-      this.sfxSources = {
-        open: "assets/sao/fadeIn.wav",
-        select: "assets/sao/press.wav",
-        hover: "assets/sao/press.wav",
-        back: "assets/sao/fadeOut.wav",
-        teleport: "assets/sao/fadeIn.wav"
-      };
+      this._lastHoverSfxTs = 0;
     }
 
     ensureContext() {
@@ -133,55 +128,14 @@
       return this.mp3ProbePromise;
     }
 
-    playSaoWav(kind, volume) {
-      const src = this.sfxSources[kind];
-      if (!src) return false;
-      try {
-        let entry = this.sfxCache[src];
-        if (!entry) {
-          const pool = [];
-          for (let i = 0; i < 3; i++) {
-            const a = new Audio(src);
-            a.preload = "auto";
-            pool.push(a);
-          }
-          entry = { pool: pool, idx: 0 };
-          this.sfxCache[src] = entry;
-        }
-        const clip = entry.pool[entry.idx];
-        entry.idx = (entry.idx + 1) % entry.pool.length;
-        if (clip.readyState > 0) {
-          clip.pause();
-          clip.currentTime = 0;
-        }
-        clip.volume = Math.max(0, Math.min(1, volume));
-        clip.play().catch(() => {});
-        return true;
-      } catch (e) {
-        return false;
-      }
-    }
-
-    /* ---------- SAO 经典菜单音效（真实 WAV 素材 + Web Audio 传送共鸣） ---------- */
+    /* ---------- 纯 Web Audio 合成 SAO 超短促水晶音效（零 WAV、零白噪、零截断） ---------- */
     playSfx(kind) {
+      if (!this.sfxEnabled) return;
+
       if (kind === "hover") {
-        this.playSaoWav("hover", 0.14);
-        return;
-      }
-      if (kind === "select") {
-        this.playSaoWav("select", 0.56);
-        return;
-      }
-      if (kind === "back") {
-        this.playSaoWav("back", 0.5);
-        return;
-      }
-      if (kind === "open") {
-        this.playSaoWav("open", 0.52);
-        return;
-      }
-      if (kind === "teleport") {
-        this.playSaoWav("teleport", 0.62);
+        const nowMs = Date.now();
+        if (nowMs - this._lastHoverSfxTs < 80) return;
+        this._lastHoverSfxTs = nowMs;
       }
 
       const ctx = this.ensureContext();
@@ -192,45 +146,49 @@
       const now = ctx.currentTime;
 
       const ping = (freq, startOffset, dur, vol, type = "sine") => {
+        const t0 = now + startOffset;
+        const tEnd = t0 + dur;
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
         osc.type = type;
-        osc.frequency.setValueAtTime(freq, now + startOffset);
-        g.gain.setValueAtTime(0.0001, now + startOffset);
-        g.gain.exponentialRampToValueAtTime(vol, now + startOffset + 0.008);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + dur);
+        osc.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(vol, t0 + 0.002);
+        g.gain.exponentialRampToValueAtTime(0.0001, tEnd);
         osc.connect(g);
         g.connect(this.sfxGain);
-        osc.start(now + startOffset);
-        osc.stop(now + startOffset + dur + 0.02);
+        osc.start(t0);
+        osc.stop(tEnd + 0.005);
       };
 
+      if (kind === "hover") {
+        // 32ms 极轻单音正弦 D7
+        ping(2349, 0, 0.032, 0.035, "sine");
+        return;
+      }
+      if (kind === "select") {
+        // 72ms 清脆确认：主音正弦 A6 + 轻泛音三角波 A7
+        ping(1760, 0, 0.065, 0.16, "sine");
+        ping(3520, 0, 0.035, 0.035, "triangle");
+        return;
+      }
+      if (kind === "open") {
+        // 105ms 紧促上行双音：E6 -> B6
+        ping(1318.5, 0, 0.055, 0.13, "sine");
+        ping(1975.5, 0.026, 0.075, 0.13, "sine");
+        return;
+      }
+      if (kind === "back") {
+        // 82ms 紧促下行双音：G6 -> D6
+        ping(1568, 0, 0.042, 0.12, "sine");
+        ping(1174.7, 0.022, 0.058, 0.12, "sine");
+        return;
+      }
       if (kind === "teleport") {
-        // Link Start 传送光柱：升调共鸣和弦 + 空气滤噪光束
+        // Link Start 纯净升调共鸣和弦（无白噪光束）
         [523.25, 783.99, 1046.5, 1318.51, 1567.98, 2093.0].forEach((f, idx) => {
           ping(f, idx * 0.045, 0.55 - idx * 0.04, 0.11, idx % 2 === 0 ? "sine" : "triangle");
         });
-        const bufSize = Math.floor(ctx.sampleRate * 0.55);
-        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-        const data = buf.getChannelData(0);
-        for (let i = 0; i < bufSize; i++) {
-          data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
-        }
-        const noise = ctx.createBufferSource();
-        noise.buffer = buf;
-        const filter = ctx.createBiquadFilter();
-        filter.type = "bandpass";
-        filter.frequency.setValueAtTime(600, now);
-        filter.frequency.exponentialRampToValueAtTime(3400, now + 0.5);
-        filter.Q.value = 1.6;
-        const ng = ctx.createGain();
-        ng.gain.setValueAtTime(0.001, now);
-        ng.gain.linearRampToValueAtTime(0.14, now + 0.14);
-        ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
-        noise.connect(filter);
-        filter.connect(ng);
-        ng.connect(this.sfxGain);
-        noise.start(now);
       }
     }
 
@@ -516,6 +474,12 @@
     btn.textContent = isActive ? "背景音乐：开" : "背景音乐：关";
   }
 
+  function syncSfxMenuBtn() {
+    const btn = document.getElementById("toggleSfxBtn");
+    if (!btn) return;
+    btn.textContent = audioEngine.sfxEnabled ? "界面音效：开" : "界面音效：关";
+  }
+
   let preloadTimer = null;
 
   function scheduleSubjectPreload(subjectKey) {
@@ -794,7 +758,18 @@
       syncWorkspaceBgmMenuBtn();
       return Boolean(audioEngine.isPlayingBgm && !audioEngine.isFadingOutBgm);
     },
-    isBgmPlaying: () => Boolean(audioEngine.isPlayingBgm && !audioEngine.isFadingOutBgm)
+    isBgmPlaying: () => Boolean(audioEngine.isPlayingBgm && !audioEngine.isFadingOutBgm),
+    toggleSfx: () => {
+      audioEngine.sfxEnabled = !audioEngine.sfxEnabled;
+      safeSet(SFX_ENABLED_KEY, audioEngine.sfxEnabled ? "1" : "0");
+      syncSfxMenuBtn();
+      if (audioEngine.sfxEnabled) {
+        audioEngine.unlock();
+        audioEngine.playSfx("select");
+      }
+      return Boolean(audioEngine.sfxEnabled);
+    },
+    isSfxEnabled: () => Boolean(audioEngine.sfxEnabled)
   };
 
   window.ColumnMathPortal = {
@@ -821,6 +796,7 @@
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
       bindPortalEvents();
+      syncSfxMenuBtn();
       const bootOv = document.getElementById("bootOverlay");
       if (!bootOv || bootOv.classList.contains("is-hidden")) {
         window.ColumnMathPortal.openOnBoot();
@@ -828,6 +804,7 @@
     });
   } else {
     bindPortalEvents();
+    syncSfxMenuBtn();
     const bootOv = document.getElementById("bootOverlay");
     if (!bootOv || bootOv.classList.contains("is-hidden")) {
       window.ColumnMathPortal.openOnBoot();

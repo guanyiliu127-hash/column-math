@@ -21,9 +21,13 @@
           : "能力境界提升";
     }
     if (subEl) {
-      subEl.textContent = info.unlockedTitle
-        ? info.unlockedTitle.desc + " · 点击打开角色档案"
-        : "点击查看六维能力雷达与战力明细";
+      if (CM.tutor && typeof CM.tutor.getLevelUpSubtitle === "function") {
+        subEl.textContent = CM.tutor.getLevelUpSubtitle(info.newLevel);
+      } else {
+        subEl.textContent = info.unlockedTitle
+          ? info.unlockedTitle.desc + " · 点击打开角色档案"
+          : "点击查看六维能力雷达与战力明细";
+      }
     }
     banner.setAttribute("aria-hidden", "false");
     banner.classList.add("is-show");

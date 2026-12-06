@@ -614,6 +614,9 @@
       title: "每日首次攻略打卡（连续 " + profile.streakDays + " 天）",
       detail: "自动结算每日出勤激励 +" + reward + " EXP"
     });
+    if (CM.tutor && typeof CM.tutor.onStreakMilestone === "function") {
+      CM.tutor.onStreakMilestone(profile.streakDays);
+    }
     return reward;
   }
 
@@ -693,8 +696,17 @@
             unlockedTitle: latestUnlocked
           });
         }
+        if (CM.tutor && typeof CM.tutor.onLevelUp === "function") {
+          CM.tutor.onLevelUp(afterSnap.level);
+        }
       } else {
         profile.lastKnownLevel = afterSnap.level;
+      }
+    }
+
+    if (beforeSnap && beforeSnap.totalDueAll > 0 && afterSnap.totalDueAll === 0) {
+      if (CM.tutor && typeof CM.tutor.onSrsQueueCleared === "function") {
+        CM.tutor.onSrsQueueCleared();
       }
     }
 

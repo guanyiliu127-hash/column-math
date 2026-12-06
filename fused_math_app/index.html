@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="css/layout.css?v=1">
   <link rel="stylesheet" href="css/components.css?v=1">
   <link rel="stylesheet" href="css/sao.css?v=1">
-  <link rel="stylesheet" href="tutor_panel.css?v=1">
+  <link rel="stylesheet" href="tutor_panel.css?v=2">
   <link rel="stylesheet" href="css/print.css?v=1">
 </head>
 <body class="has-wallpaper sao-locked">
@@ -416,6 +416,7 @@
             <button type="button" class="menu-item" id="themeToggleBtn">深浅主题</button>
             <button type="button" class="menu-item" id="openSaoPortalBtn">启动导航大厅</button>
             <button type="button" class="menu-item" id="togglePortalBgmBtn">背景音乐：关</button>
+            <button type="button" class="menu-item" id="toggleSfxBtn">界面音效：开</button>
             <button type="button" class="menu-item" id="replayBootAnimBtn">重播开场动画</button>
             <button type="button" class="menu-item" id="toggleAutoBootBtn">开场动画：开启</button>
             <div class="menu-divider"></div>
@@ -551,9 +552,8 @@
               <button type="button" class="sao-win-mini-btn" id="closeLayer4Btn">CLOSE</button>
             </div>
             <div class="layer4-tab-bar" role="tablist">
-              <button type="button" class="layer4-tab active" data-l4-tab="inspector" role="tab">详览笔记</button>
-              <button type="button" class="layer4-tab" data-l4-tab="graph" role="tab">逻辑图谱</button>
-              <button type="button" class="layer4-tab" data-l4-tab="tutor" role="tab">演草推敲</button>
+              <button type="button" class="layer4-tab active" data-l4-tab="inspector" role="tab">条目详览与笔记</button>
+              <button type="button" class="layer4-tab" data-l4-tab="graph" role="tab">逻辑图谱速查</button>
               <button type="button" class="layer4-tab" data-l4-tab="memory" role="tab">错因档案</button>
             </div>
             <div class="layer4-body" id="layer4Body">
@@ -768,19 +768,19 @@
 
   <!-- 开机动画、SAO 过场导航与经典离线模块链 (100% file:// 兼容，无需 ES Module) -->
   <script src="boot_intro.js?v=7"></script>
-  <script src="sao_launcher.js?v=6"></script>
+  <script src="sao_launcher.js?v=8"></script>
   <script src="js/core_config.js?v=6"></script>
   <script src="js/store.js?v=1"></script>
-  <script src="js/progression_engine.js?v=2"></script>
+  <script src="js/progression_engine.js?v=3"></script>
   <script src="js/storage_sync.js?v=6"></script>
   <script src="js/math_render.js?v=2"></script>
   <script src="js/filter_engine.js?v=3"></script>
   <script src="js/graph_engine.js?v=3"></script>
-  <script src="js/tutor_engine.js?v=1"></script>
+  <script src="js/tutor_engine.js?v=2"></script>
   <script src="js/ui_hub.js?v=1"></script>
   <script src="js/ui_desk.js?v=1"></script>
-  <script src="js/ui_drawer.js?v=1"></script>
-  <script src="js/ui_modals.js?v=1"></script>
+  <script src="js/ui_drawer.js?v=2"></script>
+  <script src="js/ui_modals.js?v=2"></script>
   <script src="app.js?v=20"></script>
 </body>
 </html>

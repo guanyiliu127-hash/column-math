@@ -1,14 +1,14 @@
 /* ==========================================================================
-   tutor_panel.css — Column math v4.3.0 纸墨极简演草推敲与错因档案样式
+   tutor_panel.css — Column math 亚丝娜攻略搭档 (Asuna Companion) 与错因档案样式
    设计原则：
-     1. 严格复用 style.css 的浅色暖白纸张 (:root) 与深色 ([data-theme="dark"]) 变量
-     2. 纯学术边注排版（2px 左侧竖线区分推导草稿与推演批注），零聊天气泡
-     3. 零彩色徽章、零发光边框、零紫蓝渐变、零装饰图标
+     1. 复用现有 SAO 视觉变量 (--sao-panel / --sao-chamfer-sm / --sao-amber) 与纸墨变量 (--hairline / --dot-review / --dot-mastered)
+     2. 学术边注排版（2px 左侧竖线区分主人草稿与亚丝娜回复），零圆角聊天气泡
+     3. 零 Emoji、零装饰性 SVG、零紫蓝渐变、零破图占位
    ========================================================================== */
 
-/* Layer 04 四标签等分栏（覆写原 2 列布局） */
+/* Layer 04 三标签等分栏（条目详览与笔记 / 逻辑图谱速查 / 错因档案） */
 .layer4-tab-bar {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   flex-shrink: 0;
 }
 
@@ -18,6 +18,36 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Layer 04 条目头「唤起亚丝娜」极简文字入口 */
+.l4-sec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.l4-sec-row .l4-sec-label {
+  margin-bottom: 0;
+}
+
+.l4-asuna-trigger {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--sao-amber);
+  padding: 1px 2px;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-ink);
+  cursor: pointer;
+  transition: opacity 0.14s ease, color 0.14s ease;
+}
+
+.l4-asuna-trigger:hover {
+  color: var(--sao-amber);
 }
 
 /* 6px 单色状态微圆点 */
@@ -42,21 +72,24 @@
   background-color: var(--hairline-strong);
 }
 
+.tutor-dot.is-amber {
+  background-color: var(--sao-amber);
+}
+
 /* 只读降级与提示盒 */
 .tutor-readonly-box {
-  padding: 14px;
+  padding: 12px 14px;
   border: 1px solid var(--hairline);
   border-left: 2px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
   background: var(--bg-surface);
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: 12.2px;
   line-height: 1.65;
 }
 
 .tutor-readonly-compact {
-  padding: 10px 12px;
-  margin-bottom: 12px;
+  padding: 9px 11px;
+  margin-bottom: 10px;
 }
 
 .tutor-sec-kicker {
@@ -64,7 +97,7 @@
   font-size: 10.5px;
   letter-spacing: 0.08em;
   color: var(--text-faint);
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .tutor-readonly-text {
@@ -76,65 +109,6 @@
   font-family: var(--font-mono);
   font-size: 11.5px;
   color: var(--text-ink);
-}
-
-/* 演草推敲主容器 */
-.tutor-panel-root {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  gap: 10px;
-}
-
-.tutor-entry-header {
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--hairline);
-  flex-shrink: 0;
-}
-
-.tutor-entry-id-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
-.tutor-entry-id {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-faint);
-}
-
-.tutor-dw-summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11.5px;
-  color: var(--text-muted);
-}
-
-.tutor-entry-title {
-  font-family: var(--font-serif);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-ink);
-  line-height: 1.45;
-}
-
-.tutor-config-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 7px 10px;
-  border: 1px solid var(--hairline);
-  border-left: 2px solid var(--dot-review);
-  background: var(--bg-surface);
-  font-size: 12px;
-  color: var(--text-secondary);
-  flex-shrink: 0;
 }
 
 .tutor-inline-link {
@@ -150,10 +124,10 @@
 }
 
 .tutor-inline-link:hover {
-  color: var(--text-muted);
+  color: var(--sao-amber);
 }
 
-/* 推演批注与错因档案中的条目编号内联直达链接 */
+/* 条目编号内联直达链接 */
 .tutor-entry-ref-link {
   display: inline;
   padding: 0 2px;
@@ -172,62 +146,290 @@
 
 .tutor-entry-ref-link:hover {
   background: var(--bg-hover);
-  border-bottom-color: var(--text-ink);
+  border-bottom-color: var(--sao-amber);
 }
 
-/* 单色三档分段模式切换 */
-.tutor-mode-seg {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
-  background: var(--bg-sidebar);
+/* ==========================================================================
+   右下角可折叠 SAO 悬浮搭档窗 (#asunaDock)
+   ========================================================================== */
+.asuna-dock {
+  position: fixed;
+  right: 18px;
+  bottom: 16px;
+  z-index: 420;
+  font-family: var(--font-sans);
+  pointer-events: none;
+}
+
+.asuna-dock > * {
+  pointer-events: auto;
+}
+
+/* 折叠态：极简 SAO 切角标签 */
+.asuna-dock-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  background: var(--sao-panel);
+  color: var(--text-ink);
+  border: 1px solid var(--sao-border-strong);
+  clip-path: var(--sao-chamfer-sm);
+  box-shadow: var(--sao-shadow);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.14s ease;
+  backdrop-filter: blur(8px);
+}
+
+.asuna-dock-tab:hover {
+  border-color: var(--sao-amber);
+  transform: translateY(-1px);
+}
+
+.asuna-dock.is-open .asuna-dock-tab {
+  display: none;
+}
+
+.asuna-tab-avatar {
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  object-position: center top;
+  clip-path: var(--sao-chamfer-sm);
+  border: 1px solid var(--sao-border);
+  background: var(--sao-panel-muted);
+  flex: 0 0 28px;
+}
+
+.asuna-tab-avatar.is-missing {
+  display: none;
+}
+
+.asuna-tab-label {
+  font-family: "SAO UI", var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-ink);
+  white-space: nowrap;
+}
+
+.asuna-tab-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: 0 0 6px;
+  background: var(--hairline-strong);
+  transition: background-color 0.16s ease;
+}
+
+.asuna-tab-dot.is-unread {
+  background: var(--sao-amber);
+}
+
+/* 展开态主窗 */
+.asuna-dock-panel {
+  display: none;
+  width: min(380px, calc(100vw - 24px));
+  max-height: 72vh;
+  flex-direction: column;
+  background: var(--sao-panel);
+  border: 1px solid var(--sao-border-strong);
+  clip-path: var(--sao-chamfer-sm);
+  box-shadow: var(--sao-shadow);
+  backdrop-filter: blur(10px);
   overflow: hidden;
+}
+
+.asuna-dock.is-open .asuna-dock-panel {
+  display: flex;
+}
+
+/* 1. 搭档头部条 */
+.asuna-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  background: linear-gradient(180deg, var(--sao-head-top), var(--sao-head-bot));
+  border-bottom: 1px solid var(--sao-border);
   flex-shrink: 0;
 }
 
-.tutor-mode-btn {
+.asuna-head-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.asuna-head-portrait {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  object-position: center top;
+  clip-path: var(--sao-chamfer-sm);
+  border: 1px solid var(--sao-border-strong);
+  background: var(--sao-panel-muted);
+  flex: 0 0 36px;
+}
+
+.asuna-head-portrait.is-missing {
+  display: none;
+}
+
+.asuna-head-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.asuna-head-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.asuna-head-title {
+  font-family: "SAO UI", var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-ink);
+}
+
+.asuna-head-mood {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--sao-amber);
+}
+
+.asuna-head-entry {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.asuna-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* 2. 动态问候/状态条 */
+.asuna-greeting-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--hairline);
+  border-left: 2px solid var(--sao-amber);
+  background: var(--sao-panel-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.asuna-greeting-bar.is-hidden {
+  display: none;
+}
+
+.asuna-greeting-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.asuna-greeting-mute {
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+
+.asuna-greeting-mute:hover {
+  color: var(--text-ink);
+}
+
+/* 3. 零打字快捷动作条 */
+.asuna-quick-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--bg-sidebar);
+  flex-shrink: 0;
+}
+
+.asuna-quick-btn {
   border: none;
   border-right: 1px solid var(--hairline);
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-family: var(--font-sans);
   font-size: 12px;
-  font-weight: 500;
-  padding: 6px 8px;
+  font-weight: 600;
+  padding: 7px 6px;
   cursor: pointer;
   transition: background 0.12s ease, color 0.12s ease;
 }
 
-.tutor-mode-btn:last-child {
+.asuna-quick-btn:last-child {
   border-right: none;
 }
 
-.tutor-mode-btn:hover:not(:disabled) {
+.asuna-quick-btn:hover:not(:disabled) {
   background: var(--bg-hover);
   color: var(--text-ink);
 }
 
-.tutor-mode-btn.is-active {
+.asuna-quick-btn.is-active {
   background: var(--bg-active);
   color: var(--text-ink);
-  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--sao-amber);
 }
 
-.tutor-mode-btn:disabled {
-  opacity: 0.6;
+.asuna-quick-btn:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
-/* 学术边注式流式区（无圆角气泡） */
+/* 未配置密钥提示 */
+.tutor-config-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--hairline);
+  border-left: 2px solid var(--dot-review);
+  background: var(--bg-surface);
+  font-size: 11.8px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+/* 4. 学术边注式流式展示区 */
 .tutor-marginalia-stream {
   flex: 1;
-  min-height: 120px;
+  min-height: 150px;
   overflow-y: auto;
-  padding: 4px 2px 8px 0;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
+  background: var(--sao-panel-solid);
 }
 
 .tutor-history-fold {
@@ -270,14 +472,14 @@
 }
 
 .tutor-stream-empty {
-  padding: 16px 4px;
+  padding: 12px 4px;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 12.3px;
   line-height: 1.7;
 }
 
 .tutor-marginalia-item {
-  padding: 2px 0 2px 12px;
+  padding: 2px 0 2px 11px;
   border-left: 2px solid var(--hairline-strong);
 }
 
@@ -286,7 +488,7 @@
 }
 
 .tutor-marginalia-item.is-assistant {
-  border-left-color: var(--text-ink);
+  border-left-color: var(--sao-amber);
 }
 
 .tutor-marginalia-label {
@@ -294,13 +496,13 @@
   font-size: 10.5px;
   letter-spacing: 0.06em;
   color: var(--text-faint);
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 .tutor-marginalia-prose {
   font-family: var(--font-serif);
-  font-size: 13.5px;
-  line-height: 1.78;
+  font-size: 13.2px;
+  line-height: 1.75;
   color: var(--text-ink);
   word-break: break-word;
 }
@@ -310,11 +512,21 @@
 }
 
 .tutor-marginalia-prose p {
-  margin: 0 0 8px;
+  margin: 0 0 7px;
 }
 
 .tutor-marginalia-prose p:last-child {
   margin-bottom: 0;
+}
+
+.asuna-turn-thumb {
+  display: block;
+  margin-top: 6px;
+  max-width: 140px;
+  max-height: 92px;
+  object-fit: cover;
+  border: 1px solid var(--hairline-strong);
+  cursor: zoom-in;
 }
 
 .tutor-muted-line {
@@ -333,14 +545,15 @@
   line-height: 1.55;
 }
 
-/* 底部输入与操作区 */
-.tutor-composer {
+/* 5. 精简输入区与手写草稿预览 */
+.asuna-composer {
   flex-shrink: 0;
   border-top: 1px solid var(--hairline);
-  padding-top: 10px;
+  padding: 9px 12px 10px;
+  background: var(--sao-panel);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .tutor-status-line {
@@ -349,24 +562,56 @@
   color: var(--text-muted);
 }
 
+.asuna-paste-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--bg-surface);
+}
+
+.asuna-paste-preview-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.asuna-paste-thumb {
+  width: 44px;
+  height: 32px;
+  object-fit: cover;
+  border: 1px solid var(--hairline);
+  cursor: zoom-in;
+}
+
+.asuna-paste-meta {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .tutor-draft-input {
   width: 100%;
-  min-height: 76px;
-  max-height: 180px;
+  min-height: 58px;
+  max-height: 140px;
   resize: vertical;
-  padding: 8px 10px;
+  padding: 7px 9px;
   font-family: var(--font-sans);
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 12.6px;
+  line-height: 1.55;
   color: var(--text-ink);
   background: var(--bg-surface);
   border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
   outline: none;
 }
 
 .tutor-draft-input:focus {
-  border-color: var(--text-ink);
+  border-color: var(--sao-amber);
 }
 
 .tutor-draft-input::placeholder {
@@ -388,14 +633,13 @@
 }
 
 .tutor-btn {
-  padding: 5px 10px;
+  padding: 4px 9px;
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: 11.8px;
   font-weight: 500;
   color: var(--text-secondary);
   background: var(--bg-surface);
   border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
@@ -424,7 +668,7 @@
   cursor: not-allowed;
 }
 
-/* 错因档案面板 */
+/* 错因档案面板 (Layer 04) */
 .memory-panel-root {
   display: flex;
   flex-direction: column;
@@ -570,7 +814,7 @@
   color: var(--text-muted);
 }
 
-/* 推演接口配置弹窗（paper-ink 表单 + .sao-win-head） */
+/* 推演接口配置弹窗 */
 .tutor-config-body {
   padding-top: 16px;
 }
@@ -596,11 +840,15 @@
   border-color: var(--text-ink);
 }
 
-@media (max-width: 440px) {
-  .layer4-tab {
-    padding: 7px 2px;
-    font-size: 11px;
-  }
+.tutor-cfg-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0 12px;
+  border-top: 1px solid var(--hairline);
+  font-size: 12.2px;
+  color: var(--text-secondary);
 }
 
 .tutor-cfg-key-meta {
@@ -608,7 +856,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   font-size: 11.5px;
   color: var(--text-muted);
 }
@@ -641,4 +889,22 @@
 .tutor-cfg-status.is-error {
   border-left-color: var(--dot-review);
   color: var(--text-ink);
+}
+
+@media (max-width: 440px) {
+  .asuna-dock {
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .layer4-tab {
+    padding: 7px 2px;
+    font-size: 11px;
+  }
+}
+
+@media print {
+  .asuna-dock {
+    display: none !important;
+  }
 }

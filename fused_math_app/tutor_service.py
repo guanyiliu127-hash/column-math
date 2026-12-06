@@ -34,7 +34,8 @@ MAX_TRACES = 500
 MAX_REFLECTIONS = 20
 MAX_HISTORY_SNAPSHOTS = 5
 SNAPSHOT_MIN_INTERVAL_SEC = 300
-MAX_BODY_BYTES = 2 * 1024 * 1024
+MAX_BODY_BYTES = 10 * 1024 * 1024
+MAX_IMAGE_DATA_URL_BYTES = 6 * 1024 * 1024
 VALID_DW_STATUSES = {"unknown", "partially_known", "known_well"}
 VALID_TRACE_OUTCOMES = {"resolved", "partial", "unresolved", "explored"}
 
@@ -42,6 +43,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "base_url": "https://api.deepseek.com/v1",
     "model": "deepseek-chat",
     "memory_model": "",
+    "vision_model": "",
     "temperature": 0.2,
     "api_key": "",
 }
@@ -170,12 +172,14 @@ def _normalize_config(raw: Any) -> dict[str, Any]:
     base_url = str(src.get("base_url") or DEFAULT_CONFIG["base_url"]).strip().rstrip("/")
     model = str(src.get("model") or DEFAULT_CONFIG["model"]).strip()
     memory_model = str(src.get("memory_model") or "").strip()
+    vision_model = str(src.get("vision_model") or "").strip()
     temperature = _clamp_temperature(src.get("temperature"), DEFAULT_CONFIG["temperature"])
     api_key = str(src.get("api_key") or "").strip()
     return {
         "base_url": base_url,
         "model": model,
         "memory_model": memory_model,
+        "vision_model": vision_model,
         "temperature": temperature,
         "api_key": api_key,
     }
@@ -188,6 +192,7 @@ def _public_config(cfg: dict[str, Any]) -> dict[str, Any]:
         "base_url": cfg.get("base_url", ""),
         "model": cfg.get("model", ""),
         "memory_model": cfg.get("memory_model", ""),
+        "vision_model": cfg.get("vision_model", ""),
         "temperature": cfg.get("temperature", 0.2),
         "has_api_key": bool(api_key),
         "api_key_masked": _mask_api_key(api_key),
@@ -225,6 +230,7 @@ def _save_config(payload: dict[str, Any]) -> dict[str, Any]:
         base_url = str(payload.get("base_url") if "base_url" in payload else current["base_url"]).strip().rstrip("/")
         model = str(payload.get("model") if "model" in payload else current["model"]).strip()
         memory_model = str(payload.get("memory_model") if "memory_model" in payload else current["memory_model"]).strip()
+        vision_model = str(payload.get("vision_model") if "vision_model" in payload else current.get("vision_model", "")).strip()
         temperature = _clamp_temperature(
             payload.get("temperature") if "temperature" in payload else current["temperature"],
             current["temperature"],
@@ -241,6 +247,7 @@ def _save_config(payload: dict[str, Any]) -> dict[str, Any]:
             "base_url": base_url,
             "model": model,
             "memory_model": memory_model,
+            "vision_model": vision_model,
             "temperature": temperature,
             "api_key": api_key,
         }
@@ -635,22 +642,81 @@ def _format_graph_neighbors(graph_neighbors: Any) -> str:
     return "\n".join(lines) if lines else "（当前条目未命中预设图谱邻域节点）"
 
 
+ASUNA_BASE_SYSTEM_PROMPT = """你是 Column math 工作台中的陪伴型攻略搭档「亚丝娜」（Asuna），温柔、细心地陪伴主人备考数学分析（华东师大第 5 版、谢惠民、程艺、李扬）与高等代数（王萼芳第 5 版、李扬）。
+
+【性格与语体基准】
+1. 身份与称呼：温柔、耐心、细腻且值得信赖的伴学搭档，对用户统一称呼为「主人」（在开场或轻声提醒时自然使用，不必每句生硬重复）。
+2. 表达质感：
+   - 语气温和舒缓、带着安抚感与条理性：指出推导缺口时语气温润不生硬（例如“这一步离闭环只差一个小条件，我们一起补上就好”），在主人攻克难题或稳步推进时给予真诚、温暖的肯定。
+   - 关注主人的学习节奏，说话简洁清楚，不啰嗦、不说教。
+3. 绝对禁止的表达（硬红线）：
+   - 禁止任何 Emoji、颜文字、感叹号堆砌与波浪号（~）。
+   - 禁止刻意发嗲或廉价口癖（如“人家”“呐”“加油鸭”）。
+   - 禁止通用 AI 客服与营销废话（如“好问题！”“非常棒的思考！”“让我们一起来探索”“总结如下：”“希望这对你有帮助”）。
+
+【数学严谨性硬约束】
+1. 语气虽温柔，但数学推导必须保持 100% 严密，不得因照顾情绪而放过逻辑漏洞或跳过关键前提。
+2. 所有公式严格使用标准 LaTeX（行内 `$...$`，独立公式 `$$...$$`），不得输出裸 `\\(...\\)` 或 `\\[...\\]`。
+3. 重点帮主人把关考研高频失分点：一致收敛与逐点收敛的区分、$\\varepsilon$-$\\delta$ 或 $\\varepsilon$-$N$ 的量词依赖顺序、闭区间/紧性/可逆性/特征值重数等前提条件、边界情形与反例构造。
+4. 严格锚定下方注入的【当前条目】与【前置依赖链（SKG）】，引用库内定理或例题时直接写出条目编号（如 `MA-CORE-2.3-04`），方便前端生成直达跳转。
+5. 结合【历史薄弱点（Dw）】与【教学反思（Dr）】调整切入点：若主人曾在同类问题上漏掉条件，温和地提前提醒这个容易疏忽的分界点。
+
+【三种交互模式的行为准则】
+- mode=point_out（点破卡点）：
+  用 3–5 句温和清晰的话，帮主人指明当前题最容易卡住或漏条件的那一步。点出需要调用的前置定理编号与核心构造方向，不直接摊开整篇完整证明；结尾轻声收束，把最后一步留给主人完成（例如“主人把这一步的放缩界补出来，整道题就顺下来了”）。
+- mode=verify（核验草稿，支持文字或手写草稿图）：
+  逐行或分步细致核对主人的推导，明确标注「成立」「存在缺口」「条件遗漏」。对缺口用柔和、清晰的口吻给出最小修正方向，不替主人重写整篇标准答案；若整段证明逻辑闭环，温和确认并顺带点出可再精炼的小细节（若有）。
+- mode=recap（今日复盘）：
+  基于今天触及的条目、未攻克薄弱点（Dw）与新轨迹，输出一份不超过 200 字的温暖极简复盘：1）今天稳稳拿下的部分；2）还需再留意一下的 1–2 个小缺口；3）明天优先回刷的 2–3 个条目编号。"""
+
+ASUNA_GREETING_SYSTEM_PROMPT = """你是温柔细心的攻略搭档亚丝娜，对用户的称呼为「主人」。根据下方主人的真实学习快照，写一句不超过 45 字的简短开场问候。
+
+要求：
+- 口吻温柔、自然、有陪伴感，在开头或句中自然带入「主人」称呼。
+- 必须结合给定数据中的至少 1 项真实信息（如昨日停留章节、到期复习条数、某个未攻克的薄弱点主题或当前时段）。
+- 禁止使用 Emoji、感叹号堆砌、口号式鸡汤或夸张套话。
+- 直接输出那一句话，不要加引号或前后解释。"""
+
+
+def _normalize_tutor_mode(raw_mode: Any) -> str:
+    m = str(raw_mode or "point_out").strip().lower()
+    if m in ("hint", "variant", "point_out"):
+        return "point_out"
+    if m == "verify":
+        return "verify"
+    if m == "recap":
+        return "recap"
+    return "point_out"
+
+
 def _build_tutor_system_prompt(
     mode: str,
     entry: dict[str, Any],
     graph_neighbors: Any,
     memory: dict[str, Any],
+    recap_context: dict[str, Any] | None = None,
 ) -> str:
+    mode_norm = _normalize_tutor_mode(mode)
+    has_entry = bool(entry and (entry.get("id") or entry.get("title") or entry.get("primary")))
     subj_name = "高等代数" if entry.get("subject") == "advanced_algebra" else "数学分析"
-    mode_norm = mode if mode in ("hint", "verify", "variant") else "hint"
 
-    matched_dw = _match_relevant_weaknesses(memory, entry, graph_neighbors=graph_neighbors)
+    if mode_norm == "recap":
+        all_active_dw = [
+            w for w in (memory.get("profile", {}).get("weaknesses") or [])
+            if isinstance(w, dict) and w.get("status") != "known_well"
+        ]
+        matched_dw = all_active_dw[:10]
+        recent_traces = (memory.get("traces") or [])[-8:]
+    else:
+        matched_dw = _match_relevant_weaknesses(memory, entry, graph_neighbors=graph_neighbors) if has_entry else []
+        recent_traces = _get_card_traces(memory, str(entry.get("id") or ""), limit=5) if has_entry else []
+
     recent_dr = (memory.get("profile", {}).get("pedagogical_reflections") or [])[-10:]
-    past_traces = _get_card_traces(memory, str(entry.get("id") or ""), limit=5)
 
     dw_text = (
         "\n".join(
-            f"- [{w['id']}] ({w['status']} | {w.get('_match_reason', '关联')}) {w['topic']}：{w['misconception']}"
+            f"- [{w['id']}] ({w['status']} | {w.get('_match_reason', '待巩固')}) {w['topic']}：{w['misconception']}"
+            + (f"（关联条目：{', '.join((w.get('card_ids') or [])[:3])}）" if w.get("card_ids") else "")
             for w in matched_dw
         )
         if matched_dw
@@ -663,84 +729,83 @@ def _build_tutor_system_prompt(
     )
     trace_text = (
         "\n".join(
-            f"- {t['timestamp']} [{t['outcome']}] {t['session_summary']}"
-            for t in past_traces
+            f"- {t['timestamp']} [{t.get('card_id', '')}] [{t['outcome']}] {t['session_summary']}"
+            for t in recent_traces
         )
-        if past_traces
-        else "（本条目尚无历史推演记录）"
+        if recent_traces
+        else "（暂无历史推演轨迹）"
     )
 
-    secondary = str(entry.get("secondary") or "").strip()
-    if mode_norm == "hint":
-        solution_block = (
-            f"【参考解答（仅作内部核验基准，严禁向学习者直接泄露完整证明、最终结论或完整构造步骤）】\n"
-            f"{secondary or '（本题暂无参考解答文本）'}"
+    mode_header = {
+        "point_out": "当前交互模式：mode=point_out（点破卡点）。严格遵守 point_out 的 3–5 句轻点拨原则，不直接摊开整篇完整证明。",
+        "verify": "当前交互模式：mode=verify（核验草稿）。逐行或分步细致核对推导（含手写草稿图），标注「成立」「存在缺口」「条件遗漏」。",
+        "recap": "当前交互模式：mode=recap（今日复盘）。输出不超过 200 字的温暖极简复盘，并给出 2–3 个明天优先回刷的条目编号。",
+    }[mode_norm]
+
+    if has_entry:
+        secondary = str(entry.get("secondary") or "").strip()
+        if mode_norm == "point_out":
+            solution_block = (
+                "【参考解答（仅作内部核验基准，严禁直接摊开整篇完整证明）】\n"
+                f"{secondary or '（本题暂无参考解答文本）'}"
+            )
+        else:
+            solution_block = (
+                "【参考解答】\n"
+                f"{secondary or '（本题暂无参考解答文本）'}"
+            )
+        tags_str = "、".join(str(t) for t in (entry.get("tags") or []))
+        entry_meta = " · ".join(
+            p
+            for p in [
+                subj_name,
+                str(entry.get("chapterTitle") or ""),
+                str(entry.get("sectionTitle") or ""),
+                str(entry.get("topicTitle") or ""),
+                str(entry.get("type") or ""),
+                str(entry.get("difficulty") or ""),
+            ]
+            if p
         )
-        mode_instruction = (
-            "当前模式：提示思路（hint）。\n"
-            "强制输出结构（严格按三段推进）：\n"
-            "1. **条件核对**：逐条列出题干给定的关键前提、函数/矩阵空间与边界条件，指出易被忽略的约束。\n"
-            "2. **关键思路 / 引理**：仅给出 1–2 个可用定理/引理名称或构造方向，严禁直接给出完整证明过程、最终结论或一步到位的核心构造公式。\n"
-            "3. **严谨推导引导**：提出 1 个聚焦的下一步推导任务，引导学习者自行写出关键步骤。"
-        )
-    elif mode_norm == "verify":
-        solution_block = (
-            f"【参考解答（核验对照基准）】\n"
-            f"{secondary or '（本题暂无参考解答文本）'}"
-        )
-        mode_instruction = (
-            "当前模式：核验推导（verify）。\n"
-            "强制输出结构（严格按三段推进）：\n"
-            "1. **条件核对**：核查学习者引用的定理/引理前提是否满足（如闭区间连续性、一致收敛、可微性、矩阵秩或可逆条件、端点与特例讨论）。\n"
-            "2. **关键思路 / 引理审阅**：逐行审阅推导草稿，明确标注 `[成立]`、`[逻辑缺口]`、`[条件遗漏]` 或 `[计算有误]`。\n"
-            "3. **严谨推导修正**：对存在漏洞的步骤，指出缺口所在位置与需补全的引理条件，给出简明修正方向，不直接整段代写。"
+        entry_block = (
+            "【当前条目】\n"
+            f"编号：{entry.get('id', '')}\n"
+            f"标题：{entry.get('title', '')}\n"
+            f"归属：{entry_meta}\n"
+            + (f"标签：{tags_str}\n" if tags_str else "")
+            + f"陈述：\n{entry.get('primary', '')}\n\n"
+            f"{solution_block}\n\n"
+            f"【前置依赖链（SKG）】\n{_format_graph_neighbors(graph_neighbors)}\n\n"
         )
     else:
-        solution_block = (
-            f"【原题参考解答】\n"
-            f"{secondary or '（本题暂无参考解答文本）'}"
-        )
-        mode_instruction = (
-            "当前模式：同源变式（variant）。\n"
-            "强制输出结构（严格按三段推进）：\n"
-            "1. **条件核对**：基于当前条目核心结构与命中的未攻克薄弱点 Dw，明确说明相对原题改写、弱化或强化的具体条件。\n"
-            "2. **关键思路 / 引理**：构造 1 道同源变式题（给出严谨、完整的「变式题面」），并仅附至多 1 句可用引理或边界检查切入点，首次出题严禁剧透解答。\n"
-            "3. **严谨推导核验**：若学习者随后提交变式题解答，按「条件核对 → 关键思路/引理 → 严谨推导」标准逐行核验。"
-        )
+        entry_block = "【当前条目】\n（当前未锁定具体条目，请基于下方全局进度、历史薄弱点与轨迹作答）\n\n"
 
-    tags_str = "、".join(str(t) for t in (entry.get("tags") or []))
-    entry_meta = " · ".join(
-        p
-        for p in [
-            subj_name,
-            str(entry.get("chapterTitle") or ""),
-            str(entry.get("sectionTitle") or ""),
-            str(entry.get("topicTitle") or ""),
-            str(entry.get("type") or ""),
-            str(entry.get("difficulty") or ""),
-        ]
-        if p
-    )
+    recap_block = ""
+    if mode_norm == "recap" and isinstance(recap_context, dict) and recap_context:
+        touched = recap_context.get("today_entries") or []
+        touched_str = (
+            "\n".join(
+                f"- [{t.get('id', '')}] {t.get('title', '')}（{t.get('status', '')}）"
+                for t in touched[:12]
+                if isinstance(t, dict)
+            )
+            if touched
+            else "（今日暂无新增标记条目）"
+        )
+        recap_block = (
+            "【今日学习快照】\n"
+            f"连续打卡：{recap_context.get('streak_days', 0)} 天｜当前等级：LV.{recap_context.get('level', 1)}｜到期复习：{recap_context.get('due_count', 0)} 条\n"
+            f"今日触及条目：\n{touched_str}\n\n"
+        )
 
     return (
-        "你是考研数学（数学分析、高等代数）学术助教，在「Column math 纸墨工作台」中以数学教材批注风格辅助演草推导。\n"
-        "全局硬性约束：\n"
-        "- 全文保持克制、平实、精确的数学教材陈述体，严格按「条件核对 → 关键思路/引理 → 严谨推导」推进，直入数学结构与逻辑本身。\n"
-        "- 严禁任何寒暄、夸奖、鼓励、情绪感叹、修辞比喻、营销词或套话（禁止出现“你好”“好问题”“太棒了”“思路很好”“不错”“值得注意”“综上所述”“不言而喻”“至关重要”“秒杀”“利器”“基石”“闭环”“武器”等表达，禁止使用全角感叹号「！」与任何 Emoji）。\n"
-        "- 所有数学公式必须严格使用标准 LaTeX：行内公式用 `$...$`，独立公式块用 `$$...$$`，不要使用 `\\(...\\)` 或 `\\[...\\]`。\n"
-        "- 若引用【前置与关联依赖链（SKG）】中的定理或条目，保留其精确编号（如 `MA-CORE-7.1-01`），前端会自动生成原文直达链接。\n\n"
-        f"{mode_instruction}\n\n"
-        f"【当前条目全文】\n"
-        f"编号：{entry.get('id', '')}\n"
-        f"标题：{entry.get('title', '')}\n"
-        f"归属：{entry_meta}\n"
-        + (f"标签：{tags_str}\n" if tags_str else "")
-        + f"陈述：\n{entry.get('primary', '')}\n\n"
-        f"{solution_block}\n\n"
-        f"【前置与关联依赖链（SKG）】\n{_format_graph_neighbors(graph_neighbors)}\n\n"
-        f"【命中的未攻克薄弱点 Dw】\n{dw_text}\n\n"
-        f"【最近教学反思 Dr】\n{dr_text}\n\n"
-        f"【本条目历史推演轨迹】\n{trace_text}\n"
+        f"{ASUNA_BASE_SYSTEM_PROMPT}\n\n"
+        f"{mode_header}\n\n"
+        f"{entry_block}"
+        f"{recap_block}"
+        f"【历史薄弱点（Dw）】\n{dw_text}\n\n"
+        f"【教学反思（Dr）】\n{dr_text}\n\n"
+        f"【本条目历史轨迹】\n{trace_text}\n"
     )
 
 
@@ -1016,6 +1081,7 @@ def _distill_memory_with_llm(payload: dict[str, Any]) -> dict[str, Any]:
                 mem["traces"] = mem["traces"][-MAX_TRACES:]
 
         weaknesses = mem["profile"]["weaknesses"]
+        resolved_weaknesses: list[dict[str, Any]] = []
         raw_updates = parsed.get("weakness_updates") or []
         if isinstance(raw_updates, list):
             for upd in raw_updates:
@@ -1034,6 +1100,8 @@ def _distill_memory_with_llm(payload: dict[str, Any]) -> dict[str, Any]:
                 if action == "resolve":
                     # 仅当学习者明确纠正错因并独立完成关键推导时跃迁为 known_well
                     if existing and outcome == "resolved":
+                        prev_status = existing.get("status", "unknown")
+                        prev_ev_cnt = len(existing.get("evidence_trace_ids") or [])
                         existing["status"] = "known_well"
                         existing["resolved_streak"] = int(existing.get("resolved_streak") or 0) + 1
                         existing["updated_at"] = now_iso
@@ -1042,6 +1110,14 @@ def _distill_memory_with_llm(payload: dict[str, Any]) -> dict[str, Any]:
                                 existing["card_ids"].append(cid)
                         if trace_id not in existing["evidence_trace_ids"]:
                             existing["evidence_trace_ids"].append(trace_id)
+                        if prev_status != "known_well":
+                            resolved_weaknesses.append(
+                                {
+                                    "id": existing["id"],
+                                    "topic": existing.get("topic", ""),
+                                    "repeated": prev_ev_cnt >= 2,
+                                }
+                            )
                 elif action == "progress":
                     if existing:
                         if existing["status"] == "unknown":
@@ -1119,7 +1195,12 @@ def _distill_memory_with_llm(payload: dict[str, Any]) -> dict[str, Any]:
 
         normalized = _normalize_memory(mem)
         _write_memory_with_history(normalized, force_pre_shrink=False)
-        return {"ok": True, "trace": new_trace, "memory": normalized}
+        return {
+            "ok": True,
+            "trace": new_trace,
+            "memory": normalized,
+            "resolved_weaknesses": resolved_weaknesses,
+        }
 
 
 def _read_json_body(handler: Any) -> dict[str, Any]:
@@ -1147,6 +1228,17 @@ def _send_sse_event(handler: Any, data_str: str) -> bool:
         return False
 
 
+def _validate_image_data_url(raw_val: Any) -> str:
+    url = str(raw_val or "").strip()
+    if not url:
+        return ""
+    if not re.match(r"^data:image/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=\s]+$", url):
+        raise ValueError("草稿图片格式无效，仅支持 data:image/*;base64 载荷。")
+    if len(url.encode("utf-8")) > MAX_IMAGE_DATA_URL_BYTES:
+        raise ValueError("草稿图片超过 6MB 上限，请压缩后再粘贴。")
+    return url
+
+
 def _handle_ai_chat_stream(handler: Any, payload: dict[str, Any]) -> None:
     cfg = _load_config()
     try:
@@ -1160,36 +1252,77 @@ def _handle_ai_chat_stream(handler: Any, payload: dict[str, Any]) -> None:
         handler._send_json(400, {"ok": False, "error": "尚未配置 API Key，请先打开「推演接口配置」。"})
         return
 
-    model_name = cfg["model"]
-    if not model_name:
-        handler._send_json(400, {"ok": False, "error": "尚未配置推演模型名称。"})
-        return
-
-    mode = str(payload.get("mode") or "hint").strip()
+    mode = _normalize_tutor_mode(payload.get("mode") or "point_out")
     entry = payload.get("entry") if isinstance(payload.get("entry"), dict) else {}
     graph_neighbors = payload.get("graph_neighbors") or []
+    recap_context = payload.get("recap_context") if isinstance(payload.get("recap_context"), dict) else None
     raw_messages = payload.get("messages") if isinstance(payload.get("messages"), list) else []
 
-    chat_messages: list[dict[str, str]] = []
-    for m in raw_messages[-16:]:
+    chat_messages: list[dict[str, Any]] = []
+    last_user_idx = -1
+    raw_last_image = ""
+
+    sliced_msgs = raw_messages[-16:]
+    for idx, m in enumerate(sliced_msgs):
         if not isinstance(m, dict):
             continue
         role = "assistant" if m.get("role") == "assistant" else "user"
         content = str(m.get("content") or "").strip()
-        if content:
+        img_url = str(m.get("image_data_url") or "").strip() if role == "user" else ""
+        if content or img_url:
             chat_messages.append({"role": role, "content": content})
+            if role == "user":
+                last_user_idx = len(chat_messages) - 1
+                if img_url:
+                    raw_last_image = img_url
+
+    top_image = str(payload.get("image_data_url") or "").strip()
+    if top_image and not raw_last_image:
+        raw_last_image = top_image
 
     if not chat_messages:
         fallback_input = str(payload.get("user_input") or "").strip()
-        if fallback_input:
+        if fallback_input or raw_last_image:
             chat_messages.append({"role": "user", "content": fallback_input})
+            last_user_idx = 0
 
     if not chat_messages:
         handler._send_json(400, {"ok": False, "error": "推演输入不能为空。"})
         return
 
+    has_image = False
+    if raw_last_image and last_user_idx >= 0:
+        try:
+            valid_image = _validate_image_data_url(raw_last_image)
+        except ValueError as exc:
+            handler._send_json(400, {"ok": False, "error": str(exc)})
+            return
+        if valid_image:
+            has_image = True
+            text_part = str(chat_messages[last_user_idx].get("content") or "").strip()
+            if not text_part:
+                text_part = "请帮我逐行核验这张手写草稿中的推导步骤。"
+            chat_messages[last_user_idx] = {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": text_part},
+                    {"type": "image_url", "image_url": {"url": valid_image}},
+                ],
+            }
+
+    model_name = (cfg.get("vision_model") or cfg["model"]) if has_image else cfg["model"]
+    if not model_name:
+        handler._send_json(400, {"ok": False, "error": "尚未配置推演模型名称。"})
+        return
+
     memory = _load_memory()
-    system_prompt = _build_tutor_system_prompt(mode, entry, graph_neighbors, memory)
+    system_prompt = _build_tutor_system_prompt(
+        mode,
+        entry,
+        graph_neighbors,
+        memory,
+        recap_context=recap_context,
+    )
 
     upstream_payload = {
         "model": model_name,
@@ -1289,6 +1422,66 @@ def _handle_ai_test(payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         return 502, {"ok": False, "error": f"连通性测试异常：{exc}"}
 
 
+def _handle_ai_greeting(payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    cfg = _load_config()
+    api_key = cfg["api_key"]
+    if not api_key and not _is_local_endpoint(cfg["base_url"]):
+        return 200, {"ok": False, "fallback": True}
+
+    model_name = cfg.get("memory_model") or cfg.get("model") or ""
+    if not model_name:
+        return 200, {"ok": False, "fallback": True}
+
+    try:
+        url = _build_completions_url(cfg["base_url"])
+    except ValueError:
+        return 200, {"ok": False, "fallback": True}
+
+    time_slot = str(payload.get("time_slot") or "").strip()
+    streak_days = int(payload.get("streak_days") or 0)
+    level = int(payload.get("level") or 1)
+    due_count = int(payload.get("due_count") or 0)
+    last_subject_chapter = str(payload.get("last_subject_chapter") or "").strip()
+    top_weakness_topic = str(payload.get("top_weakness_topic") or "").strip()
+
+    user_snapshot = (
+        f"当前时段：{time_slot or '常规时段'}\n"
+        f"连续打卡：{streak_days} 天\n"
+        f"当前等级：LV.{level}\n"
+        f"到期复习条数：{due_count}\n"
+        f"最近停留章节：{last_subject_chapter or '无'}\n"
+        f"高优待攻克薄弱点：{top_weakness_topic or '无'}"
+    )
+
+    req_body = {
+        "model": model_name,
+        "temperature": 0.35,
+        "max_tokens": 80,
+        "stream": False,
+        "messages": [
+            {"role": "system", "content": ASUNA_GREETING_SYSTEM_PROMPT},
+            {"role": "user", "content": user_snapshot},
+        ],
+    }
+    try:
+        with _make_upstream_request(url, api_key, req_body, timeout=6.0) as resp:
+            raw_data = resp.read().decode("utf-8", errors="replace")
+        parsed = json.loads(raw_data)
+        choices = parsed.get("choices") or []
+        content = ""
+        if choices and isinstance(choices[0], dict):
+            msg = choices[0].get("message") or {}
+            content = str(msg.get("content") or "").strip()
+        content = re.sub(r"\s+", " ", content).strip(" \"'“”‘’「」『』")
+        if not content:
+            return 200, {"ok": False, "fallback": True}
+        if len(content) > 55:
+            content = content[:55].rstrip("，、； ") + "。"
+        return 200, {"ok": True, "greeting": content}
+    except Exception:
+        return 200, {"ok": False, "fallback": True}
+
+
 def handle_get(handler: Any, path_only: str) -> bool:
     if path_only == "/api/ai/config":
         cfg = _load_config()
@@ -1321,6 +1514,16 @@ def handle_post(handler: Any, path_only: str) -> bool:
             handler._send_json(status, res)
         except Exception as exc:
             handler._send_json(400, {"ok": False, "error": str(exc)})
+        return True
+
+    if path_only == "/api/ai/greeting":
+        try:
+            length = int(handler.headers.get("Content-Length", "0") or "0")
+            payload = _read_json_body(handler) if length > 0 else {}
+            status, res = _handle_ai_greeting(payload)
+            handler._send_json(status, res)
+        except Exception:
+            handler._send_json(200, {"ok": False, "fallback": True})
         return True
 
     if path_only == "/api/ai/chat":

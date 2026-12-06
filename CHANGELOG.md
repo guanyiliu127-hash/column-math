@@ -4,6 +4,35 @@
 
 ---
 
+## [v4.5.0] - 2026-12-06 · 亚丝娜攻略搭档（Asuna Companion）与纯 Web Audio 水晶音效升级
+
+在 **100% 复用既有纯 Python 标准库引擎、BM25 跨条目错因召回、Trace Forest 记忆蒸馏与纯静态 `file://` 离线兼容** 的前提下，将原「演草推敲」升级为深度融入 SAO 视觉体系的**亚丝娜攻略搭档**，并彻底重构界面点击音效引擎。
+
+### 1. 亚丝娜攻略搭档（Asuna Companion）前后端升级
+- **后端人设与多模态引擎扩展**（`fused_math_app/tutor_service.py`）：
+  - 保留纯 Python 标准库架构、`_match_relevant_weaknesses` BM25 召回、`_repair_json_string_escapes` LaTeX JSON 修复、`distill` 记忆蒸馏与 `write_atomic_with_history()` 滚动快照。
+  - 全面切换主推演 System Prompt 为「亚丝娜攻略搭档」人设与严格数学把关准则，支持 `point_out`（点破卡点）、`verify`（核验草稿）、`recap`（今日复盘）三种模式，向后兼容旧参数 `hint -> point_out`、`variant -> point_out`；`distill` 同步返回本次跃迁为 `known_well` 的薄弱点清单以驱动前端事件联动。
+  - 新增 `POST /api/ai/greeting` 登录动态问候接口：未配置密钥时返回 `{"ok": false, "fallback": true}`，已配置时调用 `memory_model`（留空复用 `model`）生成单句记忆问候（`max_tokens: 80`、`temperature: 0.35`、`timeout: 6s`）。
+  - 扩展 `ai_config.json` 与 `GET/POST /api/ai/config` 支持可选 `vision_model`；`POST /api/ai/chat` 支持末条用户消息携带最大 6MB 的 `image_data_url`，自动组装 OpenAI 多模态 `content` 数组并优先路由至 `vision_model`。
+- **右下角可折叠 SAO 悬浮搭档窗与零打字交互**（`fused_math_app/js/tutor_engine.js`、`fused_math_app/tutor_panel.css`、`fused_math_app/assets/asuna/README.md`）：
+  - 新增 `#asunaDock`：默认折叠于视口右下角（复用 `--sao-panel`、`--sao-chamfer-sm`、`--sao-amber`），零打扰 Layer 03 主阅读区；展开态宽 `min(380px, calc(100vw - 24px))`、最大高度 `72vh`，保留 2px 左侧竖线学术边注排版（`主人` / `亚丝娜`）、150ms 节流 KaTeX 渲染与条目编号直达 Layer 03。
+  - 预留本地透明立绘插槽 `fused_math_app/assets/asuna/{idle,focus,clear}.png` 及规范说明，缺图时静默隐藏 `<img>` 回退为 `PARTNER // ASUNA`。
+  - 内置三枚零打字快捷动作按钮（`点破卡点` / `核验草稿` / `今日复盘`）与 `Ctrl+V` 手写草稿图压缩粘贴（长边 ≤ 1600px JPEG/PNG + 缩略预览/移除）。
+  - 推演接口配置弹窗新增「视觉核验模型」输入框与「启动动态问候：开 / 关」开关。
+- **Layer 04 抽屉收口与 SAO 事件联动**（`fused_math_app/index.html`、`js/ui_drawer.js`、`js/progression_engine.js`、`js/ui_modals.js`）：
+  - Layer 04 抽屉移除原 `演草推敲` 标签页，收口为 3 标签等分（`条目详览与笔记` / `逻辑图谱速查` / `错因档案`），并在条目头提供极简文字入口 `唤起亚丝娜`。
+  - 接入登录动态问候（前端 1.5s 超时自动回退内置本地模板，`file://` 离线零请求）及 4 类 SAO 事件联动文案：`saoLevelUpBanner` 副标题、薄弱点 `Dw` 攻克、3/7/30 天连续打卡、清空当日 SRS 队列。
+
+### 2. 纯 Web Audio 超短促 SAO 水晶音效与音效开关
+- **纯 Web Audio 合成替代 WAV 播放**（`fused_math_app/sao_launcher.js`）：
+  - 彻底移除 `.wav` 加载与 `HTMLAudioElement` 轮询截断逻辑，杜绝底噪、咔嗒爆音与浏览器缓存旧音频问题。
+  - 所有界面音效（`hover` 32ms / `select` 72ms / `open` 105ms / `back` 82ms / `teleport` 纯净升调和弦）均通过新建 `OscillatorNode` + `GainNode` 实时合成，固定 2ms 线性起音、`exponentialRampToValueAtTime(0.0001)` 干脆收尾，移除白噪光束，并为 `hover` 增加 80ms 节流。
+- **离线母带清理工具与开关持久化**（`fused_math_app/tools/clean_sao_sfx.py`、`fused_math_app/assets/sao/*.wav`、`fused_math_app/index.html`、`fused_math_app/app.js`）：
+  - 补充可复现的 SAO WAV 离线降噪清理脚本并对仓库内 `press.wav`、`fadeIn.wav`、`fadeOut.wav` 完成去直流、STFT 降噪、首尾归零与 `-3.0 dBFS` 归一化。
+  - 在 `SYS` 控制台菜单新增「界面音效：开 / 关」开关（`#toggleSfxBtn`），持久化至 `localStorage`（`column_math_sfx_enabled_v1`，默认开启）。
+
+---
+
 ## [v4.4.0] - 2026-12-05 · 全库四阶段深度净化、SSOT 固化与前端架构模块化重构
 
 在 **100% 保留 SAO 开机动画、过场大厅、称号体系、六维战力雷达、壁纸与箱庭四层交互**，以及 **纯静态 `file://` 离线双击运行** 的前提下，分四个阶段完成了数学语料深度清洗、单一数据源（SSOT）固化与前端代码模块化重构。最终全库定型为 **3,863 条规范化条目**（数学分析 2,746 条 + 高等代数 1,117 条，425 条历史 ID 重定向 0 断链）。
