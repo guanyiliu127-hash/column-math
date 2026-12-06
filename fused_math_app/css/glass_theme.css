@@ -1,0 +1,968 @@
+/* ==========================================================================
+   css/glass_theme.css — Column math · Apple Liquid Glass (iOS 26 / macOS Tahoe) 液态玻璃主题层
+   设计规范：
+     1. 完整保留原有四层箱庭结构、SAO 左侧圆形轨、亚丝娜攻略搭档、称号/雷达与全部交互功能。
+     2. 几何与悬浮升级：大面板由 45° 硬切角升级为苹果连续大圆角 (18–24px) + 胶囊按钮 (999px)，
+        解除 clip-path 对外部阴影的裁切，释放真实多层弥散悬浮阴影。
+     3. 浮岛式液态玻璃壳层：顶部坐标条与左侧操作轨悬浮于壁纸之上，壁纸从四周自然呼吸环绕；
+        .sao-rail 通过 ::before 承接毛玻璃，避免阻断 #saoCascadeDock 真实穿透模糊。
+     4. 一体化 Layer 03 液态玻璃大板：移除内部套框，整块 L3 书桌为单一通透苹果毛玻璃板，
+        通过光学高光折射边 + 高对比纯黑/纯白文字保障 KaTeX 数学公式清晰锐利。
+     5. 60fps 性能红线：.entry-item 与重复子项严格锁定 backdrop-filter: none；
+        html.glass-off (0px) 一键无损回退至 0.96 不透明度经典纸墨。
+   ========================================================================== */
+
+:root {
+  --glass-blur: 16px;
+  --glass-sat: 195%;
+  --glass-radius-xl: 22px;
+  --glass-radius-lg: 18px;
+  --glass-radius-md: 14px;
+  --glass-radius-sm: 10px;
+  --glass-radius-pill: 999px;
+  --glass-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --glass-filter-light: blur(calc(var(--glass-blur, 16px) * 1.65)) saturate(var(--glass-sat, 195%)) brightness(1.08);
+  --glass-filter-dark: blur(calc(var(--glass-blur, 16px) * 1.65)) saturate(var(--glass-sat, 195%)) brightness(0.95);
+  --glass-filter: var(--glass-filter-light);
+
+  /* 浅色 Liquid Glass：极通透乳白光学基质 + 左上强折光白光 + 右下柔光反射 */
+  --glass-sheen-light: linear-gradient(
+    138deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.16) 36%,
+    rgba(255, 255, 255, 0.05) 68%,
+    rgba(255, 255, 255, 0.36) 100%
+  );
+  --glass-surface-bg: var(--glass-sheen-light), rgba(255, 255, 255, 0.34);
+  --glass-surface-thick-bg: var(--glass-sheen-light), rgba(255, 255, 255, 0.48);
+  --glass-surface-hover-bg:
+    linear-gradient(138deg, rgba(255, 255, 255, 0.76) 0%, rgba(255, 255, 255, 0.28) 42%, rgba(255, 255, 255, 0.46) 100%),
+    rgba(255, 255, 255, 0.50);
+
+  --glass-head-bg: rgba(255, 255, 255, 0.24);
+  --glass-sub-bg: rgba(255, 255, 255, 0.18);
+  --glass-tile-bg: rgba(255, 255, 255, 0.36);
+  --glass-control-bg: rgba(255, 255, 255, 0.48);
+  --glass-control-hover: rgba(255, 255, 255, 0.76);
+
+  /* Liquid Glass 光学镜面双折射边 + 真实多层弥散悬浮阴影 */
+  --glass-border: rgba(255, 255, 255, 0.72);
+  --glass-border-float: rgba(255, 255, 255, 0.84);
+  --glass-border-subtle: rgba(15, 23, 42, 0.09);
+  --glass-divider: rgba(15, 23, 42, 0.08);
+
+  --glass-specular-rim:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 1.5px 0 0 rgba(255, 255, 255, 0.70),
+    inset 0 -1.5px 0 rgba(255, 255, 255, 0.38),
+    inset -1px 0 0 rgba(255, 255, 255, 0.30);
+
+  --glass-shadow-island:
+    var(--glass-specular-rim),
+    0 0 0 0.5px rgba(15, 23, 42, 0.08),
+    0 14px 36px -8px rgba(15, 23, 42, 0.16),
+    0 4px 12px -2px rgba(15, 23, 42, 0.07);
+
+  --glass-shadow-float:
+    var(--glass-specular-rim),
+    0 0 0 0.5px rgba(15, 23, 42, 0.10),
+    0 24px 56px -12px rgba(15, 23, 42, 0.22),
+    0 8px 22px -4px rgba(15, 23, 42, 0.10);
+
+  --glass-shadow-card:
+    var(--glass-specular-rim),
+    0 0 0 0.5px rgba(15, 23, 42, 0.07),
+    0 12px 30px -8px rgba(15, 23, 42, 0.14),
+    0 3px 10px -2px rgba(15, 23, 42, 0.06);
+
+  --glass-shadow-card-hover:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 1.5px 0 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1.5px 0 rgba(255, 255, 255, 0.50),
+    0 0 0 0.5px rgba(224, 138, 11, 0.35),
+    0 20px 44px -10px rgba(15, 23, 42, 0.20),
+    0 6px 16px -4px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="dark"] {
+  --glass-filter: var(--glass-filter-dark);
+
+  /* 深色 Liquid Glass：深烟熏通透液态玻璃 + 锐利冷白镜面折射边 */
+  --glass-sheen-dark: linear-gradient(
+    138deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.04) 36%,
+    rgba(255, 255, 255, 0.01) 68%,
+    rgba(255, 255, 255, 0.10) 100%
+  );
+  --glass-surface-bg: var(--glass-sheen-dark), rgba(20, 22, 30, 0.38);
+  --glass-surface-thick-bg: var(--glass-sheen-dark), rgba(18, 20, 28, 0.52);
+  --glass-surface-hover-bg:
+    linear-gradient(138deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.07) 42%, rgba(255, 255, 255, 0.14) 100%),
+    rgba(28, 31, 42, 0.52);
+
+  --glass-head-bg: rgba(255, 255, 255, 0.055);
+  --glass-sub-bg: rgba(255, 255, 255, 0.035);
+  --glass-tile-bg: rgba(255, 255, 255, 0.065);
+  --glass-control-bg: rgba(255, 255, 255, 0.10);
+  --glass-control-hover: rgba(255, 255, 255, 0.18);
+
+  --glass-border: rgba(255, 255, 255, 0.20);
+  --glass-border-float: rgba(255, 255, 255, 0.28);
+  --glass-border-subtle: rgba(255, 255, 255, 0.12);
+  --glass-divider: rgba(255, 255, 255, 0.10);
+
+  --glass-specular-rim:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.36),
+    inset 1.5px 0 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.11),
+    inset -1px 0 0 rgba(255, 255, 255, 0.08);
+
+  --glass-shadow-island:
+    var(--glass-specular-rim),
+    0 0 0 0.5px rgba(0, 0, 0, 0.45),
+    0 18px 44px -10px rgba(0, 0, 0, 0.54),
+    0 6px 16px -4px rgba(0, 0, 0, 0.30);
+
+  --glass-shadow-float:
+    var(--glass-specular-rim),
+    0 0 0 0.5px rgba(0, 0, 0, 0.52),
+    0 28px 66px -12px rgba(0, 0, 0, 0.68),
+    0 10px 26px -4px rgba(0, 0, 0, 0.38);
+
+  --glass-shadow-card:
+    var(--glass-specular-rim),
+    0 0 0 0.5px rgba(0, 0, 0, 0.42),
+    0 14px 36px -8px rgba(0, 0, 0, 0.48),
+    0 4px 12px -2px rgba(0, 0, 0, 0.26);
+
+  --glass-shadow-card-hover:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.48),
+    inset 1.5px 0 0 rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.15),
+    0 0 0 0.5px rgba(245, 166, 35, 0.48),
+    0 22px 52px -10px rgba(0, 0, 0, 0.62),
+    0 8px 20px -4px rgba(0, 0, 0, 0.34);
+}
+
+/* ==========================================================================
+   第一层：浮岛液态玻璃壳层（visionOS / macOS Tahoe 悬浮左侧胶囊轨 + 顶部悬浮玻璃条）
+   ========================================================================== */
+
+/* 左侧操作轨：变为垂直居中悬浮的苹果液态玻璃胶囊岛（壁纸四周环绕） */
+.sao-rail,
+[data-theme="dark"] .sao-rail {
+  width: 64px;
+  flex: 0 0 64px;
+  height: auto;
+  align-self: center;
+  margin: 12px 0 12px 14px;
+  padding: 12px 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: none;
+  border-radius: var(--glass-radius-pill);
+}
+
+/* 独立 ::before 承接毛玻璃背板，避免 .sao-rail 成为 backdrop-root 阻断 #saoCascadeDock 穿透模糊 */
+.sao-rail::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: var(--glass-radius-pill);
+  background: var(--glass-surface-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-island);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}
+
+.sao-rail-stack {
+  position: relative;
+  z-index: 1;
+  gap: 10px;
+}
+
+.sao-rail-divider {
+  width: 24px;
+  background: var(--glass-divider);
+  opacity: 1;
+}
+
+/* 左侧轨圆形按钮：水滴玻璃质感 + 苹果弹性悬停 */
+.sao-orb-btn {
+  width: 44px;
+  height: 44px;
+  background: var(--glass-control-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    0 4px 12px rgba(15, 23, 42, 0.08);
+  transition: transform 0.24s var(--glass-spring), background 0.18s ease, border-color 0.18s ease, box-shadow 0.22s ease;
+}
+
+[data-theme="dark"] .sao-orb-btn {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 4px 14px rgba(0, 0, 0, 0.30);
+}
+
+.sao-orb-btn:hover {
+  transform: scale(1.07);
+  background: var(--glass-control-hover);
+  border-color: var(--sao-amber);
+}
+
+.sao-orb-btn.is-active,
+.sao-orb-btn.is-panel-open {
+  background: linear-gradient(150deg, var(--sao-amber-bright) 0%, var(--sao-amber) 100%);
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.55),
+    0 8px 20px -4px rgba(224, 138, 11, 0.45);
+}
+
+/* 悬浮提示牌同步升级为苹果圆角玻璃胶囊 */
+.sao-orb-btn[data-rail-label]:hover::after {
+  clip-path: none;
+  border-radius: var(--glass-radius-pill);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-surface-thick-bg);
+  box-shadow: var(--glass-shadow-island);
+  padding: 5px 12px;
+}
+
+/* 窄屏移动端适配：恢复抽屉滑出，收起时不渲染模糊层 */
+@media (max-width: 600px) {
+  .sao-rail,
+  [data-theme="dark"] .sao-rail {
+    margin: 0;
+    height: 100%;
+    align-self: stretch;
+    border-radius: 0 var(--glass-radius-xl) var(--glass-radius-xl) 0;
+  }
+
+  .sao-rail::before {
+    border-radius: 0 var(--glass-radius-xl) var(--glass-radius-xl) 0;
+  }
+
+  .sao-rail:not(.mobile-open)::before {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* 顶部坐标 HUD 条：变为顶部留白悬浮的苹果液态玻璃岛 */
+.sao-coord-bar,
+[data-theme="dark"] .sao-coord-bar {
+  margin: 12px 18px 6px 14px;
+  padding: 7px 14px;
+  border-radius: var(--glass-radius-lg);
+  background: var(--glass-surface-bg);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-island);
+}
+
+@media (max-width: 600px) {
+  .sao-coord-bar,
+  [data-theme="dark"] .sao-coord-bar {
+    margin: 8px 10px 4px;
+    padding: 7px 10px;
+    border-radius: var(--glass-radius-md);
+  }
+}
+
+/* ==========================================================================
+   第二层：苹果胶囊玻璃按钮、徽章与柔和琥珀指示体系
+   ========================================================================== */
+.crumb-node,
+.sao-cmd-btn,
+.sao-win-mini-btn,
+.sao-chamfer-btn,
+.sao-player-hud,
+.sao-mobile-rail-btn,
+.ghost-btn,
+.tutor-btn,
+.status-pill,
+.layout-pill-btn,
+.practice-layout-toggle,
+.mode-segmented,
+.subject-switcher,
+.practice-nav-toggle {
+  clip-path: none;
+  border-radius: var(--glass-radius-pill);
+}
+
+.crumb-node,
+.sao-cmd-btn,
+.sao-win-mini-btn,
+.sao-chamfer-btn:not(.is-primary),
+.sao-player-hud,
+.sao-mobile-rail-btn,
+.ghost-btn,
+.tutor-btn:not(.is-primary) {
+  background: var(--glass-control-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 2px 6px rgba(15, 23, 42, 0.05);
+  transition: transform 0.22s var(--glass-spring), background 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease;
+}
+
+[data-theme="dark"] .crumb-node,
+[data-theme="dark"] .sao-cmd-btn,
+[data-theme="dark"] .sao-win-mini-btn,
+[data-theme="dark"] .sao-chamfer-btn:not(.is-primary),
+[data-theme="dark"] .sao-player-hud,
+[data-theme="dark"] .sao-mobile-rail-btn,
+[data-theme="dark"] .ghost-btn,
+[data-theme="dark"] .tutor-btn:not(.is-primary) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.20),
+    0 2px 8px rgba(0, 0, 0, 0.24);
+}
+
+.crumb-node:hover,
+.sao-cmd-btn:hover,
+.sao-win-mini-btn:hover,
+.sao-chamfer-btn:not(.is-primary):hover,
+.sao-player-hud:hover,
+.ghost-btn:hover,
+.tutor-btn:not(.is-primary):hover:not(:disabled) {
+  background: var(--glass-control-hover);
+  border-color: var(--sao-amber);
+  transform: translateY(-1px);
+}
+
+.crumb-node.is-current,
+.sao-cmd-btn.is-active,
+.sao-win-mini-btn.is-accent {
+  background: var(--sao-amber-tint);
+  border-color: rgba(224, 138, 11, 0.55);
+  color: var(--text-ink);
+}
+
+.sao-chamfer-btn.is-primary {
+  background: linear-gradient(150deg, var(--sao-amber-bright) 0%, var(--sao-amber) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.50),
+    0 8px 20px -6px rgba(224, 138, 11, 0.50);
+}
+
+.sao-hud-title-badge,
+.sao-hp-track-mini,
+.spire-clearance-track,
+.dash-bar-outer {
+  clip-path: none;
+  border-radius: var(--glass-radius-pill);
+}
+
+.sao-hud-title-badge {
+  background: var(--glass-sub-bg);
+  border-color: var(--glass-border-subtle);
+}
+
+/* ==========================================================================
+   第三层：悬浮液态玻璃窗口（级联浮板 / Layer 04 / 亚丝娜搭档窗 / 模态弹窗 / 过场卡）
+   ========================================================================== */
+
+/* 左侧级联浮板：圆角液态玻璃悬浮面板，对齐悬浮左轨 */
+.sao-cascade-dock {
+  top: 70px;
+  left: 90px;
+}
+
+#saoCascadeDock .sao-cascade-panel {
+  clip-path: none;
+  border-radius: var(--glass-radius-xl);
+  background: var(--glass-surface-thick-bg);
+  border: 1px solid var(--glass-border-float);
+  box-shadow: var(--glass-shadow-float);
+  overflow-x: hidden;
+}
+
+#saoCascadeDock .sao-cascade-panel.open {
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}
+
+.sao-cascade-panel .menu-item {
+  border-radius: var(--glass-radius-sm);
+  margin: 1px 4px;
+  transition: background 0.15s ease, transform 0.18s var(--glass-spring);
+}
+
+.sao-cascade-panel .menu-item:hover {
+  background: var(--glass-control-bg);
+}
+
+/* 右侧 Layer 04 延伸窗：大圆角液态玻璃侧板 */
+.layer4-extension-drawer {
+  clip-path: none;
+  border-radius: var(--glass-radius-xl);
+  background: var(--glass-surface-thick-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-float);
+}
+
+.layer4-extension-drawer.open {
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}
+
+/* 右下角亚丝娜搭档窗：折叠胶囊 + 展开大圆角液态玻璃窗 */
+#asunaDock {
+  right: 20px;
+  bottom: 18px;
+}
+
+#asunaDock .asuna-dock-tab {
+  clip-path: none;
+  border-radius: var(--glass-radius-pill);
+  padding: 8px 16px;
+  background: var(--glass-surface-thick-bg);
+  border: 1px solid var(--glass-border-float);
+  box-shadow: var(--glass-shadow-float);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+  transition: transform 0.24s var(--glass-spring), background 0.18s ease, box-shadow 0.22s ease, border-color 0.18s ease;
+}
+
+#asunaDock .asuna-dock-tab:hover {
+  transform: translateY(-2px) scale(1.02);
+  background: var(--glass-surface-hover-bg);
+  border-color: var(--sao-amber);
+}
+
+#asunaDock .asuna-tab-avatar,
+#asunaDock .asuna-head-portrait {
+  clip-path: none;
+  border-radius: 50%;
+}
+
+#asunaDock .asuna-dock-panel {
+  clip-path: none;
+  border-radius: var(--glass-radius-xl);
+  background: var(--glass-surface-thick-bg);
+  border: 1px solid var(--glass-border-float);
+  box-shadow: var(--glass-shadow-float);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}
+
+#asunaDock .asuna-head {
+  background: var(--glass-head-bg);
+  border-bottom: 1px solid var(--glass-divider);
+}
+
+#asunaDock .asuna-greeting-bar {
+  background: var(--glass-sub-bg);
+  border-left: none;
+  border-bottom: 1px solid var(--glass-divider);
+  padding-left: 14px;
+}
+
+#asunaDock .asuna-quick-bar,
+#asunaDock .tutor-marginalia-stream,
+#asunaDock .asuna-composer {
+  background: transparent;
+  border-color: var(--glass-divider);
+}
+
+#asunaDock .tutor-draft-input {
+  border-radius: var(--glass-radius-md);
+  background: var(--glass-control-bg);
+  border-color: var(--glass-border-subtle);
+}
+
+/* 系统设置与配置弹窗：macOS Tahoe 圆角液态玻璃弹窗 */
+.modal-backdrop {
+  background: rgba(12, 16, 24, 0.24);
+}
+
+[data-theme="dark"] .modal-backdrop {
+  background: rgba(5, 7, 12, 0.46);
+}
+
+.modal-dialog,
+.l4-api-modal {
+  clip-path: none;
+  border-radius: var(--glass-radius-xl);
+  background: var(--glass-surface-thick-bg);
+  border: 1px solid var(--glass-border-float);
+  box-shadow: var(--glass-shadow-float);
+}
+
+.modal-backdrop.open .modal-dialog,
+.l4-api-modal {
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}
+
+.modal-dialog .wp-preview-box,
+.modal-dialog .wp-preset-card,
+.modal-dialog .setting-input,
+.modal-dialog .dash-kpi-grid > div,
+.modal-dialog .prof-hero-card,
+.modal-dialog .prof-radar-panel,
+.modal-dialog .prof-diag-panel,
+.modal-dialog .prof-title-gallery,
+.modal-dialog .prof-title-card {
+  clip-path: none;
+  border-radius: var(--glass-radius-md);
+}
+
+.modal-dialog .wp-preset-card,
+.modal-dialog .dash-kpi-grid > div,
+.modal-dialog .prof-hero-card,
+.modal-dialog .prof-radar-panel,
+.modal-dialog .prof-diag-panel,
+.modal-dialog .prof-title-gallery {
+  background: var(--glass-tile-bg);
+  border-color: var(--glass-border-subtle);
+}
+
+.modal-dialog .dash-kpi-grid > div {
+  border-top: 1px solid var(--glass-border-subtle);
+}
+
+/* SAO 启动过场卡、升级横幅与 Toast：圆角液态玻璃胶囊，Toast 不与亚丝娜重叠 */
+.sao-hud-card,
+.sao-screen-card.is-active,
+.sao-levelup-banner.is-show {
+  clip-path: none;
+  border-radius: var(--glass-radius-xl);
+  background: var(--glass-surface-thick-bg);
+  border: 1px solid var(--glass-border-float);
+  box-shadow: var(--glass-shadow-float);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}
+
+.toast-msg {
+  bottom: 64px;
+  right: 20px;
+  clip-path: none;
+  border-radius: var(--glass-radius-pill);
+  padding: 8px 16px;
+  background: var(--glass-surface-thick-bg);
+  color: var(--text-ink);
+  border: 1px solid var(--glass-border-float);
+  box-shadow: var(--glass-shadow-float);
+}
+
+.toast-msg.show {
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}
+
+/* 窗体标题栏：去除生硬 4px 实心橙直边，改为圆角内柔光琥珀点缀 */
+.layer3-desk-window .sao-win-head,
+.layer4-extension-drawer .sao-win-head,
+#saoCascadeDock .sao-win-head,
+.modal-dialog .sao-win-head,
+.modal-dialog .modal-header {
+  position: relative;
+  background: var(--glass-head-bg);
+  border-bottom: 1px solid var(--glass-divider);
+  box-shadow: none;
+  padding-left: 18px;
+}
+
+.layer3-desk-window .sao-win-head::before,
+.layer4-extension-drawer .sao-win-head::before,
+#saoCascadeDock .sao-win-head::before,
+.modal-dialog .sao-win-head::before,
+.modal-dialog .modal-header::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 16px;
+  border-radius: var(--glass-radius-pill);
+  background: var(--sao-amber);
+  opacity: 0.9;
+}
+
+.layer4-extension-drawer .layer4-tab-bar {
+  background: var(--glass-sub-bg);
+  border-bottom: 1px solid var(--glass-divider);
+}
+
+/* ==========================================================================
+   第四层：Layer 01 楼层沙盘（悬浮圆角液态玻璃卡片）
+   ========================================================================== */
+.hub-command-bar {
+  position: relative;
+  clip-path: none;
+  border-radius: var(--glass-radius-xl);
+  padding: 16px 22px 16px 26px;
+  background: var(--glass-surface-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-island);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}
+
+.hub-command-bar::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 16px;
+  bottom: 16px;
+  width: 3.5px;
+  border-radius: var(--glass-radius-pill);
+  background: linear-gradient(180deg, var(--sao-amber-bright) 0%, var(--sao-amber) 100%);
+}
+
+.spire-floor-node {
+  position: relative;
+  clip-path: none;
+  border-radius: var(--glass-radius-lg);
+  overflow: hidden;
+  background: var(--glass-surface-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-card);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+  transition: transform 0.28s var(--glass-spring), background 0.2s ease, border-color 0.2s ease, box-shadow 0.28s var(--glass-spring);
+}
+
+.spire-floor-node:hover {
+  transform: translateY(-4px) scale(1.01);
+  background: var(--glass-surface-hover-bg);
+  border-color: rgba(255, 255, 255, 0.92);
+  box-shadow: var(--glass-shadow-card-hover);
+}
+
+[data-theme="dark"] .spire-floor-node:hover {
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.spire-floor-badge {
+  position: relative;
+  background: var(--glass-head-bg);
+  border-right: 1px solid var(--glass-divider);
+  box-shadow: none;
+  padding-left: 12px;
+}
+
+.spire-floor-badge::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: var(--glass-radius-pill);
+  background: linear-gradient(180deg, var(--sao-amber-bright) 0%, var(--sao-amber) 100%);
+  opacity: 0.92;
+}
+
+.spire-vol-section {
+  clip-path: none;
+  border-radius: var(--glass-radius-xl);
+  background: var(--glass-surface-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-island);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}
+
+.spire-vol-title {
+  box-shadow: none;
+  position: relative;
+  padding-left: 12px;
+}
+
+.spire-vol-title::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 14px;
+  border-radius: var(--glass-radius-pill);
+  background: var(--sao-amber);
+}
+
+/* 书本分卷内章节小卡：轻透圆角玻璃片，零嵌套 backdrop-filter 保障 60fps */
+.spire-chap-tile {
+  clip-path: none;
+  border-radius: var(--glass-radius-md);
+  background: var(--glass-tile-bg);
+  border: 1px solid var(--glass-border-subtle);
+  transition: transform 0.22s var(--glass-spring), background 0.16s ease, border-color 0.16s ease;
+}
+
+.spire-chap-tile:hover {
+  transform: translateY(-2px);
+  background: var(--glass-control-hover);
+  border-color: var(--sao-amber);
+  box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.12);
+}
+
+/* ==========================================================================
+   第五层：一体化 Layer 03 液态玻璃主阅读大板（去套框，整块通透玻璃 + 高对比清晰公式）
+   ========================================================================== */
+.hakoniwa-stage {
+  padding: 6px 18px 14px 14px;
+}
+
+@media (max-width: 600px) {
+  .hakoniwa-stage {
+    padding: 4px 10px 12px;
+  }
+}
+
+.layer3-desk-window {
+  clip-path: none;
+  border-radius: var(--glass-radius-xl);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-float);
+}
+
+body.has-wallpaper .layer3-desk-window {
+  background:
+    var(--glass-sheen-light),
+    rgba(253, 252, 250, clamp(0.36, calc(var(--wp-paper-alpha, 0.56) * 0.78), 0.88));
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}
+
+[data-theme="dark"] body.has-wallpaper .layer3-desk-window {
+  background:
+    var(--glass-sheen-dark),
+    rgba(16, 18, 25, clamp(0.42, calc(var(--wp-paper-alpha, 0.60) * 0.78), 0.90));
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}
+
+/* 彻底移除内部 .reading-column 生硬套框，与 L3 液态玻璃大板合二为一 */
+body.has-wallpaper .layer3-desk-window .reading-column,
+[data-theme="dark"] body.has-wallpaper .layer3-desk-window .reading-column {
+  background-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: none;
+  box-shadow: none;
+  padding: 14px 28px 34px;
+}
+
+/* L2 结构面板：轻柔圆角内嵌玻璃片（无嵌套 backdrop-filter） */
+.layer2-structure-panel {
+  clip-path: none;
+  border-radius: var(--glass-radius-md);
+  background: var(--glass-tile-bg);
+  border: 1px solid var(--glass-border-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.50);
+}
+
+[data-theme="dark"] .layer2-structure-panel {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* 阅读流内的细节控件与 macOS 透明细滚动条 */
+.entry-item {
+  border-bottom-color: var(--glass-divider);
+}
+
+.entry-item.is-l4-focused {
+  border-radius: var(--glass-radius-md);
+}
+
+.toggle-proof-link,
+.wp-mode-btn {
+  border-radius: var(--glass-radius-pill);
+  background: var(--glass-control-bg);
+  border-color: var(--glass-border-subtle);
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.2s var(--glass-spring);
+}
+
+.toggle-proof-link:hover,
+.wp-mode-btn:hover {
+  background: var(--glass-control-hover);
+  border-color: var(--sao-amber);
+}
+
+.wp-mode-btn.active {
+  background: var(--text-ink);
+  color: var(--text-inverse);
+  border-color: var(--text-ink);
+}
+
+.content-scroll::-webkit-scrollbar,
+.layer4-body::-webkit-scrollbar,
+.modal-body::-webkit-scrollbar,
+.sao-cascade-panel::-webkit-scrollbar,
+.tutor-marginalia-stream::-webkit-scrollbar,
+.hub-spire-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.content-scroll::-webkit-scrollbar-track,
+.layer4-body::-webkit-scrollbar-track,
+.modal-body::-webkit-scrollbar-track,
+.sao-cascade-panel::-webkit-scrollbar-track,
+.tutor-marginalia-stream::-webkit-scrollbar-track,
+.hub-spire-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.content-scroll::-webkit-scrollbar-thumb,
+.layer4-body::-webkit-scrollbar-thumb,
+.modal-body::-webkit-scrollbar-thumb,
+.sao-cascade-panel::-webkit-scrollbar-thumb,
+.tutor-marginalia-stream::-webkit-scrollbar-thumb,
+.hub-spire-scroll::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.20);
+  border-radius: var(--glass-radius-pill);
+}
+
+[data-theme="dark"] .content-scroll::-webkit-scrollbar-thumb,
+[data-theme="dark"] .layer4-body::-webkit-scrollbar-thumb,
+[data-theme="dark"] .modal-body::-webkit-scrollbar-thumb,
+[data-theme="dark"] .sao-cascade-panel::-webkit-scrollbar-thumb,
+[data-theme="dark"] .tutor-marginalia-stream::-webkit-scrollbar-thumb,
+[data-theme="dark"] .hub-spire-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.content-scroll::-webkit-scrollbar-thumb:hover,
+.layer4-body::-webkit-scrollbar-thumb:hover,
+.modal-body::-webkit-scrollbar-thumb:hover,
+.sao-cascade-panel::-webkit-scrollbar-thumb:hover,
+.tutor-marginalia-stream::-webkit-scrollbar-thumb:hover,
+.hub-spire-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.36);
+}
+
+[data-theme="dark"] .content-scroll::-webkit-scrollbar-thumb:hover,
+[data-theme="dark"] .layer4-body::-webkit-scrollbar-thumb:hover,
+[data-theme="dark"] .modal-body::-webkit-scrollbar-thumb:hover,
+[data-theme="dark"] .sao-cascade-panel::-webkit-scrollbar-thumb:hover,
+[data-theme="dark"] .tutor-marginalia-stream::-webkit-scrollbar-thumb:hover,
+[data-theme="dark"] .hub-spire-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.36);
+}
+
+/* 无壁纸纯色模式：L3 书桌零冗余模糊，保持纯粹纸墨 */
+body:not(.has-wallpaper) .layer3-desk-window,
+body:not(.has-wallpaper) .reading-column {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ==========================================================================
+   第六层：60fps 性能红线守护（长列表与重复子项零 backdrop-filter）
+   ========================================================================== */
+.entry-item,
+.entry-proof-wrap,
+.memory-dw-item,
+.memory-dr-item,
+.tutor-marginalia-item,
+.chapter-item,
+.spire-chap-tile {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ==========================================================================
+   一键关闭毛玻璃（html.glass-off）：无损回退至 0.96 不透明度经典纸墨
+   ========================================================================== */
+html.glass-off {
+  --glass-blur: 0px;
+  --glass-sat: 100%;
+  --glass-filter: none;
+  --glass-surface-bg: rgba(250, 249, 246, 0.96);
+  --glass-surface-thick-bg: rgba(250, 249, 246, 0.96);
+  --glass-surface-hover-bg: #ffffff;
+  --glass-head-bg: var(--sao-head-top);
+  --glass-sub-bg: var(--sao-panel-solid);
+  --glass-tile-bg: var(--sao-panel-solid);
+  --glass-control-bg: var(--sao-panel-solid);
+  --glass-control-hover: var(--bg-hover);
+  --glass-border: var(--sao-border-strong);
+  --glass-border-float: var(--sao-border-strong);
+  --glass-border-subtle: var(--sao-border);
+  --glass-divider: var(--sao-border);
+}
+
+html.glass-off[data-theme="dark"] {
+  --glass-surface-bg: rgba(22, 24, 30, 0.96);
+  --glass-surface-thick-bg: rgba(22, 24, 30, 0.96);
+  --glass-surface-hover-bg: #232630;
+  --glass-head-bg: var(--sao-head-top);
+  --glass-sub-bg: var(--sao-panel-solid);
+  --glass-tile-bg: var(--sao-panel-solid);
+  --glass-control-bg: var(--sao-panel-solid);
+  --glass-control-hover: var(--bg-hover);
+  --glass-border: var(--sao-border-strong);
+  --glass-border-float: var(--sao-border-strong);
+  --glass-border-subtle: var(--sao-border);
+  --glass-divider: var(--sao-border);
+}
+
+html.glass-off .sao-coord-bar,
+html.glass-off .sao-rail::before,
+html.glass-off #saoCascadeDock .sao-cascade-panel,
+html.glass-off #saoCascadeDock .sao-cascade-panel.open,
+html.glass-off .layer4-extension-drawer,
+html.glass-off .layer4-extension-drawer.open,
+html.glass-off #asunaDock .asuna-dock-tab,
+html.glass-off #asunaDock .asuna-dock-panel,
+html.glass-off .modal-dialog,
+html.glass-off .modal-backdrop.open .modal-dialog,
+html.glass-off .l4-api-modal,
+html.glass-off .hub-command-bar,
+html.glass-off .spire-floor-node,
+html.glass-off .spire-vol-section,
+html.glass-off .sao-hud-card,
+html.glass-off .sao-screen-card.is-active,
+html.glass-off .sao-levelup-banner.is-show,
+html.glass-off .toast-msg.show,
+html.glass-off body.has-wallpaper .layer3-desk-window,
+html.glass-off body.has-wallpaper .reading-column,
+html.glass-off[data-theme="dark"] body.has-wallpaper .layer3-desk-window,
+html.glass-off[data-theme="dark"] body.has-wallpaper .reading-column {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html.glass-off body.has-wallpaper .layer3-desk-window {
+  background: rgba(250, 249, 246, 0.96);
+}
+
+html.glass-off[data-theme="dark"] body.has-wallpaper .layer3-desk-window {
+  background: rgba(20, 21, 24, 0.96);
+}
+
+/* 打印模式强制关闭毛玻璃 */
+@media print {
+  .sao-coord-bar,
+  .sao-rail::before,
+  #saoCascadeDock .sao-cascade-panel,
+  .layer4-extension-drawer,
+  #asunaDock .asuna-dock-tab,
+  #asunaDock .asuna-dock-panel,
+  .modal-dialog,
+  .hub-command-bar,
+  .spire-floor-node,
+  .spire-vol-section,
+  body.has-wallpaper .layer3-desk-window,
+  body.has-wallpaper .reading-column {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

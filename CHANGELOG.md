@@ -4,6 +4,30 @@
 
 ---
 
+## [v4.6.0] - 2026-12-06 · Apple Liquid Glass 液态玻璃视觉层与磨砂强度实时联动
+
+在 **100% 保留既有四层箱庭结构、SAO 左侧圆形轨、亚丝娜攻略搭档、称号/雷达与高对比 KaTeX 公式阅读体验** 的前提下，新增独立样式表 `fused_math_app/css/glass_theme.css`，将全界面材质升级为 **Apple iOS 26 / macOS Tahoe 液态玻璃（Liquid Glass）**，并加入磨砂强度滑块与一键退回经典纯纸墨能力。
+
+### 1. Apple Liquid Glass 分层液态玻璃材质（`fused_math_app/css/glass_theme.css`）
+- **浮岛液态玻璃壳层与连续大圆角**：
+  - 将大面板（Layer 01 楼层沙盘指令栏/螺旋塔卡片/分卷容器、Layer 03 书桌主窗、Layer 04 延伸抽屉、左侧级联浮板、亚丝娜搭档窗、所有系统设置弹窗、SAO 过场卡与 Toast）从 `clip-path` 45° 硬切角升级为 `18–22px` 苹果连续圆角与 `999px` 胶囊按钮，解除外阴影裁切并释放真实多层弥散悬浮阴影。
+  - 左侧操作轨 `.sao-rail` 改为垂直居中悬浮的玻璃胶囊岛，顶部坐标 HUD 条 `.sao-coord-bar` 改为顶部留白悬浮玻璃岛，壁纸从四周自然呼吸环绕。
+  - 将生硬的 4px 实心直边橙条柔化为圆角玻璃内的细琥珀光条（`3px` 圆角指示胶囊），并替换原生厚重滚动条为 `6px` 透明 macOS 细滚动条；同步抬高 `.toast-msg` 位置，避免与右下角亚丝娜标签重叠。
+- **光学双折射边与 Vibrancy 色彩透光**：
+  - 采用高通透低底色光学基质、`blur(calc(var(--glass-blur) * 1.65)) saturate(var(--glass-sat))` 深层磨砂与色彩活力提亮，叠加左上强白光折光 + 右下柔光内反射的双折射边与纯中性光学微光泽，并配套苹果弹性悬停过渡（`cubic-bezier(0.22, 1, 0.36, 1)`）。
+- **一体化 Layer 03 主阅读玻璃大板与 Chromium 嵌套修复**：
+  - 移除 `.reading-column` 内部套框，由 `.layer3-desk-window` 统一承接单一通透液态玻璃阅读板，文字与 KaTeX 公式保持纯黑/纯白高对比清晰锐利。
+  - `.sao-rail` 改由 `::before` 伪元素独立承接毛玻璃背板，彻底解决 Chromium 下父级 backdrop-root 阻断 `#saoCascadeDock` 级联浮窗模糊失效的问题。
+- **60fps 性能红线**：
+  - 长列表 `.entry-item`、证明折叠块、错因卡片、推演边注与章节小卡严格锁定 `backdrop-filter: none`；Layer 03 全展开状态下可见 `backdrop-filter` 节点严格控制在 6 个以内，无壁纸纯色模式自动关闭书桌模糊。
+
+### 2. 磨砂强度实时滑块与预览修复（`fused_math_app/index.html`、`fused_math_app/js/storage_sync.js`）
+- 在「SAO 背景图库与透明度」弹窗新增「毛玻璃磨砂强度」滑块（`#wpGlassBlurRange`，`0–24px`，默认 `16px`，`0px` 显示 `0px（关闭）`），拖动实时更新 `--glass-blur`、`--glass-sat`（`155%–215%`）与 `html.glass-off` 类。
+- 持久化至 `localStorage`（`column_math_glass_blur_v1`），刷新自动恢复；拖至 `0px` 时可见 `backdrop-filter` 节点清零并将底色不透明度提升至 `0.96`，一键无损回退经典纯纸墨。
+- 顺带修复壁纸设置弹窗顶部 `#wpPreviewBox` 因 CSS 相对路径导致的预览图空白问题。
+
+---
+
 ## [v4.5.0] - 2026-12-06 · 亚丝娜攻略搭档（Asuna Companion）与纯 Web Audio 水晶音效升级
 
 在 **100% 复用既有纯 Python 标准库引擎、BM25 跨条目错因召回、Trace Forest 记忆蒸馏与纯静态 `file://` 离线兼容** 的前提下，将原「演草推敲」升级为深度融入 SAO 视觉体系的**亚丝娜攻略搭档**，并彻底重构界面点击音效引擎。

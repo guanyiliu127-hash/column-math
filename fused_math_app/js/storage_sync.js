@@ -5,7 +5,44 @@
   "use strict";
   const CM = window.ColumnMath;
   const IDB_WALLPAPER_KEY = "customWallpaper";
+  const GLASS_BLUR_KEY = "column_math_glass_blur_v1";
+  const DEFAULT_GLASS_BLUR = 16;
   let _idbPromise = null;
+
+  function loadGlassBlurPref() {
+    try {
+      const raw = localStorage.getItem(GLASS_BLUR_KEY);
+      if (raw !== null && raw !== "") {
+        const parsed = Number(raw);
+        if (!isNaN(parsed)) {
+          return Math.max(0, Math.min(24, Math.round(parsed)));
+        }
+      }
+    } catch (_e) {}
+    return DEFAULT_GLASS_BLUR;
+  }
+
+  function applyGlassBlur(val, persist) {
+    const num = Number(val);
+    const v = isNaN(num) ? DEFAULT_GLASS_BLUR : Math.max(0, Math.min(24, Math.round(num)));
+    const sat = v === 0 ? "100%" : Math.round(155 + (v / 24) * 60) + "%";
+    const root = document.documentElement;
+    root.style.setProperty("--glass-blur", v + "px");
+    root.style.setProperty("--glass-sat", sat);
+    root.classList.toggle("glass-off", v === 0);
+
+    const rangeEl = document.getElementById("wpGlassBlurRange");
+    const valEl = document.getElementById("wpGlassBlurVal");
+    if (rangeEl) rangeEl.value = String(v);
+    if (valEl) valEl.textContent = v === 0 ? "0px（关闭）" : v + "px";
+
+    if (persist) {
+      try {
+        localStorage.setItem(GLASS_BLUR_KEY, String(v));
+      } catch (_e) {}
+    }
+    return v;
+  }
 
   function fallbackXpProfileShape(rawProfile) {
     const src = rawProfile && typeof rawProfile === "object" ? rawProfile : {};
@@ -509,7 +546,12 @@
     document.body.classList.add("has-wallpaper");
 
     const imgUrl = wp.customDataUrl === "__IDB__" ? resolveWallpaperUrl({ presetId: wp.presetId }) : resolveWallpaperUrl(wp);
-    root.style.setProperty("--wp-image", 'url("' + imgUrl.replace(/"/g, '\\"') + '")');
+    const cssUrl = imgUrl.indexOf("data:") === 0 || imgUrl.indexOf("http") === 0 || imgUrl.indexOf("/") === 0 ? imgUrl : "../" + imgUrl;
+    root.style.setProperty("--wp-image", 'url("' + cssUrl.replace(/"/g, '\\"') + '")');
+    const previewBox = document.getElementById("wpPreviewBox");
+    if (previewBox) {
+      previewBox.style.backgroundImage = 'url("' + imgUrl.replace(/"/g, '\\"') + '")';
+    }
 
     const fitMode = wp.fit === "contain" ? "contain" : "cover";
     const zoomPct = Math.max(60, Math.min(130, Number(wp.zoom) || 100));
@@ -571,6 +613,7 @@
     if (vividVal) vividVal.textContent = vivid + "%";
     if (paperVal) paperVal.textContent = Math.round(Number(paperAlpha) * 100) + "%";
     if (blurVal) blurVal.textContent = blurPx + "px";
+    applyGlassBlur(loadGlassBlurPref(), false);
     if (!(opts && opts.skipPresets)) {
       renderWallpaperPresets();
     }
@@ -931,6 +974,16 @@
       });
     });
 
+    const glassRangeEl = document.getElementById("wpGlassBlurRange");
+    if (glassRangeEl) {
+      glassRangeEl.addEventListener("input", function () {
+        applyGlassBlur(glassRangeEl.value, true);
+      });
+      glassRangeEl.addEventListener("change", function () {
+        applyGlassBlur(glassRangeEl.value, true);
+      });
+    }
+
     const wpFitModeEl = document.getElementById("wpFitModeGroup");
     if (wpFitModeEl) {
       wpFitModeEl.addEventListener("click", function (e) {
@@ -968,6 +1021,7 @@
     if (wpResetBtn) {
       wpResetBtn.addEventListener("click", function () {
         CM.state.wallpaper = Object.assign({}, CM.cfg.DEFAULT_WALLPAPER_CFG);
+        applyGlassBlur(DEFAULT_GLASS_BLUR, true);
         applyWallpaperUI();
         saveWallpaperConfig();
         CM.utils.showToast("已恢复默认壁纸与透明度");
@@ -980,6 +1034,7 @@
     idbGetProgress, idbSetProgress, syncBackupReminderUI, scheduleDesktopBackupPush,
     applyIdRedirects, syncWindowThemeColor, loadUserProgress,
     hydrateAsyncStorageAndDesktopSync, saveWallpaperConfig, applyWallpaperUI,
+    applyGlassBlur, loadGlassBlurPref,
     selectWallpaperPreset, bindWallpaperControls, saveUserProgress, compressImageBlobToDataUrl,
     attachImageToNote, deleteNoteImage, handleNoteImagePaste, triggerPrint,
     buildExportPayload, openImportModeModal, executeImport

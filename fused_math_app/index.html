@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="css/components.css?v=1">
   <link rel="stylesheet" href="css/sao.css?v=1">
   <link rel="stylesheet" href="tutor_panel.css?v=2">
+  <link rel="stylesheet" href="css/glass_theme.css?v=3">
   <link rel="stylesheet" href="css/print.css?v=1">
 </head>
 <body class="has-wallpaper sao-locked">
@@ -701,6 +702,13 @@
           </div>
           <input type="range" id="wpBlurRange" min="0" max="14" step="1" value="0">
         </label>
+        <label class="wp-slider-field">
+          <div class="wp-slider-head">
+            <span>毛玻璃磨砂强度</span>
+            <span class="wp-slider-val" id="wpGlassBlurVal">16px</span>
+          </div>
+          <input type="range" id="wpGlassBlurRange" min="0" max="24" step="1" value="16">
+        </label>
         <div class="setting-actions wp-actions-row">
           <button type="button" class="ghost-btn" id="wpUploadBtn">选择本地图片</button>
           <button type="button" class="ghost-btn" id="wpResetBtn">恢复默认</button>
@@ -772,7 +780,7 @@
   <script src="js/core_config.js?v=6"></script>
   <script src="js/store.js?v=1"></script>
   <script src="js/progression_engine.js?v=3"></script>
-  <script src="js/storage_sync.js?v=6"></script>
+  <script src="js/storage_sync.js?v=7"></script>
   <script src="js/math_render.js?v=2"></script>
   <script src="js/filter_engine.js?v=3"></script>
   <script src="js/graph_engine.js?v=3"></script>
