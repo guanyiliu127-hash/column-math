@@ -6,7 +6,8 @@
   const CM = window.ColumnMath;
   const IDB_WALLPAPER_KEY = "customWallpaper";
   const GLASS_BLUR_KEY = "column_math_glass_blur_v1";
-  const DEFAULT_GLASS_BLUR = 16;
+  const DEFAULT_GLASS_BLUR = 12;
+  const MAX_GLASS_BLUR = 18;
   let _idbPromise = null;
 
   function loadGlassBlurPref() {
@@ -15,7 +16,13 @@
       if (raw !== null && raw !== "") {
         const parsed = Number(raw);
         if (!isNaN(parsed)) {
-          return Math.max(0, Math.min(24, Math.round(parsed)));
+          const clamped = Math.max(0, Math.min(MAX_GLASS_BLUR, Math.round(parsed)));
+          if (clamped !== parsed) {
+            try {
+              localStorage.setItem(GLASS_BLUR_KEY, String(clamped));
+            } catch (_e2) {}
+          }
+          return clamped;
         }
       }
     } catch (_e) {}
@@ -24,8 +31,8 @@
 
   function applyGlassBlur(val, persist) {
     const num = Number(val);
-    const v = isNaN(num) ? DEFAULT_GLASS_BLUR : Math.max(0, Math.min(24, Math.round(num)));
-    const sat = v === 0 ? "100%" : Math.round(155 + (v / 24) * 60) + "%";
+    const v = isNaN(num) ? DEFAULT_GLASS_BLUR : Math.max(0, Math.min(MAX_GLASS_BLUR, Math.round(num)));
+    const sat = v === 0 ? "100%" : Math.round(115 + (v / MAX_GLASS_BLUR) * 30) + "%";
     const root = document.documentElement;
     root.style.setProperty("--glass-blur", v + "px");
     root.style.setProperty("--glass-sat", sat);

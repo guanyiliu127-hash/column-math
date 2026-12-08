@@ -261,7 +261,7 @@ def _save_backup_payload(raw_bytes: bytes) -> dict:
 
 
 def _clean_browser_profile_bloat() -> tuple[int, float]:
-    """安全清理 Edge 独立 profile 中的非用户后台组件与遥测缓存，绝不触碰 IndexedDB/localStorage。"""
+    """安全清理 Edge 独立 profile 中的非用户后台组件、遥测与 GPU 着色器缓存，绝不触碰 IndexedDB/localStorage。"""
     if not BROWSER_PROFILE_DIR.is_dir():
         return 0, 0.0
     bloat_dirs = [
@@ -280,6 +280,14 @@ def _clean_browser_profile_bloat() -> tuple[int, float]:
         "DeferredBrowserMetrics",
         "Crashpad",
         "Edge Sidebar",
+        "GPUCache",
+        "GrShaderCache",
+        "GraphiteDawnCache",
+        "ShaderCache",
+        "GPUPersistentCache",
+        "Default/GPUCache",
+        "Default/DawnGraphiteCache",
+        "Default/DawnWebGPUCache",
     ]
     removed_dirs = 0
     freed_bytes = 0

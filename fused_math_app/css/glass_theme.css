@@ -13,8 +13,8 @@
    ========================================================================== */
 
 :root {
-  --glass-blur: 16px;
-  --glass-sat: 195%;
+  --glass-blur: 12px;
+  --glass-sat: 135%;
   --glass-radius-xl: 22px;
   --glass-radius-lg: 18px;
   --glass-radius-md: 14px;
@@ -22,8 +22,8 @@
   --glass-radius-pill: 999px;
   --glass-spring: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --glass-filter-light: blur(calc(var(--glass-blur, 16px) * 1.65)) saturate(var(--glass-sat, 195%)) brightness(1.08);
-  --glass-filter-dark: blur(calc(var(--glass-blur, 16px) * 1.65)) saturate(var(--glass-sat, 195%)) brightness(0.95);
+  --glass-filter-light: blur(var(--glass-blur, 12px)) saturate(var(--glass-sat, 135%));
+  --glass-filter-dark: blur(var(--glass-blur, 12px)) saturate(var(--glass-sat, 135%));
   --glass-filter: var(--glass-filter-light);
 
   /* 浅色 Liquid Glass：极通透乳白光学基质 + 左上强折光白光 + 右下柔光反射 */
@@ -96,8 +96,8 @@
     rgba(255, 255, 255, 0.01) 68%,
     rgba(255, 255, 255, 0.10) 100%
   );
-  --glass-surface-bg: var(--glass-sheen-dark), rgba(20, 22, 30, 0.38);
-  --glass-surface-thick-bg: var(--glass-sheen-dark), rgba(18, 20, 28, 0.52);
+  --glass-surface-bg: var(--glass-sheen-dark), rgba(20, 22, 30, 0.54);
+  --glass-surface-thick-bg: var(--glass-sheen-dark), rgba(18, 20, 28, 0.64);
   --glass-surface-hover-bg:
     linear-gradient(138deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.07) 42%, rgba(255, 255, 255, 0.14) 100%),
     rgba(28, 31, 42, 0.52);
@@ -453,6 +453,11 @@
   background: var(--glass-surface-thick-bg);
   border: 1px solid var(--glass-border-float);
   box-shadow: var(--glass-shadow-float);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#asunaDock.is-open .asuna-dock-panel {
   backdrop-filter: var(--glass-filter);
   -webkit-backdrop-filter: var(--glass-filter);
 }
@@ -533,10 +538,8 @@
   border-top: 1px solid var(--glass-border-subtle);
 }
 
-/* SAO 启动过场卡、升级横幅与 Toast：圆角液态玻璃胶囊，Toast 不与亚丝娜重叠 */
-.sao-hud-card,
-.sao-screen-card.is-active,
-.sao-levelup-banner.is-show {
+/* SAO 启动过场卡、升级横幅与 Toast：仅保留过场主卡与 Toast 实时模糊，Toast 不与亚丝娜重叠 */
+.sao-screen-card.is-active {
   clip-path: none;
   border-radius: var(--glass-radius-xl);
   background: var(--glass-surface-thick-bg);
@@ -544,6 +547,22 @@
   box-shadow: var(--glass-shadow-float);
   backdrop-filter: var(--glass-filter);
   -webkit-backdrop-filter: var(--glass-filter);
+}
+
+.sao-hud-card,
+.sao-levelup-banner.is-show {
+  clip-path: none;
+  border-radius: var(--glass-radius-xl);
+  background: var(--glass-sheen-light), rgba(252, 251, 248, 0.88);
+  border: 1px solid var(--glass-border-float);
+  box-shadow: var(--glass-shadow-float);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+[data-theme="dark"] .sao-hud-card,
+[data-theme="dark"] .sao-levelup-banner.is-show {
+  background: var(--glass-sheen-dark), rgba(18, 20, 28, 0.86);
 }
 
 .toast-msg {
@@ -606,11 +625,15 @@
   clip-path: none;
   border-radius: var(--glass-radius-xl);
   padding: 16px 22px 16px 26px;
-  background: var(--glass-surface-bg);
+  background: var(--glass-sheen-light), rgba(252, 251, 248, 0.87);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow-island);
-  backdrop-filter: var(--glass-filter);
-  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+[data-theme="dark"] .hub-command-bar {
+  background: var(--glass-sheen-dark), rgba(18, 20, 28, 0.85);
 }
 
 .hub-command-bar::before {
@@ -629,7 +652,7 @@
   clip-path: none;
   border-radius: var(--glass-radius-lg);
   overflow: hidden;
-  background: var(--glass-surface-bg);
+  background: var(--glass-sheen-light), rgba(252, 251, 248, 0.86);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow-card);
   backdrop-filter: none;
@@ -637,14 +660,19 @@
   transition: transform 0.28s var(--glass-spring), background 0.2s ease, border-color 0.2s ease, box-shadow 0.28s var(--glass-spring);
 }
 
+[data-theme="dark"] .spire-floor-node {
+  background: var(--glass-sheen-dark), rgba(18, 20, 28, 0.84);
+}
+
 .spire-floor-node:hover {
   transform: translateY(-4px) scale(1.01);
-  background: var(--glass-surface-hover-bg);
+  background: var(--glass-sheen-light), rgba(255, 255, 255, 0.94);
   border-color: rgba(255, 255, 255, 0.92);
   box-shadow: var(--glass-shadow-card-hover);
 }
 
 [data-theme="dark"] .spire-floor-node:hover {
+  background: var(--glass-sheen-dark), rgba(28, 31, 42, 0.92);
   border-color: rgba(255, 255, 255, 0.34);
 }
 
@@ -671,11 +699,17 @@
 .spire-vol-section {
   clip-path: none;
   border-radius: var(--glass-radius-xl);
-  background: var(--glass-surface-bg);
+  background: var(--glass-sheen-light), rgba(252, 251, 248, 0.88);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow-island);
-  backdrop-filter: var(--glass-filter);
-  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+[data-theme="dark"] .spire-vol-section {
+  background: var(--glass-sheen-dark), rgba(18, 20, 28, 0.86);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .spire-vol-title {
@@ -735,17 +769,17 @@
 body.has-wallpaper .layer3-desk-window {
   background:
     var(--glass-sheen-light),
-    rgba(253, 252, 250, clamp(0.36, calc(var(--wp-paper-alpha, 0.56) * 0.78), 0.88));
-  backdrop-filter: var(--glass-filter);
-  -webkit-backdrop-filter: var(--glass-filter);
+    rgba(252, 251, 248, clamp(0.86, calc(0.85 + var(--wp-paper-alpha, 0.26) * 0.06), 0.90));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 [data-theme="dark"] body.has-wallpaper .layer3-desk-window {
   background:
     var(--glass-sheen-dark),
-    rgba(16, 18, 25, clamp(0.42, calc(var(--wp-paper-alpha, 0.60) * 0.78), 0.90));
-  backdrop-filter: var(--glass-filter);
-  -webkit-backdrop-filter: var(--glass-filter);
+    rgba(18, 20, 28, clamp(0.84, calc(0.83 + var(--wp-paper-alpha, 0.26) * 0.06), 0.88));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 /* 彻底移除内部 .reading-column 生硬套框，与 L3 液态玻璃大板合二为一 */
@@ -865,8 +899,22 @@ body:not(.has-wallpaper) .reading-column {
 }
 
 /* ==========================================================================
-   第六层：60fps 性能红线守护（长列表与重复子项零 backdrop-filter）
+   第六层：60fps 性能红线守护与冷启动锁屏期 GPU 隔离
    ========================================================================== */
+body.sao-locked .hakoniwa-shell,
+body.sao-locked .hakoniwa-shell *,
+body.sao-locked .hakoniwa-shell *::before,
+body.sao-locked #asunaDock,
+body.sao-locked #asunaDock *,
+html.boot-playing .hakoniwa-shell,
+html.boot-playing .hakoniwa-shell *,
+html.boot-playing .hakoniwa-shell *::before,
+html.boot-playing #asunaDock,
+html.boot-playing #asunaDock * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 .entry-item,
 .entry-proof-wrap,
 .memory-dw-item,
@@ -874,6 +922,7 @@ body:not(.has-wallpaper) .reading-column {
 .tutor-marginalia-item,
 .chapter-item,
 .spire-floor-node,
+.spire-vol-section,
 .spire-chap-tile {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -923,6 +972,7 @@ html.glass-off .layer4-extension-drawer,
 html.glass-off .layer4-extension-drawer.open,
 html.glass-off #asunaDock .asuna-dock-tab,
 html.glass-off #asunaDock .asuna-dock-panel,
+html.glass-off #asunaDock.is-open .asuna-dock-panel,
 html.glass-off .modal-dialog,
 html.glass-off .modal-backdrop.open .modal-dialog,
 html.glass-off .l4-api-modal,
@@ -947,6 +997,14 @@ html.glass-off body.has-wallpaper .layer3-desk-window {
 
 html.glass-off[data-theme="dark"] body.has-wallpaper .layer3-desk-window {
   background: rgba(20, 21, 24, 0.96);
+}
+
+html.glass-off .hub-command-bar,
+html.glass-off .spire-floor-node,
+html.glass-off .spire-vol-section,
+html.glass-off .sao-hud-card,
+html.glass-off .sao-levelup-banner.is-show {
+  background: var(--glass-surface-bg);
 }
 
 /* 打印模式强制关闭毛玻璃 */
