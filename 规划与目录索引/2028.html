@@ -66,9 +66,9 @@
       --sao-chamfer: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
       --sao-chamfer-sm: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
 
-      --wp-paper-alpha: 0.92;
-      --wp-scrim-light: 0.14;
-      --wp-scrim-dark: 0.34;
+      --wp-paper-alpha: 0.26;
+      --wp-scrim-light: 0.08;
+      --wp-scrim-dark: 0.28;
 
       --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
       --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, "Times New Roman", serif;
@@ -76,6 +76,7 @@
     }
 
     [data-theme="dark"] {
+      color-scheme: dark;
       --bg-canvas: #141413;
       --bg-sidebar: #191918;
       --bg-surface: #1e1e1c;
@@ -146,6 +147,8 @@
       overflow: hidden;
       background-color: var(--bg-canvas);
       display: none;
+      transform: translateZ(0);
+      contain: strict;
     }
 
     body.has-wallpaper .wallpaper-stage {
@@ -157,11 +160,11 @@
       position: absolute;
       inset: 0;
       pointer-events: none;
-      background: rgba(250, 249, 246, var(--wp-scrim-light));
+      background: rgba(250, 249, 246, var(--wp-scrim-light, 0.08));
     }
 
     [data-theme="dark"] .wallpaper-stage::after {
-      background: rgba(16, 17, 20, var(--wp-scrim-dark));
+      background: rgba(16, 17, 20, var(--wp-scrim-dark, 0.28));
     }
 
     .wallpaper-img {
@@ -169,9 +172,10 @@
       height: 100%;
       display: block;
       object-fit: cover;
-      object-position: center 45%;
+      object-position: center 50%;
       user-select: none;
       -webkit-user-drag: none;
+      transform: translateZ(0);
     }
 
     .hakoniwa-ambient-grid {
@@ -1499,8 +1503,8 @@
       opacity: 0.92;
     }
 
-    .icon-tool-btn:hover {
-      opacity: 1 !important;
+    .entry-item .icon-tool-btn:hover {
+      opacity: 1;
       color: var(--text-ink);
       background: var(--bg-hover);
       border-color: var(--hairline);
@@ -2173,13 +2177,1267 @@
         break-inside: avoid;
       }
     }
+  
+    /* ==================== Column math 风格精修增强 ==================== */
+    .reading-column,
+    .layer2-structure-panel {
+      max-width: 900px;
+    }
+
+    body.has-wallpaper .layer3-desk-window {
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .index-sync-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      margin-bottom: 20px;
+      background: var(--sao-panel-muted);
+      border: 1px solid var(--sao-border);
+      border-left: 3px solid var(--sao-amber);
+      clip-path: var(--sao-chamfer-sm);
+      font-size: 12.2px;
+      color: var(--text-secondary);
+    }
+
+    .l2-view-toggle {
+      display: inline-flex;
+      border: 1px solid var(--sao-border-strong);
+      background: var(--sao-panel-muted);
+      clip-path: var(--sao-chamfer-sm);
+      overflow: hidden;
+    }
+
+    .l2-toggle-btn {
+      padding: 3px 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11.8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .l2-toggle-btn:hover {
+      color: var(--text-ink);
+    }
+
+    .l2-toggle-btn.is-active {
+      background: var(--sao-amber-tint);
+      color: var(--sao-amber);
+    }
+
+    .entry-section-title {
+      font-family: var(--font-serif);
+      font-size: 14.8px;
+      font-weight: 700;
+      color: var(--text-ink);
+      line-height: 1.5;
+      margin: 2px 0 4px;
+      letter-spacing: -0.01em;
+    }
+
+    .entry-item.is-done .entry-section-title {
+      color: var(--text-muted);
+    }
+
+    .entry-item .math-prose {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 1.68;
+      color: var(--text-secondary);
+    }
+
+    .entry-topic-tag {
+      font-size: 11.4px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .l4-day-section {
+      font-family: var(--font-serif);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--sao-amber);
+      margin-bottom: 8px;
+      line-height: 1.5;
+    }
+
+    .topic-subchain-row {
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       SAO 壁纸图库与液态玻璃设置弹窗控件（对齐 Column math v4.6.1）
+       ========================================================================== */
+    .modal-dialog {
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-dialog.modal-md {
+      width: min(660px, 100%);
+    }
+
+    .modal-body {
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .wp-preview-box {
+      width: 100%;
+      height: 128px;
+      border-radius: var(--glass-radius-md);
+      border: 1px solid var(--glass-border-subtle);
+      background-color: var(--bg-sidebar);
+      background-image: var(--wp-image, url("../fused_math_app/assets/wallpaper_234.jpg"));
+      background-size: var(--wp-size, cover);
+      background-position: center var(--wp-pos-y, 50%);
+      background-repeat: no-repeat;
+      margin-bottom: 14px;
+    }
+
+    .wp-preset-section {
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--glass-divider);
+    }
+
+    .wp-preset-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 9px;
+      flex-wrap: wrap;
+    }
+
+    .wp-preset-head-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .wp-preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .wp-preset-card {
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      border: 1px solid var(--glass-border-subtle);
+      border-radius: var(--glass-radius-md);
+      background: var(--glass-tile-bg);
+      color: var(--text-ink);
+      text-align: left;
+      cursor: pointer;
+      overflow: hidden;
+      transition: border-color 0.16s ease, transform 0.2s var(--glass-spring), box-shadow 0.18s ease;
+    }
+
+    .wp-preset-card:hover {
+      border-color: var(--sao-amber);
+      transform: translateY(-2px);
+    }
+
+    .wp-preset-card.is-active {
+      border-color: var(--sao-amber-bright);
+      box-shadow: 0 0 0 1.5px var(--sao-amber-bright);
+    }
+
+    .wp-preset-thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: var(--bg-active);
+      overflow: hidden;
+    }
+
+    .wp-preset-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .wp-preset-tone {
+      position: absolute;
+      left: 5px;
+      top: 5px;
+      padding: 1px 6px;
+      border-radius: var(--glass-radius-pill);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      background: rgba(18, 22, 30, 0.78);
+      color: #f3f5f8;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .wp-preset-tone.is-light {
+      background: rgba(252, 252, 253, 0.92);
+      color: #1d222b;
+      border-color: rgba(20, 26, 36, 0.16);
+    }
+
+    .wp-preset-active-badge {
+      position: absolute;
+      right: 5px;
+      bottom: 5px;
+      padding: 1px 6px;
+      border-radius: var(--glass-radius-pill);
+      font-size: 9px;
+      font-family: "SAO UI", var(--font-mono);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      background: var(--sao-amber-bright);
+      color: #ffffff;
+    }
+
+    .wp-preset-meta {
+      padding: 5px 7px 6px;
+    }
+
+    .wp-preset-sector {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wp-preset-title {
+      font-size: 11.2px;
+      font-weight: 600;
+      color: var(--text-ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .wp-mode-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .wp-mode-label {
+      font-size: 12.2px;
+      color: var(--text-secondary);
+    }
+
+    .wp-mode-btns {
+      display: inline-flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .wp-mode-btn {
+      padding: 4px 11px;
+      font-size: 11.8px;
+      font-family: var(--font-sans);
+      border: 1px solid var(--glass-border-subtle);
+      border-radius: var(--glass-radius-pill);
+      background: var(--glass-control-bg);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.2s var(--glass-spring);
+    }
+
+    .wp-mode-btn:hover {
+      background: var(--glass-control-hover);
+      color: var(--text-ink);
+      border-color: var(--sao-amber);
+    }
+
+    .wp-mode-btn.active {
+      background: var(--text-ink);
+      color: var(--text-inverse);
+      border-color: var(--text-ink);
+      font-weight: 600;
+    }
+
+    .wp-slider-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 11px;
+      font-size: 12.2px;
+      color: var(--text-secondary);
+    }
+
+    .wp-slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .wp-slider-val {
+      font-family: "SAO UI", var(--font-mono);
+      font-size: 11.8px;
+      color: var(--text-ink);
+    }
+
+    .wp-slider-field input[type="range"] {
+      width: 100%;
+      accent-color: var(--sao-amber);
+      cursor: pointer;
+    }
+
+    .wp-actions-row {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 600px) {
+      .wp-preset-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* ==========================================================================
+       Column math v4.6.1 · Apple Liquid Glass (iOS 26 / macOS Tahoe) 液态玻璃主题层
+       设计规范：
+         1. 浮岛式液态玻璃壳层：左轨垂直居中悬浮胶囊岛 + 顶部留白悬浮坐标条；
+            .sao-rail 通过 ::before 承接毛玻璃，避免阻断 #saoCascadeDock 真实穿透模糊。
+         2. 连续苹果大圆角 (18–22px) + 胶囊按钮 (999px)，解除 clip-path 对外阴影裁切。
+         3. 一体化 Layer 03 液态玻璃大板：移除 .reading-column 内部套框，整块 L3 书桌为单一通透毛玻璃板。
+         4. 60fps 性能红线：.entry-item / .spire-floor-node / 内嵌卡片严格锁定 backdrop-filter: none；
+            html.glass-off (0px) 一键无损回退至 0.96 不透明度经典纸墨。
+       ========================================================================== */
+    :root {
+      --glass-blur: 16px;
+      --glass-sat: 195%;
+      --glass-radius-xl: 22px;
+      --glass-radius-lg: 18px;
+      --glass-radius-md: 14px;
+      --glass-radius-sm: 10px;
+      --glass-radius-pill: 999px;
+      --glass-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+      --glass-filter-light: blur(calc(var(--glass-blur, 16px) * 1.65)) saturate(var(--glass-sat, 195%)) brightness(1.08);
+      --glass-filter-dark: blur(calc(var(--glass-blur, 16px) * 1.65)) saturate(var(--glass-sat, 195%)) brightness(0.95);
+      --glass-filter: var(--glass-filter-light);
+
+      --glass-sheen-light: linear-gradient(
+        138deg,
+        rgba(255, 255, 255, 0.62) 0%,
+        rgba(255, 255, 255, 0.16) 36%,
+        rgba(255, 255, 255, 0.05) 68%,
+        rgba(255, 255, 255, 0.36) 100%
+      );
+      --glass-surface-bg: var(--glass-sheen-light), rgba(255, 255, 255, 0.34);
+      --glass-surface-thick-bg: var(--glass-sheen-light), rgba(255, 255, 255, 0.48);
+      --glass-surface-hover-bg:
+        linear-gradient(138deg, rgba(255, 255, 255, 0.76) 0%, rgba(255, 255, 255, 0.28) 42%, rgba(255, 255, 255, 0.46) 100%),
+        rgba(255, 255, 255, 0.50);
+
+      --glass-head-bg: rgba(255, 255, 255, 0.24);
+      --glass-sub-bg: rgba(255, 255, 255, 0.18);
+      --glass-tile-bg: rgba(255, 255, 255, 0.36);
+      --glass-control-bg: rgba(255, 255, 255, 0.48);
+      --glass-control-hover: rgba(255, 255, 255, 0.76);
+
+      --glass-border: rgba(255, 255, 255, 0.72);
+      --glass-border-float: rgba(255, 255, 255, 0.84);
+      --glass-border-subtle: rgba(15, 23, 42, 0.09);
+      --glass-divider: rgba(15, 23, 42, 0.08);
+
+      --glass-specular-rim:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+        inset 1.5px 0 0 rgba(255, 255, 255, 0.70),
+        inset 0 -1.5px 0 rgba(255, 255, 255, 0.38),
+        inset -1px 0 0 rgba(255, 255, 255, 0.30);
+
+      --glass-shadow-island:
+        var(--glass-specular-rim),
+        0 0 0 0.5px rgba(15, 23, 42, 0.08),
+        0 14px 36px -8px rgba(15, 23, 42, 0.16),
+        0 4px 12px -2px rgba(15, 23, 42, 0.07);
+
+      --glass-shadow-float:
+        var(--glass-specular-rim),
+        0 0 0 0.5px rgba(15, 23, 42, 0.10),
+        0 24px 56px -12px rgba(15, 23, 42, 0.22),
+        0 8px 22px -4px rgba(15, 23, 42, 0.10);
+
+      --glass-shadow-card:
+        var(--glass-specular-rim),
+        0 0 0 0.5px rgba(15, 23, 42, 0.07),
+        0 12px 30px -8px rgba(15, 23, 42, 0.14),
+        0 3px 10px -2px rgba(15, 23, 42, 0.06);
+
+      --glass-shadow-card-hover:
+        inset 0 1.5px 0 rgba(255, 255, 255, 1),
+        inset 1.5px 0 0 rgba(255, 255, 255, 0.85),
+        inset 0 -1.5px 0 rgba(255, 255, 255, 0.50),
+        0 0 0 0.5px rgba(224, 138, 11, 0.35),
+        0 20px 44px -10px rgba(15, 23, 42, 0.20),
+        0 6px 16px -4px rgba(15, 23, 42, 0.08);
+    }
+
+    [data-theme="dark"] {
+      --glass-filter: var(--glass-filter-dark);
+
+      --glass-sheen-dark: linear-gradient(
+        138deg,
+        rgba(255, 255, 255, 0.18) 0%,
+        rgba(255, 255, 255, 0.04) 36%,
+        rgba(255, 255, 255, 0.01) 68%,
+        rgba(255, 255, 255, 0.10) 100%
+      );
+      --glass-surface-bg: var(--glass-sheen-dark), rgba(20, 22, 30, 0.38);
+      --glass-surface-thick-bg: var(--glass-sheen-dark), rgba(18, 20, 28, 0.52);
+      --glass-surface-hover-bg:
+        linear-gradient(138deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.07) 42%, rgba(255, 255, 255, 0.14) 100%),
+        rgba(28, 31, 42, 0.52);
+
+      --glass-head-bg: rgba(255, 255, 255, 0.055);
+      --glass-sub-bg: rgba(255, 255, 255, 0.035);
+      --glass-tile-bg: rgba(255, 255, 255, 0.065);
+      --glass-control-bg: rgba(255, 255, 255, 0.10);
+      --glass-control-hover: rgba(255, 255, 255, 0.18);
+
+      --glass-border: rgba(255, 255, 255, 0.20);
+      --glass-border-float: rgba(255, 255, 255, 0.28);
+      --glass-border-subtle: rgba(255, 255, 255, 0.12);
+      --glass-divider: rgba(255, 255, 255, 0.10);
+
+      --glass-specular-rim:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.36),
+        inset 1.5px 0 0 rgba(255, 255, 255, 0.18),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.11),
+        inset -1px 0 0 rgba(255, 255, 255, 0.08);
+
+      --glass-shadow-island:
+        var(--glass-specular-rim),
+        0 0 0 0.5px rgba(0, 0, 0, 0.45),
+        0 18px 44px -10px rgba(0, 0, 0, 0.54),
+        0 6px 16px -4px rgba(0, 0, 0, 0.30);
+
+      --glass-shadow-float:
+        var(--glass-specular-rim),
+        0 0 0 0.5px rgba(0, 0, 0, 0.52),
+        0 28px 66px -12px rgba(0, 0, 0, 0.68),
+        0 10px 26px -4px rgba(0, 0, 0, 0.38);
+
+      --glass-shadow-card:
+        var(--glass-specular-rim),
+        0 0 0 0.5px rgba(0, 0, 0, 0.42),
+        0 14px 36px -8px rgba(0, 0, 0, 0.48),
+        0 4px 12px -2px rgba(0, 0, 0, 0.26);
+
+      --glass-shadow-card-hover:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.48),
+        inset 1.5px 0 0 rgba(255, 255, 255, 0.26),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.15),
+        0 0 0 0.5px rgba(245, 166, 35, 0.48),
+        0 22px 52px -10px rgba(0, 0, 0, 0.62),
+        0 8px 20px -4px rgba(0, 0, 0, 0.34);
+    }
+
+    /* 第一层：浮岛液态玻璃壳层 */
+    .sao-rail,
+    [data-theme="dark"] .sao-rail {
+      width: 64px;
+      flex: 0 0 64px;
+      height: auto;
+      align-self: center;
+      margin: 12px 0 12px 14px;
+      padding: 12px 0;
+      background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border: none;
+      border-radius: var(--glass-radius-pill);
+    }
+
+    .sao-rail::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      border-radius: var(--glass-radius-pill);
+      background: var(--glass-surface-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow-island);
+      backdrop-filter: var(--glass-filter);
+      -webkit-backdrop-filter: var(--glass-filter);
+    }
+
+    .sao-rail-stack {
+      position: relative;
+      z-index: 1;
+      gap: 10px;
+    }
+
+    .sao-rail-divider {
+      width: 24px;
+      background: var(--glass-divider);
+      opacity: 1;
+    }
+
+    .sao-orb-btn {
+      width: 44px;
+      height: 44px;
+      background: var(--glass-control-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.78),
+        0 4px 12px rgba(15, 23, 42, 0.08);
+      transition: transform 0.24s var(--glass-spring), background 0.18s ease, border-color 0.18s ease, box-shadow 0.22s ease;
+    }
+
+    [data-theme="dark"] .sao-orb-btn {
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 4px 14px rgba(0, 0, 0, 0.30);
+    }
+
+    .sao-orb-btn:hover {
+      transform: scale(1.07);
+      background: var(--glass-control-hover);
+      border-color: var(--sao-amber);
+    }
+
+    .sao-orb-btn.is-active,
+    .sao-orb-btn.is-panel-open {
+      background: linear-gradient(150deg, var(--sao-amber-bright) 0%, var(--sao-amber) 100%);
+      border-color: rgba(255, 255, 255, 0.55);
+      color: #ffffff;
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.55),
+        0 8px 20px -4px rgba(224, 138, 11, 0.45);
+    }
+
+    .sao-orb-btn[data-rail-label]:hover::after {
+      clip-path: none;
+      border-radius: var(--glass-radius-pill);
+      border: 1px solid var(--glass-border);
+      background: var(--glass-surface-thick-bg);
+      box-shadow: var(--glass-shadow-island);
+      padding: 5px 12px;
+    }
+
+    .sao-coord-bar,
+    [data-theme="dark"] .sao-coord-bar {
+      margin: 12px 18px 6px 14px;
+      padding: 7px 14px;
+      border-radius: var(--glass-radius-lg);
+      background: var(--glass-surface-bg);
+      backdrop-filter: var(--glass-filter);
+      -webkit-backdrop-filter: var(--glass-filter);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow-island);
+    }
+
+    /* 第二层：苹果胶囊玻璃按钮与徽章体系 */
+    .crumb-node,
+    .sao-cmd-btn,
+    .sao-win-mini-btn,
+    .sao-player-hud,
+    .sao-mobile-rail-btn,
+    .ghost-btn,
+    .l2-view-toggle,
+    .l2-toggle-btn,
+    .plain-tag-item,
+    .icon-tool-btn {
+      clip-path: none;
+      border-radius: var(--glass-radius-pill);
+    }
+
+    .crumb-node,
+    .sao-cmd-btn,
+    .sao-win-mini-btn,
+    .sao-player-hud,
+    .sao-mobile-rail-btn,
+    .ghost-btn:not(.primary-text) {
+      background: var(--glass-control-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.72),
+        0 2px 6px rgba(15, 23, 42, 0.05);
+      transition: transform 0.22s var(--glass-spring), background 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease;
+    }
+
+    [data-theme="dark"] .crumb-node,
+    [data-theme="dark"] .sao-cmd-btn,
+    [data-theme="dark"] .sao-win-mini-btn,
+    [data-theme="dark"] .sao-player-hud,
+    [data-theme="dark"] .sao-mobile-rail-btn,
+    [data-theme="dark"] .ghost-btn:not(.primary-text) {
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.20),
+        0 2px 8px rgba(0, 0, 0, 0.24);
+    }
+
+    .crumb-node:hover,
+    .sao-cmd-btn:hover,
+    .sao-win-mini-btn:hover,
+    .sao-player-hud:hover,
+    .ghost-btn:not(.primary-text):hover:not(:disabled) {
+      background: var(--glass-control-hover);
+      border-color: var(--sao-amber);
+      transform: translateY(-1px);
+    }
+
+    .crumb-node.is-current,
+    .sao-cmd-btn.is-active,
+    .sao-win-mini-btn.is-accent {
+      background: var(--sao-amber-tint);
+      border-color: rgba(224, 138, 11, 0.55);
+      color: var(--text-ink);
+    }
+
+    .sao-win-mini-btn.is-accent:hover {
+      background: linear-gradient(150deg, var(--sao-amber-bright) 0%, var(--sao-amber) 100%);
+      border-color: rgba(255, 255, 255, 0.45);
+      color: #ffffff;
+    }
+
+    .ghost-btn.primary-text {
+      background: linear-gradient(150deg, var(--sao-amber-bright) 0%, var(--sao-amber) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      color: #ffffff;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.50),
+        0 8px 20px -6px rgba(224, 138, 11, 0.50);
+      transition: transform 0.22s var(--glass-spring), filter 0.16s ease, box-shadow 0.18s ease;
+    }
+
+    .ghost-btn.primary-text:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.04);
+    }
+
+    .sao-hud-lv,
+    .sao-hud-title-badge,
+    .sao-hp-track-mini,
+    .dash-bar-outer {
+      clip-path: none;
+      border-radius: var(--glass-radius-pill);
+    }
+
+    .sao-hud-title-badge {
+      background: var(--glass-sub-bg);
+      border-color: var(--glass-border-subtle);
+    }
+
+    /* 第三层：悬浮液态玻璃窗口（级联浮板 / Layer 04 / 模态弹窗 / Toast） */
+    .sao-cascade-dock {
+      top: 70px;
+      left: 90px;
+    }
+
+    #saoCascadeDock .sao-cascade-panel {
+      clip-path: none;
+      border-radius: var(--glass-radius-xl);
+      background: var(--glass-surface-thick-bg);
+      border: 1px solid var(--glass-border-float);
+      box-shadow: var(--glass-shadow-float);
+      overflow-x: hidden;
+    }
+
+    #saoCascadeDock .sao-cascade-panel.open {
+      backdrop-filter: var(--glass-filter);
+      -webkit-backdrop-filter: var(--glass-filter);
+    }
+
+    .sao-cascade-panel .menu-item {
+      border-radius: var(--glass-radius-sm);
+      border-left: none;
+      margin: 1px 4px;
+      padding: 7px 11px;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.18s var(--glass-spring);
+    }
+
+    .sao-cascade-panel .menu-item:hover {
+      background: var(--glass-control-bg);
+    }
+
+    .sao-cascade-panel .menu-divider {
+      background: var(--glass-divider);
+    }
+
+    .layer4-extension-drawer {
+      clip-path: none;
+      border-radius: var(--glass-radius-xl);
+      background: var(--glass-surface-thick-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow-float);
+    }
+
+    .layer4-extension-drawer.open {
+      backdrop-filter: var(--glass-filter);
+      -webkit-backdrop-filter: var(--glass-filter);
+    }
+
+    .layer4-extension-drawer .layer4-tab-bar {
+      background: var(--glass-sub-bg);
+      border-bottom: 1px solid var(--glass-divider);
+    }
+
+    .layer4-extension-drawer .layer4-tab.active {
+      background: var(--glass-control-bg);
+    }
+
+    .modal-backdrop {
+      background: rgba(12, 16, 24, 0.24);
+    }
+
+    [data-theme="dark"] .modal-backdrop {
+      background: rgba(5, 7, 12, 0.46);
+    }
+
+    .modal-dialog {
+      clip-path: none;
+      border-radius: var(--glass-radius-xl);
+      background: var(--glass-surface-thick-bg);
+      border: 1px solid var(--glass-border-float);
+      box-shadow: var(--glass-shadow-float);
+    }
+
+    .modal-backdrop.open .modal-dialog {
+      backdrop-filter: var(--glass-filter);
+      -webkit-backdrop-filter: var(--glass-filter);
+    }
+
+    .toast-msg {
+      bottom: 22px;
+      right: 22px;
+      clip-path: none;
+      border-radius: var(--glass-radius-pill);
+      padding: 8px 16px;
+      background: var(--glass-surface-thick-bg);
+      color: var(--text-ink);
+      border: 1px solid var(--glass-border-float);
+      box-shadow: var(--glass-shadow-float);
+    }
+
+    .toast-msg.show {
+      backdrop-filter: var(--glass-filter);
+      -webkit-backdrop-filter: var(--glass-filter);
+    }
+
+    /* 窗体标题栏柔化：去除 4px 实心直边，改圆角细琥珀光条 */
+    .layer3-desk-window .sao-win-head,
+    .layer2-structure-panel .sao-win-head,
+    .layer4-extension-drawer .sao-win-head,
+    #saoCascadeDock .sao-win-head,
+    .modal-dialog .sao-win-head {
+      position: relative;
+      background: var(--glass-head-bg);
+      border-bottom: 1px solid var(--glass-divider);
+      box-shadow: none;
+      padding-left: 18px;
+    }
+
+    .layer3-desk-window .sao-win-head::before,
+    .layer2-structure-panel .sao-win-head::before,
+    .layer4-extension-drawer .sao-win-head::before,
+    #saoCascadeDock .sao-win-head::before,
+    .modal-dialog .sao-win-head::before {
+      content: "";
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 16px;
+      border-radius: var(--glass-radius-pill);
+      background: var(--sao-amber);
+      opacity: 0.9;
+    }
+
+    /* 第四层：一体化 Layer 03 液态玻璃主阅读大板（去套框 + 高对比正文） */
+    .hakoniwa-stage {
+      padding: 6px 18px 14px 14px;
+    }
+
+    .layer3-desk-window {
+      clip-path: none;
+      border-radius: var(--glass-radius-xl);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow-float);
+    }
+
+    body.has-wallpaper .layer3-desk-window {
+      background:
+        var(--glass-sheen-light),
+        rgba(253, 252, 250, clamp(0.36, calc(var(--wp-paper-alpha, 0.56) * 0.78), 0.88));
+      backdrop-filter: var(--glass-filter);
+      -webkit-backdrop-filter: var(--glass-filter);
+    }
+
+    [data-theme="dark"] body.has-wallpaper .layer3-desk-window {
+      background:
+        var(--glass-sheen-dark),
+        rgba(16, 18, 25, clamp(0.42, calc(var(--wp-paper-alpha, 0.60) * 0.78), 0.90));
+      backdrop-filter: var(--glass-filter);
+      -webkit-backdrop-filter: var(--glass-filter);
+    }
+
+    body.has-wallpaper .layer3-desk-window .reading-column,
+    [data-theme="dark"] body.has-wallpaper .layer3-desk-window .reading-column {
+      background-color: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border: none;
+      box-shadow: none;
+      padding: 14px 28px 34px;
+    }
+
+    body:not(.has-wallpaper) .layer3-desk-window .reading-column {
+      background-color: transparent;
+      border-top: none;
+      padding: 16px 28px 34px;
+    }
+
+    /* Layer 02 结构面板：轻柔圆角内嵌玻璃片（零嵌套 backdrop-filter） */
+    .layer2-structure-panel {
+      clip-path: none;
+      border-radius: var(--glass-radius-md);
+      background: var(--glass-tile-bg);
+      border: 1px solid var(--glass-border-subtle);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.50);
+    }
+
+    [data-theme="dark"] .layer2-structure-panel {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    /* 第五层：内容区内嵌玻璃卡片、五阶段节点与表单控件（零嵌套模糊保障 60fps） */
+    .spire-floor-node {
+      position: relative;
+      clip-path: none;
+      border-radius: var(--glass-radius-lg);
+      overflow: hidden;
+      background: var(--glass-tile-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow-card);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      transition: transform 0.28s var(--glass-spring), background 0.2s ease, border-color 0.2s ease, box-shadow 0.28s var(--glass-spring);
+    }
+
+    .spire-floor-node:hover {
+      transform: translateY(-3px) scale(1.006);
+      background: var(--glass-surface-hover-bg);
+      border-color: rgba(255, 255, 255, 0.92);
+      box-shadow: var(--glass-shadow-card-hover);
+    }
+
+    [data-theme="dark"] .spire-floor-node:hover {
+      border-color: rgba(255, 255, 255, 0.34);
+    }
+
+    .spire-floor-badge {
+      position: relative;
+      background: var(--glass-head-bg);
+      border-right: 1px solid var(--glass-divider);
+      box-shadow: none;
+      padding-left: 12px;
+    }
+
+    .spire-floor-badge::before {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: 14px;
+      bottom: 14px;
+      width: 3px;
+      border-radius: var(--glass-radius-pill);
+      background: linear-gradient(180deg, var(--sao-amber-bright) 0%, var(--sao-amber) 100%);
+      opacity: 0.92;
+    }
+
+    .spire-floor-node.is-done .spire-floor-badge {
+      box-shadow: none;
+    }
+
+    .spire-floor-node.is-done .spire-floor-badge::before {
+      background: linear-gradient(180deg, #57d66b 0%, var(--sao-green) 100%);
+    }
+
+    .dash-kpi-card,
+    .analytics-pane,
+    .algebra-formula-box,
+    .vocab-item {
+      border-radius: var(--glass-radius-md);
+      background: var(--glass-tile-bg);
+      border: 1px solid var(--glass-border-subtle);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    [data-theme="dark"] .dash-kpi-card,
+    [data-theme="dark"] .analytics-pane,
+    [data-theme="dark"] .algebra-formula-box,
+    [data-theme="dark"] .vocab-item {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    }
+
+    .dash-kpi-card {
+      border-top: 1px solid var(--glass-border-subtle);
+    }
+
+    .index-sync-strip {
+      position: relative;
+      clip-path: none;
+      border-radius: var(--glass-radius-md);
+      padding: 10px 14px 10px 18px;
+      background: var(--glass-tile-bg);
+      border: 1px solid var(--glass-border-subtle);
+      border-left: 1px solid var(--glass-border-subtle);
+    }
+
+    .index-sync-strip::before {
+      content: "";
+      position: absolute;
+      left: 7px;
+      top: 10px;
+      bottom: 10px;
+      width: 3px;
+      border-radius: var(--glass-radius-pill);
+      background: linear-gradient(180deg, var(--sao-amber-bright) 0%, var(--sao-amber) 100%);
+    }
+
+    .section-heading-title {
+      position: relative;
+      box-shadow: none;
+      padding-left: 12px;
+    }
+
+    .section-heading-title::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 15px;
+      border-radius: var(--glass-radius-pill);
+      background: var(--sao-amber);
+    }
+
+    .skel-node {
+      clip-path: none;
+      border-radius: var(--glass-radius-sm);
+      background: var(--glass-control-bg);
+      border: 1px solid var(--glass-border-subtle);
+      transition: transform 0.2s var(--glass-spring), border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .skel-node:hover {
+      transform: translateY(-1px);
+      background: var(--glass-control-hover);
+      border-color: var(--sao-amber);
+    }
+
+    .l2-view-toggle {
+      padding: 2px;
+      background: var(--glass-sub-bg);
+      border: 1px solid var(--glass-border-subtle);
+    }
+
+    .l2-toggle-btn.is-active {
+      background: var(--glass-control-hover);
+      color: var(--text-ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    .l2-inline-field,
+    .search-input,
+    .minimal-select {
+      border-radius: var(--glass-radius-sm);
+      background: var(--glass-control-bg);
+      border: 1px solid var(--glass-border-subtle);
+    }
+
+    .note-textarea,
+    .l4-task-box {
+      border-radius: var(--glass-radius-md);
+      background: var(--glass-control-bg);
+      border: 1px solid var(--glass-border-subtle);
+    }
+
+    .l4-task-box {
+      position: relative;
+      padding: 10px 12px 10px 16px;
+      border: 1px solid var(--glass-border-subtle);
+      background: var(--glass-tile-bg);
+    }
+
+    .l4-task-box::before {
+      content: "";
+      position: absolute;
+      left: 7px;
+      top: 10px;
+      bottom: 10px;
+      width: 3px;
+      border-radius: var(--glass-radius-pill);
+      background: linear-gradient(180deg, var(--sao-amber-bright) 0%, var(--sao-amber) 100%);
+    }
+
+    [data-theme="dark"] select option {
+      background-color: #1b1d24;
+      color: #f7f6f2;
+    }
+
+    .plain-tag-item {
+      background: var(--glass-control-bg);
+      border-color: var(--glass-border-subtle);
+    }
+
+    .entry-item {
+      border-bottom-color: var(--glass-divider);
+    }
+
+    .entry-item.is-l4-focused {
+      border-radius: var(--glass-radius-md);
+    }
+
+    .section-heading-row,
+    .ledger-triptych,
+    .ledger-col,
+    .subfilter-bar,
+    .analytics-head,
+    .l4-sec,
+    .l4-stepper-row {
+      border-color: var(--glass-divider);
+    }
+
+    /* macOS 透明细滚动条 */
+    .content-scroll::-webkit-scrollbar,
+    .layer4-body::-webkit-scrollbar,
+    .modal-body::-webkit-scrollbar,
+    .sao-cascade-panel::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .content-scroll::-webkit-scrollbar-track,
+    .layer4-body::-webkit-scrollbar-track,
+    .modal-body::-webkit-scrollbar-track,
+    .sao-cascade-panel::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .content-scroll::-webkit-scrollbar-thumb,
+    .layer4-body::-webkit-scrollbar-thumb,
+    .modal-body::-webkit-scrollbar-thumb,
+    .sao-cascade-panel::-webkit-scrollbar-thumb {
+      background: rgba(15, 23, 42, 0.20);
+      border-radius: var(--glass-radius-pill);
+    }
+
+    [data-theme="dark"] .content-scroll::-webkit-scrollbar-thumb,
+    [data-theme="dark"] .layer4-body::-webkit-scrollbar-thumb,
+    [data-theme="dark"] .modal-body::-webkit-scrollbar-thumb,
+    [data-theme="dark"] .sao-cascade-panel::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .content-scroll::-webkit-scrollbar-thumb:hover,
+    .layer4-body::-webkit-scrollbar-thumb:hover,
+    .modal-body::-webkit-scrollbar-thumb:hover,
+    .sao-cascade-panel::-webkit-scrollbar-thumb:hover {
+      background: rgba(15, 23, 42, 0.36);
+    }
+
+    [data-theme="dark"] .content-scroll::-webkit-scrollbar-thumb:hover,
+    [data-theme="dark"] .layer4-body::-webkit-scrollbar-thumb:hover,
+    [data-theme="dark"] .modal-body::-webkit-scrollbar-thumb:hover,
+    [data-theme="dark"] .sao-cascade-panel::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.36);
+    }
+
+    /* 无壁纸纯色模式：L3 书桌零冗余模糊，保持纯粹纸墨 */
+    body:not(.has-wallpaper) .layer3-desk-window,
+    body:not(.has-wallpaper) .reading-column {
+      background: var(--bg-canvas);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    /* 第六层：60fps 性能红线守护（长列表与重复子项零 backdrop-filter） */
+    .entry-item,
+    .spire-floor-node,
+    .dash-kpi-card,
+    .vocab-item,
+    .skel-node,
+    .layer2-structure-panel {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    /* 一键关闭毛玻璃（html.glass-off）：无损回退至 0.96 不透明度经典纸墨 */
+    html.glass-off {
+      --glass-blur: 0px;
+      --glass-sat: 100%;
+      --glass-filter: none;
+      --glass-surface-bg: rgba(250, 249, 246, 0.96);
+      --glass-surface-thick-bg: rgba(250, 249, 246, 0.96);
+      --glass-surface-hover-bg: #ffffff;
+      --glass-head-bg: var(--sao-head-top);
+      --glass-sub-bg: var(--sao-panel-solid);
+      --glass-tile-bg: var(--sao-panel-solid);
+      --glass-control-bg: var(--sao-panel-solid);
+      --glass-control-hover: var(--bg-hover);
+      --glass-border: var(--sao-border-strong);
+      --glass-border-float: var(--sao-border-strong);
+      --glass-border-subtle: var(--sao-border);
+      --glass-divider: var(--sao-border);
+    }
+
+    html.glass-off[data-theme="dark"] {
+      --glass-surface-bg: rgba(22, 24, 30, 0.96);
+      --glass-surface-thick-bg: rgba(22, 24, 30, 0.96);
+      --glass-surface-hover-bg: #232630;
+      --glass-head-bg: var(--sao-head-top);
+      --glass-sub-bg: var(--sao-panel-solid);
+      --glass-tile-bg: var(--sao-panel-solid);
+      --glass-control-bg: var(--sao-panel-solid);
+      --glass-control-hover: var(--bg-hover);
+      --glass-border: var(--sao-border-strong);
+      --glass-border-float: var(--sao-border-strong);
+      --glass-border-subtle: var(--sao-border);
+      --glass-divider: var(--sao-border);
+    }
+
+    html.glass-off .sao-coord-bar,
+    html.glass-off .sao-rail::before,
+    html.glass-off #saoCascadeDock .sao-cascade-panel,
+    html.glass-off #saoCascadeDock .sao-cascade-panel.open,
+    html.glass-off .layer4-extension-drawer,
+    html.glass-off .layer4-extension-drawer.open,
+    html.glass-off .modal-dialog,
+    html.glass-off .modal-backdrop.open .modal-dialog,
+    html.glass-off .spire-floor-node,
+    html.glass-off .toast-msg.show,
+    html.glass-off body.has-wallpaper .layer3-desk-window,
+    html.glass-off body.has-wallpaper .reading-column,
+    html.glass-off[data-theme="dark"] body.has-wallpaper .layer3-desk-window,
+    html.glass-off[data-theme="dark"] body.has-wallpaper .reading-column {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    html.glass-off body.has-wallpaper .layer3-desk-window {
+      background: rgba(250, 249, 246, 0.96);
+    }
+
+    html.glass-off[data-theme="dark"] body.has-wallpaper .layer3-desk-window {
+      background: rgba(20, 21, 24, 0.96);
+    }
+
+    /* 响应式悬浮液态玻璃适配 */
+    @media (max-width: 1120px) {
+      .layer4-extension-drawer.open {
+        top: 66px;
+        right: 14px;
+        bottom: 14px;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .sao-rail,
+      [data-theme="dark"] .sao-rail {
+        width: 56px;
+        flex: 0 0 56px;
+        margin: 10px 0 10px 10px;
+      }
+
+      .sao-orb-btn {
+        width: 38px;
+        height: 38px;
+      }
+
+      .sao-cascade-dock {
+        left: 76px;
+        top: 64px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .sao-rail,
+      [data-theme="dark"] .sao-rail {
+        margin: 0;
+        height: 100%;
+        align-self: stretch;
+        border-radius: 0 var(--glass-radius-xl) var(--glass-radius-xl) 0;
+      }
+
+      .sao-rail::before {
+        border-radius: 0 var(--glass-radius-xl) var(--glass-radius-xl) 0;
+      }
+
+      .sao-rail:not(.mobile-open)::before {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+
+      .sao-coord-bar,
+      [data-theme="dark"] .sao-coord-bar {
+        margin: 8px 10px 4px;
+        padding: 7px 10px;
+        border-radius: var(--glass-radius-md);
+      }
+
+      .hakoniwa-stage {
+        padding: 4px 10px 12px;
+      }
+    }
+
+    @media print {
+      .sao-coord-bar,
+      .sao-rail::before,
+      #saoCascadeDock .sao-cascade-panel,
+      .layer4-extension-drawer,
+      .modal-dialog,
+      .spire-floor-node,
+      body.has-wallpaper .layer3-desk-window,
+      body.has-wallpaper .reading-column {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        box-shadow: none;
+        border-radius: 0;
+      }
+    }
+
   </style>
 </head>
 <body>
 
-  <!-- 背景壁纸层（默认纯白纸面，可在 SYS 中开启 Column math 壁纸） -->
+  <!-- 原生 HiDPI 4K 原图壁纸层（对齐 Column math v4.6.1，可在 SYS -> 背景与透明度 调节） -->
   <div class="wallpaper-stage" id="wallpaperLayer" aria-hidden="true">
-    <img class="wallpaper-img" id="wallpaperImg" alt="" decoding="async" />
+    <img class="wallpaper-img" id="wallpaperImg" src="../fused_math_app/assets/wallpaper_234.jpg" alt="" decoding="async" />
   </div>
   <div class="hakoniwa-ambient-grid" aria-hidden="true"></div>
   <div class="hakoniwa-ambient-ring" aria-hidden="true">
@@ -2254,13 +3512,17 @@
             <button type="button" class="sao-win-mini-btn" id="closeCascadeBtn">ESC</button>
           </div>
           <div class="sao-sys-list">
+            <button type="button" class="menu-item" id="sysWallpaperSettingBtn">
+              <span>背景与液态玻璃</span>
+              <span class="menu-item-meta" id="sysWallpaperLabel">16px</span>
+            </button>
             <button type="button" class="menu-item" id="sysThemeToggleBtn">
               <span>切换深浅主题</span>
               <span class="menu-item-meta" id="sysThemeLabel">浅色纸面</span>
             </button>
-            <button type="button" class="menu-item" id="sysWallpaperToggleBtn">
-              <span>背景壁纸渲染</span>
-              <span class="menu-item-meta" id="sysWallpaperLabel">关闭</span>
+            <button type="button" class="menu-item" id="sysSfxToggleBtn">
+              <span>界面水晶音效</span>
+              <span class="menu-item-meta" id="sysSfxLabel">开启</span>
             </button>
             <button type="button" class="menu-item" id="sysPrintPlanBtn">
               <span>打印或存为 A4 PDF</span>
@@ -2353,7 +3615,7 @@
                       </div>
                     </div>
                     <p class="overview-desc">
-                      以北京大学《高等代数》（第五版）70 天与华东师范大学《数学分析》（第五版）114 天为主线，分五阶段有序完成基础、强化、二刷冲刺与真题模拟。
+                      以北京大学《高等代数》（第五版）70 天与华东师范大学《数学分析》（第五版）114 天为主线，按原书目录索引将全部 184 天精准定位至具体小节，并与 Column math 15 大统一专题及三模式无缝衔接。
                     </p>
                   </header>
 
@@ -2397,6 +3659,12 @@
                       <div class="dash-kpi-sub" id="kpiCurrentPhaseLabel">当前：阶段 1 高代基础</div>
                     </div>
                   </section>
+
+                  <!-- Column math 索引与实时进度联动条 -->
+                  <div class="index-sync-strip">
+                    <span id="indexSyncSummary"><strong>Column math 索引对齐</strong> · 数学分析 9 专题（2,746 条） · 高等代数 6 专题（1,117 条） · 184 天已定位至原书小节</span>
+                    <a class="sao-win-mini-btn is-accent" href="../fused_math_app/index.html">LINK START // 工作台</a>
+                  </div>
 
                   <!-- 教材与学法备忘三栏 -->
                   <div class="section-heading-row">
@@ -2477,8 +3745,9 @@
                     <div class="analytics-head">
                       <span class="analytics-title">随高代 70 天与数分 114 天打卡状态实时更新</span>
                       <select id="progressChartTypeSelect" class="minimal-select" aria-label="选择统计学科">
-                        <option value="algebra">高等代数（按 10 章统计）</option>
-                        <option value="analysis">数学分析（按五大板块统计）</option>
+                        <option value="aa_topics">高等代数（按 6 大专题）</option>
+                        <option value="algebra">高等代数（按 10 原书章）</option>
+                        <option value="ma_topics">数学分析（按 9 大专题）</option>
                       </select>
                     </div>
                     <div id="chapterProgressBars" class="chap-bars-grid"></div>
@@ -2503,6 +3772,10 @@
                   <div class="layer2-body">
                     <div class="l2-toolbar-row">
                       <div class="l2-field-group">
+                        <div class="l2-view-toggle" role="tablist" aria-label="高代筛选视角">
+                          <button type="button" class="l2-toggle-btn is-active" data-alg-group="topic">按 6 大专题</button>
+                          <button type="button" class="l2-toggle-btn" data-alg-group="chapter">按 10 原书章</button>
+                        </div>
                         <div class="l2-inline-field">
                           <label for="algStartDate">开课日期</label>
                           <input id="algStartDate" type="date" value="2026-11-01" />
@@ -2518,7 +3791,7 @@
                     <div class="l2-filter-grid">
                       <div class="search-box">
                         <span class="search-icon">⌕</span>
-                        <input id="algSearchInput" type="text" class="search-input" placeholder="检索页码、定理、拆分法、打洞原理、笔记 (/)" autocomplete="off" />
+                        <input id="algSearchInput" type="text" class="search-input" placeholder="检索小节、页码、专题、拆分法、打洞原理、笔记 (/)" autocomplete="off" />
                         <button type="button" class="search-clear-btn" id="algSearchClearBtn" title="清空">×</button>
                       </div>
                       <select id="algStatusFilter" class="minimal-select" aria-label="高代状态筛选">
@@ -2571,6 +3844,10 @@
                   <div class="layer2-body">
                     <div class="l2-toolbar-row">
                       <div class="l2-field-group">
+                        <div class="l2-view-toggle" role="tablist" aria-label="数分筛选视角">
+                          <button type="button" class="l2-toggle-btn is-active" data-ana-group="topic">按 9 大专题</button>
+                          <button type="button" class="l2-toggle-btn" data-ana-group="vol">按上下分册</button>
+                        </div>
                         <div class="l2-inline-field">
                           <label for="anaStartDate">开课日期</label>
                           <input id="anaStartDate" type="date" value="2027-03-01" />
@@ -2593,7 +3870,7 @@
                     <div class="l2-filter-grid">
                       <div class="search-box">
                         <span class="search-icon">⌕</span>
-                        <input id="anaSearchInput" type="text" class="search-input" placeholder="检索确界、一致连续、泰勒、格林公式、笔记 (/)" autocomplete="off" />
+                        <input id="anaSearchInput" type="text" class="search-input" placeholder="检索小节、页码、专题、一致连续、泰勒、格林公式 (/)" autocomplete="off" />
                         <button type="button" class="search-clear-btn" id="anaSearchClearBtn" title="清空">×</button>
                       </div>
                       <select id="anaStatusFilter" class="minimal-select" aria-label="数分状态筛选">
@@ -2652,7 +3929,7 @@
 
                   <!-- 数学分析五大板块因果主轴 -->
                   <section class="framework-skeleton-card">
-                    <h2 class="skel-title">数学分析：以“极限”为主轴的五大板块体系</h2>
+                    <h2 class="skel-title">数学分析：Column math 9 大统一专题骨架（24 章 · 2,746 条）</h2>
                     <p class="skel-subtitle">
                       连续、微分、积分、级数、多元微积分、重积分与曲线曲面积分均由极限定义。点击下方板块节点可直达 114 天计划对应日程。
                     </p>
@@ -2663,7 +3940,7 @@
 
                   <!-- 高等代数整体性图谱 -->
                   <section class="framework-skeleton-card">
-                    <h2 class="skel-title">高等代数：“整体性”结构图谱</h2>
+                    <h2 class="skel-title">高等代数：Column math 6 大统一专题骨架（11 章 · 1,117 条）</h2>
                     <p class="skel-subtitle">
                       高等代数是一个有机整体，切忌学后忘前；复习时务必归纳记忆各类“定理题”（小结论）。
                     </p>
@@ -2739,6 +4016,7 @@
                     <div class="l4-sec-label" id="l4DaySubjectLabel">HIGHER ALGEBRA // DAY 01</div>
                     <h3 class="l4-day-title" id="l4DayTitle">第 1 天 · 第1章 多项式</h3>
                     <div class="l4-day-meta" id="l4DayMeta"></div>
+                    <div class="l4-day-section" id="l4DaySection"></div>
                     <div class="l4-task-box" id="l4DayTask"></div>
                     <div class="l4-btn-row">
                       <button type="button" class="ghost-btn" id="l4ToggleDoneBtn">标记已打卡</button>
@@ -2801,6 +4079,85 @@
           <button type="button" class="ghost-btn" id="confirmCancelBtn">取消</button>
           <button type="button" class="ghost-btn danger-text" id="confirmOkBtn">确认执行</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAO 背景图库与液态玻璃设置弹窗（对齐 Column math v4.6.1） -->
+  <div class="modal-backdrop" id="wallpaperSettingModal" role="dialog" aria-modal="true" aria-labelledby="wallpaperModalTitle">
+    <div class="modal-dialog modal-md">
+      <div class="sao-win-head">
+        <span class="sao-win-tag">LIQUID GLASS // WALLPAPER</span>
+        <span class="sao-win-title" id="wallpaperModalTitle">SAO 背景图库与透明度</span>
+        <button type="button" class="sao-win-mini-btn" id="wpCloseBtn">ESC</button>
+      </div>
+      <div class="modal-body">
+        <div class="wp-preview-box" id="wpPreviewBox"></div>
+        <div class="wp-preset-section">
+          <div class="wp-preset-head">
+            <span class="wp-mode-label">精选 SAO 场景预设（离线本地高清图库）</span>
+            <div class="wp-preset-head-actions">
+              <button type="button" class="wp-mode-btn" id="wpMatchThemeBtn">适配当前深/浅主题</button>
+              <button type="button" class="wp-mode-btn" id="wpToggleEnabledBtn">纯纸墨模式</button>
+            </div>
+          </div>
+          <div class="wp-preset-grid" id="wpPresetGallery" role="listbox" aria-label="SAO 壁纸预设"></div>
+        </div>
+        <div class="wp-mode-row">
+          <span class="wp-mode-label">画面比例</span>
+          <div class="wp-mode-btns" id="wpFitModeGroup">
+            <button type="button" class="wp-mode-btn active" data-wp-fit="cover">铺满窗口</button>
+            <button type="button" class="wp-mode-btn" data-wp-fit="contain">完整显示</button>
+          </div>
+        </div>
+        <label class="wp-slider-field">
+          <div class="wp-slider-head">
+            <span>画面缩放</span>
+            <span class="wp-slider-val" id="wpZoomVal">100%</span>
+          </div>
+          <input type="range" id="wpZoomRange" min="60" max="130" step="1" value="100" />
+        </label>
+        <label class="wp-slider-field">
+          <div class="wp-slider-head">
+            <span>垂直位置</span>
+            <span class="wp-slider-val" id="wpPosYVal">50%</span>
+          </div>
+          <input type="range" id="wpPosYRange" min="0" max="100" step="1" value="50" />
+        </label>
+        <label class="wp-slider-field">
+          <div class="wp-slider-head">
+            <span>背景通透度</span>
+            <span class="wp-slider-val" id="wpVividVal">92%</span>
+          </div>
+          <input type="range" id="wpVividRange" min="15" max="100" step="1" value="92" />
+        </label>
+        <label class="wp-slider-field">
+          <div class="wp-slider-head">
+            <span>正文底色不透明度</span>
+            <span class="wp-slider-val" id="wpPaperVal">26%</span>
+          </div>
+          <input type="range" id="wpPaperRange" min="0" max="95" step="1" value="26" />
+        </label>
+        <label class="wp-slider-field">
+          <div class="wp-slider-head">
+            <span>背景模糊</span>
+            <span class="wp-slider-val" id="wpBlurVal">0px</span>
+          </div>
+          <input type="range" id="wpBlurRange" min="0" max="14" step="1" value="0" />
+        </label>
+        <label class="wp-slider-field">
+          <div class="wp-slider-head">
+            <span>毛玻璃磨砂强度</span>
+            <span class="wp-slider-val" id="wpGlassBlurVal">16px</span>
+          </div>
+          <input type="range" id="wpGlassBlurRange" min="0" max="24" step="1" value="16" />
+        </label>
+        <div class="wp-actions-row">
+          <button type="button" class="ghost-btn" id="wpUploadBtn">选择本地图片</button>
+          <button type="button" class="ghost-btn" id="wpResetBtn">恢复默认</button>
+          <button type="button" class="ghost-btn primary-text" id="wpDoneBtn">完成</button>
+        </div>
+        <input type="file" id="wpFileInput" accept="image/*" style="display: none;" />
       </div>
     </div>
   </div>
@@ -2891,194 +4248,220 @@
       ];
 
       const ALGEBRA_70_DAYS = [
-        { day: 1, pages: 'P1-12', chapter: '第1章 多项式', task: '学习1-12页，主要掌握哪些内容不随数域的变化而改变，学习最大公因式的计算与证明.', focus: true, exercise: false },
-        { day: 2, pages: 'P12-19', chapter: '第1章 多项式', task: '学习12-19页.', focus: false, exercise: false },
-        { day: 3, pages: 'P19-28', chapter: '第1章 多项式', task: '学习19-28页，注意第9节是本章最重要的一节. 对称多项式记住公式即可！', focus: true, exercise: false },
-        { day: 4, pages: 'P29', chapter: '第1章 多项式', task: '学习29页，计算习题的1-7题.', focus: false, exercise: true },
-        { day: 5, pages: 'P29-30', chapter: '第1章 多项式', task: '学习29-30页，证明8-29题. 了解一下30-32题.', focus: false, exercise: true },
-        { day: 6, pages: 'P30-31', chapter: '第1章 多项式', task: '学习30-31页，证明1-8题.', focus: false, exercise: true },
-        { day: 7, pages: 'P31-32', chapter: '第1章 多项式', task: '学习31-32页，证明9-16题. 16题可以不证，但要把公式记住. 17-20题选做.', focus: true, exercise: true },
-        { day: 8, pages: 'P33-48', chapter: '第2章 行列式', task: '学习33-48页，简单的知识点不要磨蹭！', focus: false, exercise: false },
-        { day: 9, pages: 'P49-63', chapter: '第2章 行列式', task: '学习49-63页，注意拉普拉斯定理要会用.', focus: true, exercise: false },
-        { day: 10, pages: 'P64-65', chapter: '第2章 行列式', task: '学习64-65页，计算1-15题.', focus: false, exercise: true },
-        { day: 11, pages: 'P66-67', chapter: '第2章 行列式', task: '学习66-67页，解答16-20题. 重点是17-18题，要掌握拆分法. 21题选做.', focus: true, exercise: true },
-        { day: 12, pages: 'P68-69', chapter: '第2章 行列式', task: '学习68-69页，解答1-5题. 2-3题是定理，4题必须都会！', focus: true, exercise: true },
-        { day: 13, pages: 'P70-84', chapter: '第3章 线性方程组', task: '学习70-84页，注意第3节看似容易，但非常灵活，要认真对待.', focus: true, exercise: false },
-        { day: 14, pages: 'P84-94', chapter: '第3章 线性方程组', task: '学习84-94页.', focus: false, exercise: false },
-        { day: 15, pages: 'P95-103', chapter: '第3章 线性方程组', task: '学习95-103页，第七节可以跳过.', focus: false, exercise: false },
-        { day: 16, pages: 'P103-104', chapter: '第3章 线性方程组', task: '学习103-104页，做1-13题，注意这里的每一个证明题都应该作为定理记住.', focus: true, exercise: true },
-        { day: 17, pages: 'P104-106', chapter: '第3章 线性方程组', task: '学习104-106页，做14-26题.', focus: false, exercise: true },
-        { day: 18, pages: 'P106', chapter: '第3章 线性方程组', task: '学习106页，证明1-7题.', focus: false, exercise: true },
-        { day: 19, pages: 'P107', chapter: '第3章 线性方程组', task: '学习107页，证明8-12题.', focus: false, exercise: true },
-        { day: 20, pages: 'P108-121', chapter: '第4章 矩阵', task: '学习108-121页，注意矩阵与线性方程组的结合.', focus: true, exercise: false },
-        { day: 21, pages: 'P121-129', chapter: '第4章 矩阵', task: '学习121-129页，注意分块矩阵非常重要.', focus: true, exercise: false },
-        { day: 22, pages: 'P129-132', chapter: '第4章 矩阵', task: '学习129-132页，注意第7节是本章最重要的一节，也是本书最重要的一节.', focus: true, exercise: false },
-        { day: 23, pages: 'P132-134', chapter: '第4章 矩阵', task: '学习132-134页，做1-9题.', focus: false, exercise: true },
-        { day: 24, pages: 'P134-135', chapter: '第4章 矩阵', task: '学习134-135页，做10-20题.', focus: false, exercise: true },
-        { day: 25, pages: 'P135-136', chapter: '第4章 矩阵', task: '学习135-136页，做21-30题.', focus: false, exercise: true },
-        { day: 26, pages: 'P136-137', chapter: '第4章 矩阵', task: '学习136-137页，做1-6题.', focus: false, exercise: true },
-        { day: 27, pages: 'P137', chapter: '第4章 矩阵', task: '学习137页，做7-12题.', focus: false, exercise: true },
-        { day: 28, pages: 'P138-148', chapter: '第5章 二次型', task: '学习138-148页，注意打洞原理的应用.', focus: true, exercise: false },
-        { day: 29, pages: 'P148-152', chapter: '第5章 二次型', task: '学习148-152页，注意惯性定理的证明，也可以留出来点时间回顾第二节.', focus: true, exercise: false },
-        { day: 30, pages: 'P152-156', chapter: '第5章 二次型', task: '学习152-156页，第4节是本章最重要的一节.', focus: true, exercise: false },
-        { day: 31, pages: 'P157', chapter: '第5章 二次型', task: '学习157页，做1-7题.', focus: false, exercise: true },
-        { day: 32, pages: 'P157-158', chapter: '第5章 二次型', task: '学习157-158页，做8-17题.', focus: false, exercise: true },
-        { day: 33, pages: 'P158', chapter: '第5章 二次型', task: '学习158页，做1-4题.', focus: false, exercise: true },
-        { day: 34, pages: 'P159', chapter: '第5章 二次型', task: '学习159页，做5-9题.', focus: false, exercise: true },
-        { day: 35, pages: 'P160-174', chapter: '第6章 线性空间', task: '学习160-174页.', focus: false, exercise: false },
-        { day: 36, pages: 'P174-181', chapter: '第6章 线性空间', task: '学习174-181页，注意维数公式的证明和直和的判定方法.', focus: true, exercise: false },
-        { day: 37, pages: 'P181-182', chapter: '第6章 线性空间', task: '学习181-182页，做1-8题，一定要动手算！', focus: true, exercise: true },
-        { day: 38, pages: 'P182', chapter: '第6章 线性空间', task: '学习182页，做9-14题.', focus: false, exercise: true },
-        { day: 39, pages: 'P183', chapter: '第6章 线性空间', task: '学习183页，做15-23题.', focus: false, exercise: true },
-        { day: 40, pages: 'P184', chapter: '第6章 线性空间', task: '学习184页，做1-5题.', focus: false, exercise: true },
-        { day: 41, pages: 'P185-196', chapter: '第7章 线性变换', task: '学习185-196页，注意相似的推理过程！', focus: true, exercise: false },
-        { day: 42, pages: 'P196-207', chapter: '第7章 线性变换', task: '学习196-207页，注意第4节干货非常多！', focus: true, exercise: false },
-        { day: 43, pages: 'P207-213', chapter: '第7章 线性变换', task: '学习207-213页，注意不变子空间是本章最重要的知识点.', focus: true, exercise: false },
-        { day: 44, pages: 'P213-219', chapter: '第7章 线性变换', task: '学习213-219页，注意最小多项式非常重要.', focus: true, exercise: false },
-        { day: 45, pages: 'P219-220', chapter: '第7章 线性变换', task: '学习219-220页，做1-8题.', focus: false, exercise: true },
-        { day: 46, pages: 'P220-221', chapter: '第7章 线性变换', task: '学习220-221页，做9-18题.', focus: false, exercise: true },
-        { day: 47, pages: 'P221-222', chapter: '第7章 线性变换', task: '学习221-222页，做19-27题.', focus: false, exercise: true },
-        { day: 48, pages: 'P223', chapter: '第7章 线性变换', task: '学习223页，做1-6题.', focus: false, exercise: true },
-        { day: 49, pages: 'P223', chapter: '第7章 线性变换', task: '学习223页，做7-11题.', focus: false, exercise: true },
-        { day: 50, pages: 'P224-231', chapter: '第8章 λ-矩阵', task: '学习224-231页.', focus: false, exercise: false },
-        { day: 51, pages: 'P231-235', chapter: '第8章 λ-矩阵', task: '学习231-235页.', focus: false, exercise: false },
-        { day: 52, pages: 'P236-242', chapter: '第8章 λ-矩阵', task: '学习236-242页，本章重点就是了解矩阵的若尔当标准形，进而深入理解矩阵的相似.', focus: true, exercise: false },
-        { day: 53, pages: 'P242-243', chapter: '第8章 λ-矩阵', task: '学习242-243页，做1-3题.', focus: false, exercise: true },
-        { day: 54, pages: 'P243-244', chapter: '第8章 λ-矩阵', task: '学习243-244页，做4-7题与补充题.', focus: false, exercise: true },
-        { day: 55, pages: 'P245-253', chapter: '第9章 欧氏空间', task: '学习245-253页，注意第1节的干货很多！', focus: true, exercise: false },
-        { day: 56, pages: 'P253-257', chapter: '第9章 欧氏空间', task: '学习253-257页，注意线性空间的同构与欧氏空间同构的区别，重视正交变换.', focus: true, exercise: false },
-        { day: 57, pages: 'P257-263', chapter: '第9章 欧氏空间', task: '学习257-263页，注意第6节是本章最重要的一节！', focus: true, exercise: false },
-        { day: 58, pages: 'P263-268', chapter: '第9章 欧氏空间', task: '学习263-268页.', focus: false, exercise: false },
-        { day: 59, pages: 'P268', chapter: '第9章 欧氏空间', task: '学习268页，做1-9题.', focus: false, exercise: true },
-        { day: 60, pages: 'P268-269', chapter: '第9章 欧氏空间', task: '学习268-269页，做10-17题.', focus: false, exercise: true },
-        { day: 61, pages: 'P270', chapter: '第9章 欧氏空间', task: '学习270页，做18-27题.', focus: false, exercise: true },
-        { day: 62, pages: 'P270-271', chapter: '第9章 欧氏空间', task: '学习270-271页，做1-8题.', focus: false, exercise: true },
-        { day: 63, pages: 'P271', chapter: '第9章 欧氏空间', task: '学习271页，做9-14题.', focus: false, exercise: true },
-        { day: 64, pages: 'P272-276', chapter: '第10章 双线性函数', task: '学习272-276页，注意对偶空间对研究生的学习非常重要！', focus: true, exercise: false },
-        { day: 65, pages: 'P276-282', chapter: '第10章 双线性函数', task: '学习276-282页，注意双线性函数是对内积的进一步深化.', focus: true, exercise: false },
-        { day: 66, pages: 'P286-287', chapter: '第10章 双线性函数', task: '学习286-287页，做1-10题.', focus: false, exercise: true },
-        { day: 67, pages: 'P287-288', chapter: '第10章 双线性函数', task: '学习287-288页，做11-18题.', focus: false, exercise: true },
-        { day: 68, pages: 'P289-290', chapter: '第10章 双线性函数', task: '学习289-290页，做1-13题.', focus: false, exercise: true },
-        { day: 69, pages: 'P290-291', chapter: '第10章 双线性函数', task: '学习290-291页，做14-25题.', focus: false, exercise: true },
-        { day: 70, pages: 'P292', chapter: '第10章 双线性函数', task: '学习292页，做26-40题.', focus: false, exercise: true }
+        { day: 1, pages: 'P1-12', chapter: '第1章 多项式', topicId: 'aa_poly', section: '§1 数域 / §2 一元多项式 / §3 整除的概念 / §4 最大公因式', task: '学习1-12页，主要掌握哪些内容不随数域的变化而改变，学习最大公因式的计算与证明.', focus: true, exercise: false },
+        { day: 2, pages: 'P12-19', chapter: '第1章 多项式', topicId: 'aa_poly', section: '§5 因式分解定理 / §6 重因式 / §7 多项式函数 / §8 复系数与实系数多项式的因式分解', task: '学习12-19页.', focus: false, exercise: false },
+        { day: 3, pages: 'P19-28', chapter: '第1章 多项式', topicId: 'aa_poly', section: '§9 有理系数多项式 / §10 多元多项式 / §11 对称多项式', task: '学习19-28页，注意第9节是本章最重要的一节. 对称多项式记住公式即可！', focus: true, exercise: false },
+        { day: 4, pages: 'P29', chapter: '第1章 多项式', topicId: 'aa_poly', section: '第1章 习题（1–7题）', task: '学习29页，计算习题的1-7题.', focus: false, exercise: true },
+        { day: 5, pages: 'P29-30', chapter: '第1章 多项式', topicId: 'aa_poly', section: '第1章 习题（8–29题，了解30–32题）', task: '学习29-30页，证明8-29题. 了解一下30-32题.', focus: false, exercise: true },
+        { day: 6, pages: 'P30-31', chapter: '第1章 多项式', topicId: 'aa_poly', section: '第1章 补充题（1–8题）', task: '学习30-31页，证明1-8题.', focus: false, exercise: true },
+        { day: 7, pages: 'P31-32', chapter: '第1章 多项式', topicId: 'aa_poly', section: '第1章 补充题（9–16题，选做17–20题）', task: '学习31-32页，证明9-16题. 16题可以不证，但要把公式记住. 17-20题选做.', focus: true, exercise: true },
+        { day: 8, pages: 'P33-48', chapter: '第2章 行列式', topicId: 'aa_det_sys', section: '§1 引言 / §2 排列 / §3 n阶行列式 / §4 n阶行列式的性质 / §5 行列式的计算', task: '学习33-48页，简单的知识点不要磨蹭！', focus: false, exercise: false },
+        { day: 9, pages: 'P49-63', chapter: '第2章 行列式', topicId: 'aa_det_sys', section: '§6 行列式按一行(列)展开 / §7 克拉默(Cramer)法则 / §8 拉普拉斯(Laplace)定理·行列式的乘法规则', task: '学习49-63页，注意拉普拉斯定理要会用.', focus: true, exercise: false },
+        { day: 10, pages: 'P64-65', chapter: '第2章 行列式', topicId: 'aa_det_sys', section: '第2章 习题（1–15题）', task: '学习64-65页，计算1-15题.', focus: false, exercise: true },
+        { day: 11, pages: 'P66-67', chapter: '第2章 行列式', topicId: 'aa_det_sys', section: '第2章 习题（16–20题，21题选做）', task: '学习66-67页，解答16-20题. 重点是17-18题，要掌握拆分法. 21题选做.', focus: true, exercise: true },
+        { day: 12, pages: 'P68-69', chapter: '第2章 行列式', topicId: 'aa_det_sys', section: '第2章 补充题（1–5题）', task: '学习68-69页，解答1-5题. 2-3题是定理，4题必须都会！', focus: true, exercise: true },
+        { day: 13, pages: 'P70-84', chapter: '第3章 线性方程组', topicId: 'aa_det_sys', section: '§1 消元法 / §2 n维向量空间 / §3 线性相关性', task: '学习70-84页，注意第3节看似容易，但非常灵活，要认真对待.', focus: true, exercise: false },
+        { day: 14, pages: 'P84-94', chapter: '第3章 线性方程组', topicId: 'aa_det_sys', section: '§4 矩阵的秩 / §5 线性方程组有解判别定理 / §6 线性方程组解的结构', task: '学习84-94页.', focus: false, exercise: false },
+        { day: 15, pages: 'P95-103', chapter: '第3章 线性方程组', topicId: 'aa_det_sys', section: '§6 线性方程组解的结构（续） / §7 二元高次方程组（可跳过）', task: '学习95-103页，第七节可以跳过.', focus: false, exercise: false },
+        { day: 16, pages: 'P103-104', chapter: '第3章 线性方程组', topicId: 'aa_det_sys', section: '第3章 习题（1–13题）', task: '学习103-104页，做1-13题，注意这里的每一个证明题都应该作为定理记住.', focus: true, exercise: true },
+        { day: 17, pages: 'P104-106', chapter: '第3章 线性方程组', topicId: 'aa_det_sys', section: '第3章 习题（14–26题）', task: '学习104-106页，做14-26题.', focus: false, exercise: true },
+        { day: 18, pages: 'P106', chapter: '第3章 线性方程组', topicId: 'aa_det_sys', section: '第3章 补充题（1–7题）', task: '学习106页，证明1-7题.', focus: false, exercise: true },
+        { day: 19, pages: 'P107', chapter: '第3章 线性方程组', topicId: 'aa_det_sys', section: '第3章 补充题（8–12题）', task: '学习107页，证明8-12题.', focus: false, exercise: true },
+        { day: 20, pages: 'P108-121', chapter: '第4章 矩阵', topicId: 'aa_matrix', section: '§1 矩阵概念的一些背景 / §2 矩阵的运算 / §3 矩阵乘积的行列式与秩 / §4 矩阵的逆', task: '学习108-121页，注意矩阵与线性方程组的结合.', focus: true, exercise: false },
+        { day: 21, pages: 'P121-129', chapter: '第4章 矩阵', topicId: 'aa_matrix', section: '§5 矩阵的分块 / §6 初等矩阵', task: '学习121-129页，注意分块矩阵非常重要.', focus: true, exercise: false },
+        { day: 22, pages: 'P129-132', chapter: '第4章 矩阵', topicId: 'aa_matrix', section: '§7 分块乘法的初等变换及应用举例', task: '学习129-132页，注意第7节是本章最重要的一节，也是本书最重要的一节.', focus: true, exercise: false },
+        { day: 23, pages: 'P132-134', chapter: '第4章 矩阵', topicId: 'aa_matrix', section: '第4章 习题（1–9题）', task: '学习132-134页，做1-9题.', focus: false, exercise: true },
+        { day: 24, pages: 'P134-135', chapter: '第4章 矩阵', topicId: 'aa_matrix', section: '第4章 习题（10–20题）', task: '学习134-135页，做10-20题.', focus: false, exercise: true },
+        { day: 25, pages: 'P135-136', chapter: '第4章 矩阵', topicId: 'aa_matrix', section: '第4章 习题（21–30题）', task: '学习135-136页，做21-30题.', focus: false, exercise: true },
+        { day: 26, pages: 'P136-137', chapter: '第4章 矩阵', topicId: 'aa_matrix', section: '第4章 补充题（1–6题）', task: '学习136-137页，做1-6题.', focus: false, exercise: true },
+        { day: 27, pages: 'P137', chapter: '第4章 矩阵', topicId: 'aa_matrix', section: '第4章 补充题（7–12题）', task: '学习137页，做7-12题.', focus: false, exercise: true },
+        { day: 28, pages: 'P138-148', chapter: '第5章 二次型', topicId: 'aa_euclid_quad', section: '§1 二次型及其矩阵表示 / §2 标准形', task: '学习138-148页，注意打洞原理的应用.', focus: true, exercise: false },
+        { day: 29, pages: 'P148-152', chapter: '第5章 二次型', topicId: 'aa_euclid_quad', section: '§3 唯一性', task: '学习148-152页，注意惯性定理的证明，也可以留出来点时间回顾第二节.', focus: true, exercise: false },
+        { day: 30, pages: 'P152-156', chapter: '第5章 二次型', topicId: 'aa_euclid_quad', section: '§4 正定二次型', task: '学习152-156页，第4节是本章最重要的一节.', focus: true, exercise: false },
+        { day: 31, pages: 'P157', chapter: '第5章 二次型', topicId: 'aa_euclid_quad', section: '第5章 习题（1–7题）', task: '学习157页，做1-7题.', focus: false, exercise: true },
+        { day: 32, pages: 'P157-158', chapter: '第5章 二次型', topicId: 'aa_euclid_quad', section: '第5章 习题（8–17题）', task: '学习157-158页，做8-17题.', focus: false, exercise: true },
+        { day: 33, pages: 'P158', chapter: '第5章 二次型', topicId: 'aa_euclid_quad', section: '第5章 补充题（1–4题）', task: '学习158页，做1-4题.', focus: false, exercise: true },
+        { day: 34, pages: 'P159', chapter: '第5章 二次型', topicId: 'aa_euclid_quad', section: '第5章 补充题（5–9题）', task: '学习159页，做5-9题.', focus: false, exercise: true },
+        { day: 35, pages: 'P160-174', chapter: '第6章 线性空间', topicId: 'aa_space_map', section: '§1 集合·映射 / §2 线性空间的定义与简单性质 / §3 维数·基与坐标 / §4 基变换与坐标变换 / §5 线性子空间', task: '学习160-174页.', focus: false, exercise: false },
+        { day: 36, pages: 'P174-181', chapter: '第6章 线性空间', topicId: 'aa_space_map', section: '§6 子空间的交与和 / §7 子空间的直和 / §8 线性空间的同构', task: '学习174-181页，注意维数公式的证明和直和的判定方法.', focus: true, exercise: false },
+        { day: 37, pages: 'P181-182', chapter: '第6章 线性空间', topicId: 'aa_space_map', section: '第6章 习题（1–8题）', task: '学习181-182页，做1-8题，一定要动手算！', focus: true, exercise: true },
+        { day: 38, pages: 'P182', chapter: '第6章 线性空间', topicId: 'aa_space_map', section: '第6章 习题（9–14题）', task: '学习182页，做9-14题.', focus: false, exercise: true },
+        { day: 39, pages: 'P183', chapter: '第6章 线性空间', topicId: 'aa_space_map', section: '第6章 习题（15–23题）', task: '学习183页，做15-23题.', focus: false, exercise: true },
+        { day: 40, pages: 'P184', chapter: '第6章 线性空间', topicId: 'aa_space_map', section: '第6章 补充题（1–5题）', task: '学习184页，做1-5题.', focus: false, exercise: true },
+        { day: 41, pages: 'P185-196', chapter: '第7章 线性变换', topicId: 'aa_space_map', section: '§1 线性变换的定义 / §2 线性变换的运算 / §3 线性变换的矩阵', task: '学习185-196页，注意相似的推理过程！', focus: true, exercise: false },
+        { day: 42, pages: 'P196-207', chapter: '第7章 线性变换', topicId: 'aa_jordan_spec', section: '§4 特征值与特征向量 / §5 对角矩阵', task: '学习196-207页，注意第4节干货非常多！', focus: true, exercise: false },
+        { day: 43, pages: 'P207-213', chapter: '第7章 线性变换', topicId: 'aa_jordan_spec', section: '§6 线性变换的值域与核 / §7 不变子空间', task: '学习207-213页，注意不变子空间是本章最重要的知识点.', focus: true, exercise: false },
+        { day: 44, pages: 'P213-219', chapter: '第7章 线性变换', topicId: 'aa_jordan_spec', section: '§8 若尔当(Jordan)标准形介绍 / §9 最小多项式', task: '学习213-219页，注意最小多项式非常重要.', focus: true, exercise: false },
+        { day: 45, pages: 'P219-220', chapter: '第7章 线性变换', topicId: 'aa_jordan_spec', section: '第7章 习题（1–8题）', task: '学习219-220页，做1-8题.', focus: false, exercise: true },
+        { day: 46, pages: 'P220-221', chapter: '第7章 线性变换', topicId: 'aa_jordan_spec', section: '第7章 习题（9–18题）', task: '学习220-221页，做9-18题.', focus: false, exercise: true },
+        { day: 47, pages: 'P221-222', chapter: '第7章 线性变换', topicId: 'aa_jordan_spec', section: '第7章 习题（19–27题）', task: '学习221-222页，做19-27题.', focus: false, exercise: true },
+        { day: 48, pages: 'P223', chapter: '第7章 线性变换', topicId: 'aa_jordan_spec', section: '第7章 补充题（1–6题）', task: '学习223页，做1-6题.', focus: false, exercise: true },
+        { day: 49, pages: 'P223', chapter: '第7章 线性变换', topicId: 'aa_jordan_spec', section: '第7章 补充题（7–11题）', task: '学习223页，做7-11题.', focus: false, exercise: true },
+        { day: 50, pages: 'P224-231', chapter: '第8章 λ-矩阵', topicId: 'aa_jordan_spec', section: '§1 λ-矩阵 / §2 λ-矩阵在初等变换下的标准形 / §3 不变因子', task: '学习224-231页.', focus: false, exercise: false },
+        { day: 51, pages: 'P231-235', chapter: '第8章 λ-矩阵', topicId: 'aa_jordan_spec', section: '§4 矩阵相似的条件 / §5 初等因子', task: '学习231-235页.', focus: false, exercise: false },
+        { day: 52, pages: 'P236-242', chapter: '第8章 λ-矩阵', topicId: 'aa_jordan_spec', section: '§6 若尔当标准形的理论推导 / §7 矩阵的有理标准形', task: '学习236-242页，本章重点就是了解矩阵的若尔当标准形，进而深入理解矩阵的相似.', focus: true, exercise: false },
+        { day: 53, pages: 'P242-243', chapter: '第8章 λ-矩阵', topicId: 'aa_jordan_spec', section: '第8章 习题（1–3题）', task: '学习242-243页，做1-3题.', focus: false, exercise: true },
+        { day: 54, pages: 'P243-244', chapter: '第8章 λ-矩阵', topicId: 'aa_jordan_spec', section: '第8章 习题（4–7题） / 补充题', task: '学习243-244页，做4-7题与补充题.', focus: false, exercise: true },
+        { day: 55, pages: 'P245-253', chapter: '第9章 欧氏空间', topicId: 'aa_euclid_quad', section: '§1 定义与基本性质 / §2 标准正交基', task: '学习245-253页，注意第1节的干货很多！', focus: true, exercise: false },
+        { day: 56, pages: 'P253-257', chapter: '第9章 欧氏空间', topicId: 'aa_euclid_quad', section: '§3 同构 / §4 正交变换 / §5 子空间', task: '学习253-257页，注意线性空间的同构与欧氏空间同构的区别，重视正交变换.', focus: true, exercise: false },
+        { day: 57, pages: 'P257-263', chapter: '第9章 欧氏空间', topicId: 'aa_euclid_quad', section: '§6 实对称矩阵的标准形', task: '学习257-263页，注意第6节是本章最重要的一节！', focus: true, exercise: false },
+        { day: 58, pages: 'P263-268', chapter: '第9章 欧氏空间', topicId: 'aa_euclid_quad', section: '§7 向量到子空间的距离·最小二乘法 / §8 酉空间介绍', task: '学习263-268页.', focus: false, exercise: false },
+        { day: 59, pages: 'P268', chapter: '第9章 欧氏空间', topicId: 'aa_euclid_quad', section: '第9章 习题（1–9题）', task: '学习268页，做1-9题.', focus: false, exercise: true },
+        { day: 60, pages: 'P268-269', chapter: '第9章 欧氏空间', topicId: 'aa_euclid_quad', section: '第9章 习题（10–17题）', task: '学习268-269页，做10-17题.', focus: false, exercise: true },
+        { day: 61, pages: 'P270', chapter: '第9章 欧氏空间', topicId: 'aa_euclid_quad', section: '第9章 习题（18–27题）', task: '学习270页，做18-27题.', focus: false, exercise: true },
+        { day: 62, pages: 'P270-271', chapter: '第9章 欧氏空间', topicId: 'aa_euclid_quad', section: '第9章 补充题（1–8题）', task: '学习270-271页，做1-8题.', focus: false, exercise: true },
+        { day: 63, pages: 'P271', chapter: '第9章 欧氏空间', topicId: 'aa_euclid_quad', section: '第9章 补充题（9–14题）', task: '学习271页，做9-14题.', focus: false, exercise: true },
+        { day: 64, pages: 'P272-276', chapter: '第10章 双线性函数', topicId: 'aa_space_map', section: '§1 线性函数 / §2 对偶空间', task: '学习272-276页，注意对偶空间对研究生的学习非常重要！', focus: true, exercise: false },
+        { day: 65, pages: 'P276-282', chapter: '第10章 双线性函数', topicId: 'aa_euclid_quad', section: '§3 双线性函数 / §4 辛空间', task: '学习276-282页，注意双线性函数是对内积的进一步深化.', focus: true, exercise: false },
+        { day: 66, pages: 'P286-287', chapter: '第10章 双线性函数', topicId: 'aa_euclid_quad', section: '第10章 习题（1–10题）', task: '学习286-287页，做1-10题.', focus: false, exercise: true },
+        { day: 67, pages: 'P287-288', chapter: '第10章 双线性函数', topicId: 'aa_euclid_quad', section: '第10章 习题（11–18题）', task: '学习287-288页，做11-18题.', focus: false, exercise: true },
+        { day: 68, pages: 'P289-290', chapter: '第10章 双线性函数', topicId: 'aa_euclid_quad', section: '全书总习题（1–13题）', task: '学习289-290页，做1-13题.', focus: false, exercise: true },
+        { day: 69, pages: 'P290-291', chapter: '第10章 双线性函数', topicId: 'aa_euclid_quad', section: '全书总习题（14–25题）', task: '学习290-291页，做14-25题.', focus: false, exercise: true },
+        { day: 70, pages: 'P292', chapter: '第10章 双线性函数', topicId: 'aa_euclid_quad', section: '全书总习题（26–40题）', task: '学习292页，做26-40题.', focus: false, exercise: true }
       ];
 
       const ANALYSIS_114_DAYS = [
-        { day: 1, vol: 'vol1', pages: '上册 P1-8', block: '板块(i) 极限与连续', task: '学习1-8页，重点了解确界定义与性质.', focus: true, summary: false },
-        { day: 2, vol: 'vol1', pages: '上册 P9-18', block: '板块(i) 极限与连续', task: '学习9-18页，需牢记三角函数的和差化积与积化和差公式.', focus: true, summary: false },
-        { day: 3, vol: 'vol1', pages: '上册 P19-20', block: '板块(i) 极限与连续', task: '学习19-20页，做第一章总练习题.', focus: false, summary: true },
-        { day: 4, vol: 'vol1', pages: '上册 P21-26', block: '板块(i) 极限与连续', task: '学习21-26页.', focus: false, summary: false },
-        { day: 5, vol: 'vol1', pages: '上册 P27-32', block: '板块(i) 极限与连续', task: '学习27-32页.', focus: false, summary: false },
-        { day: 6, vol: 'vol1', pages: '上册 P33-38', block: '板块(i) 极限与连续', task: '学习33-38页，重视单调有界原理.', focus: true, summary: false },
-        { day: 7, vol: 'vol1', pages: '上册 P39-40', block: '板块(i) 极限与连续', task: '学习39-40页，做第二章总练习题.', focus: false, summary: true },
-        { day: 8, vol: 'vol1', pages: '上册 P41-46', block: '板块(i) 极限与连续', task: '学习41-46页.', focus: false, summary: false },
-        { day: 9, vol: 'vol1', pages: '上册 P46-50', block: '板块(i) 极限与连续', task: '学习46-50页.', focus: false, summary: false },
-        { day: 10, vol: 'vol1', pages: '上册 P50-56', block: '板块(i) 极限与连续', task: '学习50-56页，两节内容都比较少.', focus: false, summary: false },
-        { day: 11, vol: 'vol1', pages: '上册 P56-63', block: '板块(i) 极限与连续', task: '学习56-63页.', focus: false, summary: false },
-        { day: 12, vol: 'vol1', pages: '上册 P63-64', block: '板块(i) 极限与连续', task: '学习63-64页，做第三章总练习题.', focus: false, summary: true },
-        { day: 13, vol: 'vol1', pages: '上册 P65-69', block: '板块(i) 极限与连续', task: '学习65-69页.', focus: false, summary: false },
-        { day: 14, vol: 'vol1', pages: '上册 P70-77', block: '板块(i) 极限与连续', task: '学习70-77页，重点学习一致连续对应的定义、定理及例题.', focus: true, summary: false },
-        { day: 15, vol: 'vol1', pages: '上册 P77-80', block: '板块(i) 极限与连续', task: '学习77-80页，做第二节习题，并学习第三节.', focus: false, summary: false },
-        { day: 16, vol: 'vol1', pages: '上册 P81-82', block: '板块(i) 极限与连续', task: '学习81-82页，做第四章总练习题.', focus: false, summary: true },
-        { day: 17, vol: 'vol1', pages: '上册 P83-89', block: '板块(ii) 一元微积分与中值', task: '学习83-89页，区别于高中，要重视导数的定义.', focus: true, summary: false },
-        { day: 18, vol: 'vol1', pages: '上册 P90-96', block: '板块(ii) 一元微积分与中值', task: '学习90-96页，课后题中关于求导的计算题，可以做适当删减，没必要全做.', focus: false, summary: false },
-        { day: 19, vol: 'vol1', pages: '上册 P97-99', block: '板块(ii) 一元微积分与中值', task: '学习97-99页.', focus: false, summary: false },
-        { day: 20, vol: 'vol1', pages: '上册 P100-104', block: '板块(ii) 一元微积分与中值', task: '学习100-104页，要积累常见函数的高阶导数公式.', focus: true, summary: false },
-        { day: 21, vol: 'vol1', pages: '上册 P104-109', block: '板块(ii) 一元微积分与中值', task: '学习104-109页，本节主要理解微分的概念，习题可以不做.', focus: false, summary: false },
-        { day: 22, vol: 'vol1', pages: '上册 P110', block: '板块(ii) 一元微积分与中值', task: '学习110页，做第五章总练习题.', focus: false, summary: true },
-        { day: 23, vol: 'vol1', pages: '上册 P111-116', block: '板块(ii) 一元微积分与中值', task: '学习111-116页，第六章重点很多，务必认真学习.', focus: true, summary: false },
-        { day: 24, vol: 'vol1', pages: '上册 P117-125', block: '板块(ii) 一元微积分与中值', task: '学习117-125页.', focus: false, summary: false },
-        { day: 25, vol: 'vol1', pages: '上册 P125-132', block: '板块(ii) 一元微积分与中值', task: '学习125-132页，泰勒定理是一元微分学的顶峰，务必认真学习.', focus: true, summary: false },
-        { day: 26, vol: 'vol1', pages: '上册 P132-137', block: '板块(ii) 一元微积分与中值', task: '学习132-137页，本节可略过部分应用题.', focus: false, summary: false },
-        { day: 27, vol: 'vol1', pages: '上册 P137-143', block: '板块(ii) 一元微积分与中值', task: '学习137-143页，凹凸性性质极多，课下需要多总结.', focus: true, summary: false },
-        { day: 28, vol: 'vol1', pages: '上册 P143-147', block: '板块(ii) 一元微积分与中值', task: '学习143-147页，最后两节内容较少，可以留出来时间复习前面几节的重点内容.', focus: false, summary: false },
-        { day: 29, vol: 'vol1', pages: '上册 P147-149', block: '板块(ii) 一元微积分与中值', task: '学习147-149页，做总练习题.', focus: false, summary: true },
-        { day: 30, vol: 'vol1', pages: '上册 第6章总结', block: '板块(ii) 一元微积分与中值', task: '总结第六章的重点知识.', focus: true, summary: true },
-        { day: 31, vol: 'vol1', pages: '上册 P150-155', block: '板块(i) 极限与连续', task: '学习150-155页，第七章（实数完备性）内容并不多，建议认真学习.', focus: true, summary: false },
-        { day: 32, vol: 'vol1', pages: '上册 P156-159', block: '板块(i) 极限与连续', task: '学习156-159页.', focus: false, summary: false },
-        { day: 33, vol: 'vol1', pages: '上册 P160', block: '板块(i) 极限与连续', task: '学习160页，做第七章总练习题.', focus: false, summary: true },
-        { day: 34, vol: 'vol1', pages: '上册 P161-166', block: '板块(ii) 一元微积分与中值', task: '学习161-166页，不定积分需要多练，因为以后经常用！', focus: true, summary: false },
-        { day: 35, vol: 'vol1', pages: '上册 P167-174', block: '板块(ii) 一元微积分与中值', task: '学习167-174页，本节需总结常用不定积分公式.', focus: true, summary: false },
-        { day: 36, vol: 'vol1', pages: '上册 P175-182', block: '板块(ii) 一元微积分与中值', task: '学习175-182页，继续做第二节的习题，并学习第三节的知识点.', focus: false, summary: false },
-        { day: 37, vol: 'vol1', pages: '上册 P183-184', block: '板块(ii) 一元微积分与中值', task: '学习183-184页，做第三节习题.', focus: false, summary: false },
-        { day: 38, vol: 'vol1', pages: '上册 P184-185', block: '板块(ii) 一元微积分与中值', task: '学习184-185页，做第八章总练习题.', focus: false, summary: true },
-        { day: 39, vol: 'vol1', pages: '上册 P186-192', block: '板块(ii) 一元微积分与中值', task: '学习186-192页，学习两节.', focus: false, summary: false },
-        { day: 40, vol: 'vol1', pages: '上册 P193-198', block: '板块(ii) 一元微积分与中值', task: '学习193-198页，要学习证明可积性的语言.', focus: true, summary: false },
-        { day: 41, vol: 'vol1', pages: '上册 P198-205', block: '板块(ii) 一元微积分与中值', task: '学习198-205页，要特别重视各类积分不等式.', focus: true, summary: false },
-        { day: 42, vol: 'vol1', pages: '上册 P205-213', block: '板块(ii) 一元微积分与中值', task: '学习205-213页，高度重视定积分的计算技巧.', focus: true, summary: false },
-        { day: 43, vol: 'vol1', pages: '上册 P214', block: '板块(ii) 一元微积分与中值', task: '学习214页，继续做第五节习题.', focus: false, summary: false },
-        { day: 44, vol: 'vol1', pages: '上册 P215-220', block: '板块(ii) 一元微积分与中值', task: '学习215-220页，了解可积的三个重要条件.', focus: true, summary: false },
-        { day: 45, vol: 'vol1', pages: '上册 P220-221', block: '板块(ii) 一元微积分与中值', task: '学习220-221页，做第九章总练习题.', focus: false, summary: true },
-        { day: 46, vol: 'vol1', pages: '上册 P222-225', block: '板块(ii) 一元微积分与中值', task: '学习222-225页，第十章重点是记忆公式，同时通过课后题提升积分计算能力.', focus: true, summary: false },
-        { day: 47, vol: 'vol1', pages: '上册 P225-229', block: '板块(ii) 一元微积分与中值', task: '学习225-229页.', focus: false, summary: false },
-        { day: 48, vol: 'vol1', pages: '上册 P229-235', block: '板块(ii) 一元微积分与中值', task: '学习229-235页.', focus: false, summary: false },
-        { day: 49, vol: 'vol1', pages: '上册 P236-239', block: '板块(ii) 一元微积分与中值', task: '学习236-239页.', focus: false, summary: false },
-        { day: 50, vol: 'vol1', pages: '上册 P239-246', block: '板块(ii) 一元微积分与中值', task: '学习239-246页，第六节可以跳过.', focus: false, summary: false },
-        { day: 51, vol: 'vol1', pages: '上册 P247-252', block: '板块(iii) 反常积分与级数/含参', task: '学习247-252页，要总结课后题的结论和反例.', focus: true, summary: false },
-        { day: 52, vol: 'vol1', pages: '上册 P252-258', block: '板块(iii) 反常积分与级数/含参', task: '学习252-258页，重视比较原则和阿贝尔与狄利克雷判别法.', focus: true, summary: false },
-        { day: 53, vol: 'vol1', pages: '上册 P258-261', block: '板块(iii) 反常积分与级数/含参', task: '学习258-261页.', focus: false, summary: false },
-        { day: 54, vol: 'vol1', pages: '上册 P261-262', block: '板块(iii) 反常积分与级数/含参', task: '学习261-262页，做第十一章总练习题.', focus: false, summary: true },
-        { day: 55, vol: 'vol1', pages: '上册 总结休整', block: '板块(iii) 反常积分与级数/含参', task: '休息一天，对上册进行简单总结. 明天开始学习下册.', focus: true, summary: true },
-        { day: 56, vol: 'vol2', pages: '下册 P1-6', block: '板块(iii) 反常积分与级数/含参', task: '学习1-6页，了解数项级数与数列的关系.', focus: false, summary: false },
-        { day: 57, vol: 'vol2', pages: '下册 P6-15', block: '板块(iii) 反常积分与级数/含参', task: '学习6-15页，总结正项级数各种判别收敛的方法，特别重视最基本的比较原则.', focus: true, summary: false },
-        { day: 58, vol: 'vol2', pages: '下册 P15-16', block: '板块(iii) 反常积分与级数/含参', task: '学习15-16页，做第二节习题.', focus: false, summary: false },
-        { day: 59, vol: 'vol2', pages: '下册 P17-23', block: '板块(iii) 反常积分与级数/含参', task: '学习17-23页，重视阿贝尔与狄利克雷判别法.', focus: true, summary: false },
-        { day: 60, vol: 'vol2', pages: '下册 P24', block: '板块(iii) 反常积分与级数/含参', task: '学习24页，做第十二章总练习题.', focus: false, summary: true },
-        { day: 61, vol: 'vol2', pages: '下册 P25-32', block: '板块(iii) 反常积分与级数/含参', task: '学习25-32页，深入理解一致收敛的含义.', focus: true, summary: false },
-        { day: 62, vol: 'vol2', pages: '下册 P33-34', block: '板块(iii) 反常积分与级数/含参', task: '学习33-34页，做第一节习题.', focus: false, summary: false },
-        { day: 63, vol: 'vol2', pages: '下册 P34-40', block: '板块(iii) 反常积分与级数/含参', task: '学习34-40页，熟练定理的证明与应用.', focus: true, summary: false },
-        { day: 64, vol: 'vol2', pages: '下册 P40', block: '板块(iii) 反常积分与级数/含参', task: '学习40页，做第十三章总练习题.', focus: false, summary: true },
-        { day: 65, vol: 'vol2', pages: '下册 第13章复盘', block: '板块(iii) 反常积分与级数/含参', task: '对十三章进行查漏补缺.', focus: true, summary: true },
-        { day: 66, vol: 'vol2', pages: '下册 P41-47', block: '板块(iii) 反常积分与级数/含参', task: '学习41-47页，了解幂级数的特殊之处.', focus: false, summary: false },
-        { day: 67, vol: 'vol2', pages: '下册 P48-49', block: '板块(iii) 反常积分与级数/含参', task: '学习48-49页，做第一节习题.', focus: false, summary: false },
-        { day: 68, vol: 'vol2', pages: '下册 P49-56', block: '板块(iii) 反常积分与级数/含参', task: '学习49-56页，课后题做不完可放到明天.', focus: false, summary: false },
-        { day: 69, vol: 'vol2', pages: '下册 P57-58', block: '板块(iii) 反常积分与级数/含参', task: '学习57-58页，了解欧拉公式，棣莫弗公式.', focus: true, summary: false },
-        { day: 70, vol: 'vol2', pages: '下册 P59', block: '板块(iii) 反常积分与级数/含参', task: '学习59页，做第十四章总练习题. 幂级数要特别注意端点问题.', focus: true, summary: true },
-        { day: 71, vol: 'vol2', pages: '下册 P60-68', block: '板块(iii) 反常积分与级数/含参', task: '学习60-68页，傅里叶级数要记公式，还要多算.', focus: true, summary: false },
-        { day: 72, vol: 'vol2', pages: '下册 P69-75', block: '板块(iii) 反常积分与级数/含参', task: '学习69-75页，要灵活应用奇偶性和对称性计算傅里叶系数.', focus: true, summary: false },
-        { day: 73, vol: 'vol2', pages: '下册 P75-80', block: '板块(iii) 反常积分与级数/含参', task: '学习75-80页，重点了解贝塞尔不等式和帕塞瓦尔等式，记忆黎曼-勒贝格定理.', focus: true, summary: false },
-        { day: 74, vol: 'vol2', pages: '下册 P80-81', block: '板块(iii) 反常积分与级数/含参', task: '学习80-81页，做第十五章总练习题.', focus: false, summary: true },
-        { day: 75, vol: 'vol2', pages: '下册 P82-89', block: '板块(iv) 多元微积分与隐函数', task: '学习82-89页.', focus: false, summary: false },
-        { day: 76, vol: 'vol2', pages: '下册 P89-95', block: '板块(iv) 多元微积分与隐函数', task: '学习89-95页，重点是重极限与累次极限的区别.', focus: true, summary: false },
-        { day: 77, vol: 'vol2', pages: '下册 P96-100', block: '板块(iv) 多元微积分与隐函数', task: '学习96-100页，重点掌握关于二元函数连续性的证明.', focus: true, summary: false },
-        { day: 78, vol: 'vol2', pages: '下册 P100-101', block: '板块(iv) 多元微积分与隐函数', task: '学习100-101页，做第十六章总练习题.', focus: false, summary: true },
-        { day: 79, vol: 'vol2', pages: '下册 P102-110', block: '板块(iv) 多元微积分与隐函数', task: '学习102-110页，重点牢记二元函数可微性的定义.', focus: true, summary: false },
-        { day: 80, vol: 'vol2', pages: '下册 P110-111', block: '板块(iv) 多元微积分与隐函数', task: '学习110-111页，做第一节习题.', focus: false, summary: false },
-        { day: 81, vol: 'vol2', pages: '下册 P112-118', block: '板块(iv) 多元微积分与隐函数', task: '学习112-118页，本节要多算. 时间不够可将部分习题放在明天.', focus: false, summary: false },
-        { day: 82, vol: 'vol2', pages: '下册 P118-121', block: '板块(iv) 多元微积分与隐函数', task: '学习118-121页.', focus: false, summary: false },
-        { day: 83, vol: 'vol2', pages: '下册 P121-132', block: '板块(iv) 多元微积分与隐函数', task: '学习121-132页，本节内容较多，课后题可放在明天.', focus: false, summary: false },
-        { day: 84, vol: 'vol2', pages: '下册 P132-134', block: '板块(iv) 多元微积分与隐函数', task: '学习132-134页，做第四节习题.', focus: false, summary: false },
-        { day: 85, vol: 'vol2', pages: '下册 P134-135', block: '板块(iv) 多元微积分与隐函数', task: '学习134-135页，做第十七章总练习题.', focus: false, summary: true },
-        { day: 86, vol: 'vol2', pages: '下册 P136-143', block: '板块(iv) 多元微积分与隐函数', task: '学习136-143页，注意隐函数一章重点在于求导数或偏导数，再加以应用.', focus: true, summary: false },
-        { day: 87, vol: 'vol2', pages: '下册 P144-150', block: '板块(iv) 多元微积分与隐函数', task: '学习144-150页，重视变量替换问题.', focus: true, summary: false },
-        { day: 88, vol: 'vol2', pages: '下册 P150-155', block: '板块(iv) 多元微积分与隐函数', task: '学习150-155页，要通过切向量和法向量巧记公式.', focus: true, summary: false },
-        { day: 89, vol: 'vol2', pages: '下册 P155-161', block: '板块(iv) 多元微积分与隐函数', task: '学习155-161页，条件极值在考研中频繁出现，请总结其中求解方程组的方法.', focus: true, summary: false },
-        { day: 90, vol: 'vol2', pages: '下册 P161-162', block: '板块(iv) 多元微积分与隐函数', task: '学习161-162页，做第十八章总练习题.', focus: false, summary: true },
-        { day: 91, vol: 'vol2', pages: '下册 P163-168', block: '板块(iii) 反常积分与级数/含参', task: '学习163-168页，含参量积分计算和理论都非常繁琐，可以多给点时间学习.', focus: true, summary: false },
-        { day: 92, vol: 'vol2', pages: '下册 P168-169', block: '板块(iii) 反常积分与级数/含参', task: '学习168-169页，做第一节习题.', focus: false, summary: false },
-        { day: 93, vol: 'vol2', pages: '下册 P169-177', block: '板块(iii) 反常积分与级数/含参', task: '学习169-177页，认真掌握一致收敛的证明，同时充分重视课本上的例题.', focus: true, summary: false },
-        { day: 94, vol: 'vol2', pages: '下册 P178-179', block: '板块(iii) 反常积分与级数/含参', task: '学习178-179页，做第二节习题.', focus: false, summary: false },
-        { day: 95, vol: 'vol2', pages: '下册 P179-183', block: '板块(iii) 反常积分与级数/含参', task: '学习179-183页，掌握欧拉积分的各种性质.', focus: true, summary: false },
-        { day: 96, vol: 'vol2', pages: '下册 P183-184', block: '板块(iii) 反常积分与级数/含参', task: '学习183-184页，做第十九章总练习题.', focus: false, summary: true },
-        { day: 97, vol: 'vol2', pages: '下册 第19章总结', block: '板块(iii) 反常积分与级数/含参', task: '总结第十九章（含参量积分）主要内容.', focus: true, summary: true },
-        { day: 98, vol: 'vol2', pages: '下册 P185-189', block: '板块(v) 重积分与曲线曲面积分', task: '学习185-189页.', focus: false, summary: false },
-        { day: 99, vol: 'vol2', pages: '下册 P190-196', block: '板块(v) 重积分与曲线曲面积分', task: '学习190-196页.', focus: false, summary: false },
-        { day: 100, vol: 'vol2', pages: '下册 P197', block: '板块(v) 重积分与曲线曲面积分', task: '学习197页，做第二十章总练习题.', focus: false, summary: true },
-        { day: 101, vol: 'vol2', pages: '下册 P198-204', block: '板块(v) 重积分与曲线曲面积分', task: '学习198-204页.', focus: false, summary: false },
-        { day: 102, vol: 'vol2', pages: '下册 P204-209', block: '板块(v) 重积分与曲线曲面积分', task: '学习204-209页.', focus: false, summary: false },
-        { day: 103, vol: 'vol2', pages: '下册 P209-215', block: '板块(v) 重积分与曲线曲面积分', task: '学习209-215页，格林公式是本章重点，学习本节内容并回顾第二十章.', focus: true, summary: false },
-        { day: 104, vol: 'vol2', pages: '下册 P216-217', block: '板块(v) 重积分与曲线曲面积分', task: '学习216-217页，做第三节习题.', focus: false, summary: false },
-        { day: 105, vol: 'vol2', pages: '下册 P217-224', block: '板块(v) 重积分与曲线曲面积分', task: '学习217-224页，注意，重积分的计算方法主要是化为累次积分和变量变换.', focus: true, summary: false },
-        { day: 106, vol: 'vol2', pages: '下册 P224-225', block: '板块(v) 重积分与曲线曲面积分', task: '学习224-225页，做第四节题目.', focus: false, summary: false },
-        { day: 107, vol: 'vol2', pages: '下册 P226-234', block: '板块(v) 重积分与曲线曲面积分', task: '学习226-234页，注意对比二重积分与三重积分的相似之处. 同时总结各类积分区域处理方法.', focus: true, summary: false },
-        { day: 108, vol: 'vol2', pages: '下册 P235-242', block: '板块(v) 重积分与曲线曲面积分', task: '学习235-242页，重点掌握曲面面积计算公式.', focus: true, summary: false },
-        { day: 109, vol: 'vol2', pages: '下册 P242-256', block: '板块(v) 重积分与曲线曲面积分', task: '学习242-256页，最后三节可根据自身需要选择性学习.', focus: false, summary: false },
-        { day: 110, vol: 'vol2', pages: '下册 P257-258', block: '板块(v) 重积分与曲线曲面积分', task: '学习257-258页，做第二十一章总练习题.', focus: false, summary: true },
-        { day: 111, vol: 'vol2', pages: '下册 P259-262', block: '板块(v) 重积分与曲线曲面积分', task: '学习259-262页.', focus: false, summary: false },
-        { day: 112, vol: 'vol2', pages: '下册 P262-269', block: '板块(v) 重积分与曲线曲面积分', task: '学习262-269页.', focus: false, summary: false },
-        { day: 113, vol: 'vol2', pages: '下册 P270-275', block: '板块(v) 重积分与曲线曲面积分', task: '学习270-275页，第三节是本章重点，请将高斯公式与格林公式进行比较.', focus: true, summary: false },
-        { day: 114, vol: 'vol2', pages: '下册 P276-284', block: '板块(v) 重积分与曲线曲面积分', task: '学习276-284页，场了解一下定义即可，主要是做第二十二章总练习题.', focus: false, summary: true }
+        { day: 1, vol: 'vol1', pages: '上册 P1-8', block: '板块(i) 极限与连续', chapter: '第1章 实数集与函数', topicId: 'ma_limit', section: '§1 实数 / §2 数集·确界原理', task: '学习1-8页，重点了解确界定义与性质.', focus: true, summary: false },
+        { day: 2, vol: 'vol1', pages: '上册 P9-18', block: '板块(i) 极限与连续', chapter: '第1章 实数集与函数', topicId: 'ma_cont', section: '§3 函数概念 / §4 具有某些特性的函数', task: '学习9-18页，需牢记三角函数的和差化积与积化和差公式.', focus: true, summary: false },
+        { day: 3, vol: 'vol1', pages: '上册 P19-20', block: '板块(i) 极限与连续', chapter: '第1章 实数集与函数', topicId: 'ma_cont', section: '第1章 总练习题', task: '学习19-20页，做第一章总练习题.', focus: false, summary: true },
+        { day: 4, vol: 'vol1', pages: '上册 P21-26', block: '板块(i) 极限与连续', chapter: '第2章 数列极限', topicId: 'ma_limit', section: '§1 数列极限概念', task: '学习21-26页.', focus: false, summary: false },
+        { day: 5, vol: 'vol1', pages: '上册 P27-32', block: '板块(i) 极限与连续', chapter: '第2章 数列极限', topicId: 'ma_limit', section: '§2 收敛数列的性质', task: '学习27-32页.', focus: false, summary: false },
+        { day: 6, vol: 'vol1', pages: '上册 P33-38', block: '板块(i) 极限与连续', chapter: '第2章 数列极限', topicId: 'ma_limit', section: '§3 数列极限存在的条件', task: '学习33-38页，重视单调有界原理.', focus: true, summary: false },
+        { day: 7, vol: 'vol1', pages: '上册 P39-40', block: '板块(i) 极限与连续', chapter: '第2章 数列极限', topicId: 'ma_limit', section: '第2章 总练习题', task: '学习39-40页，做第二章总练习题.', focus: false, summary: true },
+        { day: 8, vol: 'vol1', pages: '上册 P41-46', block: '板块(i) 极限与连续', chapter: '第3章 函数极限', topicId: 'ma_limit', section: '§1 函数极限概念', task: '学习41-46页.', focus: false, summary: false },
+        { day: 9, vol: 'vol1', pages: '上册 P46-50', block: '板块(i) 极限与连续', chapter: '第3章 函数极限', topicId: 'ma_limit', section: '§2 函数极限的性质', task: '学习46-50页.', focus: false, summary: false },
+        { day: 10, vol: 'vol1', pages: '上册 P50-56', block: '板块(i) 极限与连续', chapter: '第3章 函数极限', topicId: 'ma_limit', section: '§3 函数极限存在的条件 / §4 两个重要的极限', task: '学习50-56页，两节内容都比较少.', focus: false, summary: false },
+        { day: 11, vol: 'vol1', pages: '上册 P56-63', block: '板块(i) 极限与连续', chapter: '第3章 函数极限', topicId: 'ma_limit', section: '§5 无穷小量与无穷大量', task: '学习56-63页.', focus: false, summary: false },
+        { day: 12, vol: 'vol1', pages: '上册 P63-64', block: '板块(i) 极限与连续', chapter: '第3章 函数极限', topicId: 'ma_limit', section: '第3章 总练习题', task: '学习63-64页，做第三章总练习题.', focus: false, summary: true },
+        { day: 13, vol: 'vol1', pages: '上册 P65-69', block: '板块(i) 极限与连续', chapter: '第4章 函数的连续性', topicId: 'ma_cont', section: '§1 连续性概念', task: '学习65-69页.', focus: false, summary: false },
+        { day: 14, vol: 'vol1', pages: '上册 P70-77', block: '板块(i) 极限与连续', chapter: '第4章 函数的连续性', topicId: 'ma_cont', section: '§2 连续函数的性质（局部性质、闭区间性质、一致连续性）', task: '学习70-77页，重点学习一致连续对应的定义、定理及例题.', focus: true, summary: false },
+        { day: 15, vol: 'vol1', pages: '上册 P77-80', block: '板块(i) 极限与连续', chapter: '第4章 函数的连续性', topicId: 'ma_cont', section: '§2 习题 / §3 初等函数的连续性', task: '学习77-80页，做第二节习题，并学习第三节.', focus: false, summary: false },
+        { day: 16, vol: 'vol1', pages: '上册 P81-82', block: '板块(i) 极限与连续', chapter: '第4章 函数的连续性', topicId: 'ma_cont', section: '第4章 总练习题', task: '学习81-82页，做第四章总练习题.', focus: false, summary: true },
+        { day: 17, vol: 'vol1', pages: '上册 P83-89', block: '板块(ii) 一元微积分与中值', chapter: '第5章 导数和微分', topicId: 'ma_diff', section: '§1 导数的概念', task: '学习83-89页，区别于高中，要重视导数的定义.', focus: true, summary: false },
+        { day: 18, vol: 'vol1', pages: '上册 P90-96', block: '板块(ii) 一元微积分与中值', chapter: '第5章 导数和微分', topicId: 'ma_diff', section: '§2 求导法则', task: '学习90-96页，课后题中关于求导的计算题，可以做适当删减，没必要全做.', focus: false, summary: false },
+        { day: 19, vol: 'vol1', pages: '上册 P97-99', block: '板块(ii) 一元微积分与中值', chapter: '第5章 导数和微分', topicId: 'ma_diff', section: '§3 参变量函数的导数', task: '学习97-99页.', focus: false, summary: false },
+        { day: 20, vol: 'vol1', pages: '上册 P100-104', block: '板块(ii) 一元微积分与中值', chapter: '第5章 导数和微分', topicId: 'ma_diff', section: '§4 高阶导数', task: '学习100-104页，要积累常见函数的高阶导数公式.', focus: true, summary: false },
+        { day: 21, vol: 'vol1', pages: '上册 P104-109', block: '板块(ii) 一元微积分与中值', chapter: '第5章 导数和微分', topicId: 'ma_diff', section: '§5 微分', task: '学习104-109页，本节主要理解微分的概念，习题可以不做.', focus: false, summary: false },
+        { day: 22, vol: 'vol1', pages: '上册 P110', block: '板块(ii) 一元微积分与中值', chapter: '第5章 导数和微分', topicId: 'ma_diff', section: '第5章 总练习题', task: '学习110页，做第五章总练习题.', focus: false, summary: true },
+        { day: 23, vol: 'vol1', pages: '上册 P111-116', block: '板块(ii) 一元微积分与中值', chapter: '第6章 微分中值定理及其应用', topicId: 'ma_diff', section: '§1 拉格朗日定理和函数的单调性', task: '学习111-116页，第六章重点很多，务必认真学习.', focus: true, summary: false },
+        { day: 24, vol: 'vol1', pages: '上册 P117-125', block: '板块(ii) 一元微积分与中值', chapter: '第6章 微分中值定理及其应用', topicId: 'ma_diff', section: '§2 柯西中值定理和不定式极限', task: '学习117-125页.', focus: false, summary: false },
+        { day: 25, vol: 'vol1', pages: '上册 P125-132', block: '板块(ii) 一元微积分与中值', chapter: '第6章 微分中值定理及其应用', topicId: 'ma_diff', section: '§3 泰勒公式', task: '学习125-132页，泰勒定理是一元微分学的顶峰，务必认真学习.', focus: true, summary: false },
+        { day: 26, vol: 'vol1', pages: '上册 P132-137', block: '板块(ii) 一元微积分与中值', chapter: '第6章 微分中值定理及其应用', topicId: 'ma_diff', section: '§4 函数的极值与最大(小)值', task: '学习132-137页，本节可略过部分应用题.', focus: false, summary: false },
+        { day: 27, vol: 'vol1', pages: '上册 P137-143', block: '板块(ii) 一元微积分与中值', chapter: '第6章 微分中值定理及其应用', topicId: 'ma_diff', section: '§5 函数的凸性与拐点', task: '学习137-143页，凹凸性性质极多，课下需要多总结.', focus: true, summary: false },
+        { day: 28, vol: 'vol1', pages: '上册 P143-147', block: '板块(ii) 一元微积分与中值', chapter: '第6章 微分中值定理及其应用', topicId: 'ma_diff', section: '§6 函数图像的讨论 / *§7 方程的近似解', task: '学习143-147页，最后两节内容较少，可以留出来时间复习前面几节的重点内容.', focus: false, summary: false },
+        { day: 29, vol: 'vol1', pages: '上册 P147-149', block: '板块(ii) 一元微积分与中值', chapter: '第6章 微分中值定理及其应用', topicId: 'ma_diff', section: '第6章 总练习题', task: '学习147-149页，做总练习题.', focus: false, summary: true },
+        { day: 30, vol: 'vol1', pages: '上册 第6章总结', block: '板块(ii) 一元微积分与中值', chapter: '第6章 微分中值定理及其应用', topicId: 'ma_diff', section: '第6章 微分中值定理与泰勒公式阶段总结', task: '总结第六章的重点知识.', focus: true, summary: true },
+        { day: 31, vol: 'vol1', pages: '上册 P150-155', block: '板块(i) 极限与连续', chapter: '第7章 实数的完备性', topicId: 'ma_limit', section: '§1 关于实数集完备性的基本定理（区间套、聚点、有限覆盖与等价性）', task: '学习150-155页，第七章（实数完备性）内容并不多，建议认真学习.', focus: true, summary: false },
+        { day: 32, vol: 'vol1', pages: '上册 P156-159', block: '板块(i) 极限与连续', chapter: '第7章 实数的完备性', topicId: 'ma_limit', section: '*§2 上极限和下极限', task: '学习156-159页.', focus: false, summary: false },
+        { day: 33, vol: 'vol1', pages: '上册 P160', block: '板块(i) 极限与连续', chapter: '第7章 实数的完备性', topicId: 'ma_limit', section: '第7章 总练习题', task: '学习160页，做第七章总练习题.', focus: false, summary: true },
+        { day: 34, vol: 'vol1', pages: '上册 P161-166', block: '板块(ii) 一元微积分与中值', chapter: '第8章 不定积分', topicId: 'ma_integral', section: '§1 不定积分概念与基本积分公式', task: '学习161-166页，不定积分需要多练，因为以后经常用！', focus: true, summary: false },
+        { day: 35, vol: 'vol1', pages: '上册 P167-174', block: '板块(ii) 一元微积分与中值', chapter: '第8章 不定积分', topicId: 'ma_integral', section: '§2 换元积分法与分部积分法', task: '学习167-174页，本节需总结常用不定积分公式.', focus: true, summary: false },
+        { day: 36, vol: 'vol1', pages: '上册 P175-182', block: '板块(ii) 一元微积分与中值', chapter: '第8章 不定积分', topicId: 'ma_integral', section: '§2 习题 / §3 有理函数和可化为有理函数的不定积分', task: '学习175-182页，继续做第二节的习题，并学习第三节的知识点.', focus: false, summary: false },
+        { day: 37, vol: 'vol1', pages: '上册 P183-184', block: '板块(ii) 一元微积分与中值', chapter: '第8章 不定积分', topicId: 'ma_integral', section: '§3 有理函数与无理根式不定积分 · 习题', task: '学习183-184页，做第三节习题.', focus: false, summary: false },
+        { day: 38, vol: 'vol1', pages: '上册 P184-185', block: '板块(ii) 一元微积分与中值', chapter: '第8章 不定积分', topicId: 'ma_integral', section: '第8章 总练习题', task: '学习184-185页，做第八章总练习题.', focus: false, summary: true },
+        { day: 39, vol: 'vol1', pages: '上册 P186-192', block: '板块(ii) 一元微积分与中值', chapter: '第9章 定积分', topicId: 'ma_integral', section: '§1 定积分概念 / §2 牛顿-莱布尼茨公式', task: '学习186-192页，学习两节.', focus: false, summary: false },
+        { day: 40, vol: 'vol1', pages: '上册 P193-198', block: '板块(ii) 一元微积分与中值', chapter: '第9章 定积分', topicId: 'ma_integral', section: '§3 可积条件（必要条件、充要条件、可积函数类）', task: '学习193-198页，要学习证明可积性的语言.', focus: true, summary: false },
+        { day: 41, vol: 'vol1', pages: '上册 P198-205', block: '板块(ii) 一元微积分与中值', chapter: '第9章 定积分', topicId: 'ma_integral', section: '§4 定积分的性质（基本性质与积分中值定理）', task: '学习198-205页，要特别重视各类积分不等式.', focus: true, summary: false },
+        { day: 42, vol: 'vol1', pages: '上册 P205-213', block: '板块(ii) 一元微积分与中值', chapter: '第9章 定积分', topicId: 'ma_integral', section: '§5 微积分学基本定理·定积分计算(续)', task: '学习205-213页，高度重视定积分的计算技巧.', focus: true, summary: false },
+        { day: 43, vol: 'vol1', pages: '上册 P214', block: '板块(ii) 一元微积分与中值', chapter: '第9章 定积分', topicId: 'ma_integral', section: '§5 微积分学基本定理与定积分计算 · 习题', task: '学习214页，继续做第五节习题.', focus: false, summary: false },
+        { day: 44, vol: 'vol1', pages: '上册 P215-220', block: '板块(ii) 一元微积分与中值', chapter: '第9章 定积分', topicId: 'ma_integral', section: '*§6 可积性理论补叙（上和与下和、可积充要条件）', task: '学习215-220页，了解可积的三个重要条件.', focus: true, summary: false },
+        { day: 45, vol: 'vol1', pages: '上册 P220-221', block: '板块(ii) 一元微积分与中值', chapter: '第9章 定积分', topicId: 'ma_integral', section: '第9章 总练习题', task: '学习220-221页，做第九章总练习题.', focus: false, summary: true },
+        { day: 46, vol: 'vol1', pages: '上册 P222-225', block: '板块(ii) 一元微积分与中值', chapter: '第10章 定积分的应用', topicId: 'ma_integral', section: '§1 平面图形的面积', task: '学习222-225页，第十章重点是记忆公式，同时通过课后题提升积分计算能力.', focus: true, summary: false },
+        { day: 47, vol: 'vol1', pages: '上册 P225-229', block: '板块(ii) 一元微积分与中值', chapter: '第10章 定积分的应用', topicId: 'ma_integral', section: '§2 由平行截面面积求体积', task: '学习225-229页.', focus: false, summary: false },
+        { day: 48, vol: 'vol1', pages: '上册 P229-235', block: '板块(ii) 一元微积分与中值', chapter: '第10章 定积分的应用', topicId: 'ma_integral', section: '§3 平面曲线的弧长与曲率', task: '学习229-235页.', focus: false, summary: false },
+        { day: 49, vol: 'vol1', pages: '上册 P236-239', block: '板块(ii) 一元微积分与中值', chapter: '第10章 定积分的应用', topicId: 'ma_integral', section: '§4 旋转曲面的面积', task: '学习236-239页.', focus: false, summary: false },
+        { day: 50, vol: 'vol1', pages: '上册 P239-246', block: '板块(ii) 一元微积分与中值', chapter: '第10章 定积分的应用', topicId: 'ma_integral', section: '§5 定积分在物理中的某些应用 / *§6 定积分的近似计算（可跳过）', task: '学习239-246页，第六节可以跳过.', focus: false, summary: false },
+        { day: 51, vol: 'vol1', pages: '上册 P247-252', block: '板块(iii) 反常积分与级数/含参', chapter: '第11章 反常积分', topicId: 'ma_series', section: '§1 反常积分概念', task: '学习247-252页，要总结课后题的结论和反例.', focus: true, summary: false },
+        { day: 52, vol: 'vol1', pages: '上册 P252-258', block: '板块(iii) 反常积分与级数/含参', chapter: '第11章 反常积分', topicId: 'ma_series', section: '§2 无穷积分的性质与敛散判别', task: '学习252-258页，重视比较原则和阿贝尔与狄利克雷判别法.', focus: true, summary: false },
+        { day: 53, vol: 'vol1', pages: '上册 P258-261', block: '板块(iii) 反常积分与级数/含参', chapter: '第11章 反常积分', topicId: 'ma_series', section: '§3 瑕积分的性质与敛散判别', task: '学习258-261页.', focus: false, summary: false },
+        { day: 54, vol: 'vol1', pages: '上册 P261-262', block: '板块(iii) 反常积分与级数/含参', chapter: '第11章 反常积分', topicId: 'ma_series', section: '第11章 总练习题', task: '学习261-262页，做第十一章总练习题.', focus: false, summary: true },
+        { day: 55, vol: 'vol1', pages: '上册 总结休整', block: '板块(iii) 反常积分与级数/含参', chapter: '第11章 反常积分', topicId: 'ma_series', section: '上册（第1–11章）阶段总结与休整', task: '休息一天，对上册进行简单总结. 明天开始学习下册.', focus: true, summary: true },
+        { day: 56, vol: 'vol2', pages: '下册 P1-6', block: '板块(iii) 反常积分与级数/含参', chapter: '第12章 数项级数', topicId: 'ma_series', section: '§1 级数的敛散性', task: '学习1-6页，了解数项级数与数列的关系.', focus: false, summary: false },
+        { day: 57, vol: 'vol2', pages: '下册 P6-15', block: '板块(iii) 反常积分与级数/含参', chapter: '第12章 数项级数', topicId: 'ma_series', section: '§2 正项级数（比较、比式、根式、积分、拉贝判别法）', task: '学习6-15页，总结正项级数各种判别收敛的方法，特别重视最基本的比较原则.', focus: true, summary: false },
+        { day: 58, vol: 'vol2', pages: '下册 P15-16', block: '板块(iii) 反常积分与级数/含参', chapter: '第12章 数项级数', topicId: 'ma_series', section: '§2 正项级数 · 习题', task: '学习15-16页，做第二节习题.', focus: false, summary: false },
+        { day: 59, vol: 'vol2', pages: '下册 P17-23', block: '板块(iii) 反常积分与级数/含参', chapter: '第12章 数项级数', topicId: 'ma_series', section: '§3 一般项级数（交错级数、绝对收敛、阿贝尔与狄利克雷判别法）', task: '学习17-23页，重视阿贝尔与狄利克雷判别法.', focus: true, summary: false },
+        { day: 60, vol: 'vol2', pages: '下册 P24', block: '板块(iii) 反常积分与级数/含参', chapter: '第12章 数项级数', topicId: 'ma_series', section: '第12章 总练习题', task: '学习24页，做第十二章总练习题.', focus: false, summary: true },
+        { day: 61, vol: 'vol2', pages: '下册 P25-32', block: '板块(iii) 反常积分与级数/含参', chapter: '第13章 函数列与函数项级数', topicId: 'ma_func_series', section: '§1 一致收敛性（函数列、函数项级数及判别法）', task: '学习25-32页，深入理解一致收敛的含义.', focus: true, summary: false },
+        { day: 62, vol: 'vol2', pages: '下册 P33-34', block: '板块(iii) 反常积分与级数/含参', chapter: '第13章 函数列与函数项级数', topicId: 'ma_func_series', section: '§1 一致收敛性 · 习题', task: '学习33-34页，做第一节习题.', focus: false, summary: false },
+        { day: 63, vol: 'vol2', pages: '下册 P34-40', block: '板块(iii) 反常积分与级数/含参', chapter: '第13章 函数列与函数项级数', topicId: 'ma_func_series', section: '§2 一致收敛函数列与函数项级数的性质', task: '学习34-40页，熟练定理的证明与应用.', focus: true, summary: false },
+        { day: 64, vol: 'vol2', pages: '下册 P40', block: '板块(iii) 反常积分与级数/含参', chapter: '第13章 函数列与函数项级数', topicId: 'ma_func_series', section: '第13章 总练习题', task: '学习40页，做第十三章总练习题.', focus: false, summary: true },
+        { day: 65, vol: 'vol2', pages: '下册 第13章复盘', block: '板块(iii) 反常积分与级数/含参', chapter: '第13章 函数列与函数项级数', topicId: 'ma_func_series', section: '第13章 一致收敛性查漏补缺', task: '对十三章进行查漏补缺.', focus: true, summary: true },
+        { day: 66, vol: 'vol2', pages: '下册 P41-47', block: '板块(iii) 反常积分与级数/含参', chapter: '第14章 幂级数', topicId: 'ma_func_series', section: '§1 幂级数（收敛区间、性质与运算）', task: '学习41-47页，了解幂级数的特殊之处.', focus: false, summary: false },
+        { day: 67, vol: 'vol2', pages: '下册 P48-49', block: '板块(iii) 反常积分与级数/含参', chapter: '第14章 幂级数', topicId: 'ma_func_series', section: '§1 幂级数 · 习题', task: '学习48-49页，做第一节习题.', focus: false, summary: false },
+        { day: 68, vol: 'vol2', pages: '下册 P49-56', block: '板块(iii) 反常积分与级数/含参', chapter: '第14章 幂级数', topicId: 'ma_func_series', section: '§2 函数的幂级数展开（泰勒级数与初等函数展开）', task: '学习49-56页，课后题做不完可放到明天.', focus: false, summary: false },
+        { day: 69, vol: 'vol2', pages: '下册 P57-58', block: '板块(iii) 反常积分与级数/含参', chapter: '第14章 幂级数', topicId: 'ma_func_series', section: '*§3 复变量的指数函数·欧拉公式', task: '学习57-58页，了解欧拉公式，棣莫弗公式.', focus: true, summary: false },
+        { day: 70, vol: 'vol2', pages: '下册 P59', block: '板块(iii) 反常积分与级数/含参', chapter: '第14章 幂级数', topicId: 'ma_func_series', section: '第14章 总练习题', task: '学习59页，做第十四章总练习题. 幂级数要特别注意端点问题.', focus: true, summary: true },
+        { day: 71, vol: 'vol2', pages: '下册 P60-68', block: '板块(iii) 反常积分与级数/含参', chapter: '第15章 傅里叶级数', topicId: 'ma_func_series', section: '§1 傅里叶级数（三角正交系、2π周期展开、收敛定理）', task: '学习60-68页，傅里叶级数要记公式，还要多算.', focus: true, summary: false },
+        { day: 72, vol: 'vol2', pages: '下册 P69-75', block: '板块(iii) 反常积分与级数/含参', chapter: '第15章 傅里叶级数', topicId: 'ma_func_series', section: '§2 以 2l 为周期的函数的展开式（奇偶函数展开）', task: '学习69-75页，要灵活应用奇偶性和对称性计算傅里叶系数.', focus: true, summary: false },
+        { day: 73, vol: 'vol2', pages: '下册 P75-80', block: '板块(iii) 反常积分与级数/含参', chapter: '第15章 傅里叶级数', topicId: 'ma_func_series', section: '§3 收敛定理的证明（贝塞尔不等式、帕塞瓦尔等式、黎曼-勒贝格定理）', task: '学习75-80页，重点了解贝塞尔不等式和帕塞瓦尔等式，记忆黎曼-勒贝格定理.', focus: true, summary: false },
+        { day: 74, vol: 'vol2', pages: '下册 P80-81', block: '板块(iii) 反常积分与级数/含参', chapter: '第15章 傅里叶级数', topicId: 'ma_func_series', section: '第15章 总练习题', task: '学习80-81页，做第十五章总练习题.', focus: false, summary: true },
+        { day: 75, vol: 'vol2', pages: '下册 P82-89', block: '板块(iv) 多元微积分与隐函数', chapter: '第16章 多元函数的极限与连续', topicId: 'ma_multivar_diff', section: '§1 平面点集与多元函数（平面点集、R²完备性、二元与n元函数）', task: '学习82-89页.', focus: false, summary: false },
+        { day: 76, vol: 'vol2', pages: '下册 P89-95', block: '板块(iv) 多元微积分与隐函数', chapter: '第16章 多元函数的极限与连续', topicId: 'ma_multivar_diff', section: '§2 二元函数的极限（重极限与累次极限）', task: '学习89-95页，重点是重极限与累次极限的区别.', focus: true, summary: false },
+        { day: 77, vol: 'vol2', pages: '下册 P96-100', block: '板块(iv) 多元微积分与隐函数', chapter: '第16章 多元函数的极限与连续', topicId: 'ma_multivar_diff', section: '§3 二元函数的连续性（连续概念与有界闭域性质）', task: '学习96-100页，重点掌握关于二元函数连续性的证明.', focus: true, summary: false },
+        { day: 78, vol: 'vol2', pages: '下册 P100-101', block: '板块(iv) 多元微积分与隐函数', chapter: '第16章 多元函数的极限与连续', topicId: 'ma_multivar_diff', section: '第16章 总练习题', task: '学习100-101页，做第十六章总练习题.', focus: false, summary: true },
+        { day: 79, vol: 'vol2', pages: '下册 P102-110', block: '板块(iv) 多元微积分与隐函数', chapter: '第17章 多元函数微分学', topicId: 'ma_multivar_diff', section: '§1 可微性（全微分、偏导数、可微性条件与几何意义）', task: '学习102-110页，重点牢记二元函数可微性的定义.', focus: true, summary: false },
+        { day: 80, vol: 'vol2', pages: '下册 P110-111', block: '板块(iv) 多元微积分与隐函数', chapter: '第17章 多元函数微分学', topicId: 'ma_multivar_diff', section: '§1 可微性 · 习题', task: '学习110-111页，做第一节习题.', focus: false, summary: false },
+        { day: 81, vol: 'vol2', pages: '下册 P112-118', block: '板块(iv) 多元微积分与隐函数', chapter: '第17章 多元函数微分学', topicId: 'ma_multivar_diff', section: '§2 复合函数微分法（求导法则与全微分）', task: '学习112-118页，本节要多算. 时间不够可将部分习题放在明天.', focus: false, summary: false },
+        { day: 82, vol: 'vol2', pages: '下册 P118-121', block: '板块(iv) 多元微积分与隐函数', chapter: '第17章 多元函数微分学', topicId: 'ma_multivar_diff', section: '§3 方向导数与梯度', task: '学习118-121页.', focus: false, summary: false },
+        { day: 83, vol: 'vol2', pages: '下册 P121-132', block: '板块(iv) 多元微积分与隐函数', chapter: '第17章 多元函数微分学', topicId: 'ma_multivar_diff', section: '§4 泰勒公式与极值问题（高阶偏导、中值与泰勒公式、极值）', task: '学习121-132页，本节内容较多，课后题可放在明天.', focus: false, summary: false },
+        { day: 84, vol: 'vol2', pages: '下册 P132-134', block: '板块(iv) 多元微积分与隐函数', chapter: '第17章 多元函数微分学', topicId: 'ma_multivar_diff', section: '§4 泰勒公式与极值问题 · 习题', task: '学习132-134页，做第四节习题.', focus: false, summary: false },
+        { day: 85, vol: 'vol2', pages: '下册 P134-135', block: '板块(iv) 多元微积分与隐函数', chapter: '第17章 多元函数微分学', topicId: 'ma_multivar_diff', section: '第17章 总练习题', task: '学习134-135页，做第十七章总练习题.', focus: false, summary: true },
+        { day: 86, vol: 'vol2', pages: '下册 P136-143', block: '板块(iv) 多元微积分与隐函数', chapter: '第18章 隐函数定理及其应用', topicId: 'ma_multivar_diff', section: '§1 隐函数（概念、存在性条件、隐函数定理与求导）', task: '学习136-143页，注意隐函数一章重点在于求导数或偏导数，再加以应用.', focus: true, summary: false },
+        { day: 87, vol: 'vol2', pages: '下册 P144-150', block: '板块(iv) 多元微积分与隐函数', chapter: '第18章 隐函数定理及其应用', topicId: 'ma_multivar_diff', section: '§2 隐函数组（隐函数组定理、反函数组与坐标变换）', task: '学习144-150页，重视变量替换问题.', focus: true, summary: false },
+        { day: 88, vol: 'vol2', pages: '下册 P150-155', block: '板块(iv) 多元微积分与隐函数', chapter: '第18章 隐函数定理及其应用', topicId: 'ma_multivar_diff', section: '§3 几何应用（切线、法平面、切平面与法线）', task: '学习150-155页，要通过切向量和法向量巧记公式.', focus: true, summary: false },
+        { day: 89, vol: 'vol2', pages: '下册 P155-161', block: '板块(iv) 多元微积分与隐函数', chapter: '第18章 隐函数定理及其应用', topicId: 'ma_multivar_diff', section: '§4 条件极值', task: '学习155-161页，条件极值在考研中频繁出现，请总结其中求解方程组的方法.', focus: true, summary: false },
+        { day: 90, vol: 'vol2', pages: '下册 P161-162', block: '板块(iv) 多元微积分与隐函数', chapter: '第18章 隐函数定理及其应用', topicId: 'ma_multivar_diff', section: '第18章 总练习题', task: '学习161-162页，做第十八章总练习题.', focus: false, summary: true },
+        { day: 91, vol: 'vol2', pages: '下册 P163-168', block: '板块(iii) 反常积分与级数/含参', chapter: '第19章 含参量积分', topicId: 'ma_param', section: '§1 含参量正常积分', task: '学习163-168页，含参量积分计算和理论都非常繁琐，可以多给点时间学习.', focus: true, summary: false },
+        { day: 92, vol: 'vol2', pages: '下册 P168-169', block: '板块(iii) 反常积分与级数/含参', chapter: '第19章 含参量积分', topicId: 'ma_param', section: '§1 含参量正常积分 · 习题', task: '学习168-169页，做第一节习题.', focus: false, summary: false },
+        { day: 93, vol: 'vol2', pages: '下册 P169-177', block: '板块(iii) 反常积分与级数/含参', chapter: '第19章 含参量积分', topicId: 'ma_param', section: '§2 含参量反常积分（一致收敛判别法与分析性质）', task: '学习169-177页，认真掌握一致收敛的证明，同时充分重视课本上的例题.', focus: true, summary: false },
+        { day: 94, vol: 'vol2', pages: '下册 P178-179', block: '板块(iii) 反常积分与级数/含参', chapter: '第19章 含参量积分', topicId: 'ma_param', section: '§2 含参量反常积分 · 习题', task: '学习178-179页，做第二节习题.', focus: false, summary: false },
+        { day: 95, vol: 'vol2', pages: '下册 P179-183', block: '板块(iii) 反常积分与级数/含参', chapter: '第19章 含参量积分', topicId: 'ma_param', section: '§3 欧拉积分（Γ函数、B函数及其关系）', task: '学习179-183页，掌握欧拉积分的各种性质.', focus: true, summary: false },
+        { day: 96, vol: 'vol2', pages: '下册 P183-184', block: '板块(iii) 反常积分与级数/含参', chapter: '第19章 含参量积分', topicId: 'ma_param', section: '第19章 总练习题', task: '学习183-184页，做第十九章总练习题.', focus: false, summary: true },
+        { day: 97, vol: 'vol2', pages: '下册 第19章总结', block: '板块(iii) 反常积分与级数/含参', chapter: '第19章 含参量积分', topicId: 'ma_param', section: '第19章 含参量积分阶段总结', task: '总结第十九章（含参量积分）主要内容.', focus: true, summary: true },
+        { day: 98, vol: 'vol2', pages: '下册 P185-189', block: '板块(v) 重积分与曲线曲面积分', chapter: '第20章 曲线积分', topicId: 'ma_multivar_int', section: '§1 第一型曲线积分（定义与计算）', task: '学习185-189页.', focus: false, summary: false },
+        { day: 99, vol: 'vol2', pages: '下册 P190-196', block: '板块(v) 重积分与曲线曲面积分', chapter: '第20章 曲线积分', topicId: 'ma_multivar_int', section: '§2 第二型曲线积分（定义、计算与两类联系）', task: '学习190-196页.', focus: false, summary: false },
+        { day: 100, vol: 'vol2', pages: '下册 P197', block: '板块(v) 重积分与曲线曲面积分', chapter: '第20章 曲线积分', topicId: 'ma_multivar_int', section: '第20章 总练习题', task: '学习197页，做第二十章总练习题.', focus: false, summary: true },
+        { day: 101, vol: 'vol2', pages: '下册 P198-204', block: '板块(v) 重积分与曲线曲面积分', chapter: '第21章 重积分', topicId: 'ma_multivar_int', section: '§1 二重积分的概念（面积、定义、存在性与性质）', task: '学习198-204页.', focus: false, summary: false },
+        { day: 102, vol: 'vol2', pages: '下册 P204-209', block: '板块(v) 重积分与曲线曲面积分', chapter: '第21章 重积分', topicId: 'ma_multivar_int', section: '§2 直角坐标系下二重积分的计算', task: '学习204-209页.', focus: false, summary: false },
+        { day: 103, vol: 'vol2', pages: '下册 P209-215', block: '板块(v) 重积分与曲线曲面积分', chapter: '第21章 重积分', topicId: 'ma_multivar_int', section: '§3 格林公式·曲线积分与路线的无关性', task: '学习209-215页，格林公式是本章重点，学习本节内容并回顾第二十章.', focus: true, summary: false },
+        { day: 104, vol: 'vol2', pages: '下册 P216-217', block: '板块(v) 重积分与曲线曲面积分', chapter: '第21章 重积分', topicId: 'ma_multivar_int', section: '§3 格林公式与路径无关性 · 习题', task: '学习216-217页，做第三节习题.', focus: false, summary: false },
+        { day: 105, vol: 'vol2', pages: '下册 P217-224', block: '板块(v) 重积分与曲线曲面积分', chapter: '第21章 重积分', topicId: 'ma_multivar_int', section: '§4 二重积分的变量变换（换元公式与极坐标）', task: '学习217-224页，注意，重积分的计算方法主要是化为累次积分和变量变换.', focus: true, summary: false },
+        { day: 106, vol: 'vol2', pages: '下册 P224-225', block: '板块(v) 重积分与曲线曲面积分', chapter: '第21章 重积分', topicId: 'ma_multivar_int', section: '§4 二重积分的变量变换 · 习题', task: '学习224-225页，做第四节题目.', focus: false, summary: false },
+        { day: 107, vol: 'vol2', pages: '下册 P226-234', block: '板块(v) 重积分与曲线曲面积分', chapter: '第21章 重积分', topicId: 'ma_multivar_int', section: '§5 三重积分（概念、累次积分与换元法）', task: '学习226-234页，注意对比二重积分与三重积分的相似之处. 同时总结各类积分区域处理方法.', focus: true, summary: false },
+        { day: 108, vol: 'vol2', pages: '下册 P235-242', block: '板块(v) 重积分与曲线曲面积分', chapter: '第21章 重积分', topicId: 'ma_multivar_int', section: '§6 重积分的应用（曲面面积、质心、转动惯量、引力）', task: '学习235-242页，重点掌握曲面面积计算公式.', focus: true, summary: false },
+        { day: 109, vol: 'vol2', pages: '下册 P242-256', block: '板块(v) 重积分与曲线曲面积分', chapter: '第21章 重积分', topicId: 'ma_multivar_int', section: '*§7 n重积分 / *§8 反常二重积分 / *§9 变量变换公式一般证明（选学）', task: '学习242-256页，最后三节可根据自身需要选择性学习.', focus: false, summary: false },
+        { day: 110, vol: 'vol2', pages: '下册 P257-258', block: '板块(v) 重积分与曲线曲面积分', chapter: '第21章 重积分', topicId: 'ma_multivar_int', section: '第21章 总练习题', task: '学习257-258页，做第二十一章总练习题.', focus: false, summary: true },
+        { day: 111, vol: 'vol2', pages: '下册 P259-262', block: '板块(v) 重积分与曲线曲面积分', chapter: '第22章 曲面积分', topicId: 'ma_multivar_int', section: '§1 第一型曲面积分（定义与计算）', task: '学习259-262页.', focus: false, summary: false },
+        { day: 112, vol: 'vol2', pages: '下册 P262-269', block: '板块(v) 重积分与曲线曲面积分', chapter: '第22章 曲面积分', topicId: 'ma_multivar_int', section: '§2 第二型曲面积分（曲面的侧、定义、计算与两类联系）', task: '学习262-269页.', focus: false, summary: false },
+        { day: 113, vol: 'vol2', pages: '下册 P270-275', block: '板块(v) 重积分与曲线曲面积分', chapter: '第22章 曲面积分', topicId: 'ma_multivar_int', section: '§3 高斯公式与斯托克斯公式', task: '学习270-275页，第三节是本章重点，请将高斯公式与格林公式进行比较.', focus: true, summary: false },
+        { day: 114, vol: 'vol2', pages: '下册 P276-284', block: '板块(v) 重积分与曲线曲面积分', chapter: '第22章 曲面积分', topicId: 'ma_multivar_int', section: '*§4 场论初步（了解定义） / 第22章 总练习题', task: '学习276-284页，场了解一下定义即可，主要是做第二十二章总练习题.', focus: false, summary: true }
       ];
+
+
+      const AA_TOPICS = [
+        { id: 'aa_poly', tier: 'AA.01', short: '多项式代数', title: '多项式代数与因式分解理论', chapters: '第1章 · 138条', desc: '带余除法与 Bézout 理想 → 唯一析因分解与重因式 → 复/实/有理域分解与对称恒等式。', subchains: ['带余除法与最大公因式', '不可约多项式与重因式', '有理系数与对称多项式'] },
+        { id: 'aa_det_sys', tier: 'AA.02', short: '行列式与方程组', title: '行列式、线性相关性与线性方程组', chapters: '第2–3章 · 178条', desc: '排列逆序与 Laplace 展开 → 线性相关性替换定理 → Gauss 消元与解空间结构。', subchains: ['行列式降阶与 Laplace 展开', '线性相关性与替换定理', 'Cramer 法则与解空间结构'] },
+        { id: 'aa_matrix', tier: 'AA.03', short: '矩阵与秩理论', title: '矩阵代数、秩理论与分块初等变换', chapters: '第4章 · 162条', desc: '初等矩阵与逆/伴随代数 → 满秩分解与 Sylvester 秩不等式 → 分块打洞与 Schur 补。', subchains: ['矩阵运算与伴随阵', '秩不等式与满秩分解', '分块初等变换与打洞原理'] },
+        { id: 'aa_space_map', tier: 'AA.04', short: '线性空间与变换', title: '线性空间、直和同构与线性变换结构', chapters: '第6章/第7章/第10章', desc: '基/维数/坐标同构 → 子空间和交与直和分解 → 线性映射核值域与对偶空间。', subchains: ['基、维数与坐标同构', '和交维数公式与直和', '秩-零化度定理与对偶空间'] },
+        { id: 'aa_jordan_spec', tier: 'AA.05', short: '特征值与标准形', title: '特征值、最小多项式、λ-矩阵与标准形', chapters: '第7–8章/附录', desc: '特征谱与可对角化 → 不变子空间与最小多项式 → λ-矩阵 Smith/Jordan/有理标准形统一。', subchains: ['特征谱与 Cayley-Hamilton', '不变子空间与最小多项式', 'Smith 与 Jordan/有理标准形'] },
+        { id: 'aa_euclid_quad', tier: 'AA.06', short: '内积与二次型', title: '内积空间、二次型与双线性辛空间', chapters: '第5章/第9–10章', desc: '二次型合同惯性与正定 → 内积度量与正交镜像分解 → 实对称/酉正规谱定理与辛空间。', subchains: ['二次型合同与惯性定理', '欧氏内积与正交变换', '实对称谱定理与双线性辛空间'] }
+      ];
+
+      const MA_TOPICS = [
+        { id: 'ma_limit', tier: 'MA.01', short: '完备性与极限', title: '实数完备性与极限论', chapters: '第1–3章/第7章/附录Ⅰ', desc: 'Dedekind/Cantor 实数构造 → 完备性七大等价定理 → 数列与函数极限体系。', subchains: ['实数构造与确界原理', '完备性七大等价定理', '数列与函数极限体系'] },
+        { id: 'ma_cont', tier: 'MA.02', short: '函数与连续性', title: '函数特性与连续性理论', chapters: '第1章/第4章', desc: '间断分类与局部保号 → 闭区间连续四大全局性质 → 一致连续与 Lipschitz 控制。', subchains: ['间断点分类与局部性质', '闭区间四大全局性质', 'Cantor 一致连续定理'] },
+        { id: 'ma_diff', tier: 'MA.03', short: '一元微分与中值', title: '一元微分学、中值定理与凸性', chapters: '第5–6章 · 308条', desc: '导数微分几何意义 → Rolle-Lagrange-Cauchy 中值谱系 → Taylor 展开与凸分析。', subchains: ['可导可微与 Leibniz 公式', '微分中值定理链', 'Taylor 展开与凸性极值'] },
+        { id: 'ma_integral', tier: 'MA.04', short: '不定与定积分', title: '不定积分与定积分（Riemann 可积）', chapters: '第8–10章 · 377条', desc: '原函数封闭结构 → Darboux 和与 Lebesgue 可积充要刻画 → 微积分基本定理与不等式。', subchains: ['原函数与不定积分算法', 'Darboux 和与可积条件', '微积分基本定理与几何应用'] },
+        { id: 'ma_series', tier: 'MA.05', short: '反常积分与级数', title: '反常积分与数项级数', chapters: '第11–12章 · 296条', desc: '无穷与瑕积分 Cauchy 准则 → 正项级数阶链判别 → 一般项 Abel-Dirichlet 与重排乘法。', subchains: ['无穷积分与瑕积分判别', '正项级数判别链', 'Abel-Dirichlet 与重排'] },
+        { id: 'ma_func_series', tier: 'MA.06', short: '一致收敛与Fourier', title: '一致收敛、幂级数与 Fourier 分析', chapters: '第13–15章 · 337条', desc: '一致收敛保分析性质 → 幂级数内闭一致收敛与解析性 → 三角正交与 Fourier 收敛。', subchains: ['一致收敛与四大交换定理', '幂级数与 Abel 定理', 'Fourier 展开与 Parseval'] },
+        { id: 'ma_param', tier: 'MA.07', short: '含参量积分', title: '含参量积分与 Euler 积分', chapters: '第19章 · 144条', desc: '含参常义积分 Leibniz 微分 → 含参广义积分一致收敛与换序 → Gamma 与 Beta 特殊函数。', subchains: ['含参正常积分 Leibniz 求导', '含参反常一致收敛换序', 'Gamma 与 Beta 欧拉积分'] },
+        { id: 'ma_multivar_diff', tier: 'MA.08', short: '多元微分与隐函数', title: '多元极限、微分与隐函数理论', chapters: '第16–18章/第23章', desc: '欧氏空间紧致连通拓扑 → Fréchet 全微分与链式法则 → 隐/逆映射与流形条件极值。', subchains: ['重极限与累次极限辨析', '全微分、方向导数与泰勒', '隐函数定理与条件极值'] },
+        { id: 'ma_multivar_int', tier: 'MA.09', short: '重积分与线面积分', title: '重积分、曲线曲面积分与场论', chapters: '第20–22章 · 381条', desc: 'Jordan 测度与重积分变元替换 → 一/二型线面积分 → Green-Gauss-Stokes 与调和场论。', subchains: ['二重/三重积分与换元', '两类曲线积分与 Green 公式', '曲面积分与 Gauss/Stokes'] }
+      ];
+
+      const AA_TOPIC_MAP = Object.fromEntries(AA_TOPICS.map(t => [t.id, t]));
+      const MA_TOPIC_MAP = Object.fromEntries(MA_TOPICS.map(t => [t.id, t]));
+      const INDEX_APP_STORAGE_KEY = 'fused_math_workbench_state_v1';
 
       const ALG_CHAPTERS = [
         '第1章 多项式', '第2章 行列式', '第3章 线性方程组', '第4章 矩阵', '第5章 二次型',
@@ -3159,9 +4542,125 @@
         }
       ];
 
-      // ==================== 状态管理（完全兼容旧版 localStorage key） ====================
+      // ==================== 状态管理（完全兼容旧版 localStorage key 并同步 Column math v4.6.1 视觉偏好） ====================
       const STORAGE_KEY = 'yangge_2028_math_kaoyan_state_v1';
       const UI_PREFS_KEY = 'yangge_2028_colmath_ui_v1';
+      const WALLPAPER_KEY = 'yangge_2028_wallpaper_v2';
+      const CM_THEME_KEY = 'fused_math_workbench_theme_v1';
+      const CM_WALLPAPER_KEY = 'column_math_wallpaper_v7';
+      const GLASS_BLUR_KEY = 'column_math_glass_blur_v1';
+      const SFX_ENABLED_KEY = 'column_math_sfx_enabled_v1';
+      const DEFAULT_GLASS_BLUR = 16;
+      const ASSET_BASE = '../fused_math_app/';
+
+      const SAO_WALLPAPER_PRESETS = [
+        { id: 'asuna_kob', title: '血盟骑士 · 亚丝娜', sector: 'SAO // AINCRAD', tone: 'light', toneLabel: '浅色', url: ASSET_BASE + 'assets/wallpaper_234.jpg', paper: 26, vivid: 92, posY: 50 },
+        { id: 'alice_golden', title: '整合骑士 · 爱丽丝', sector: 'ALICIZATION', tone: 'light', toneLabel: '浅色', url: ASSET_BASE + 'assets/wallpapers/alice_golden_light.webp', paper: 44, vivid: 90, posY: 46 },
+        { id: 'aincrad_streets', title: '初始之街 · 亚丝娜&莉兹', sector: 'AINCRAD // TOWN', tone: 'light', toneLabel: '浅色', url: ASSET_BASE + 'assets/wallpapers/aincrad_town_streets.webp', paper: 68, vivid: 88, posY: 42 },
+        { id: 'asuna_ripple', title: '水波涟漪 · 亚丝娜', sector: 'SAO // AZURE', tone: 'light', toneLabel: '浅色', url: ASSET_BASE + 'assets/wallpapers/asuna_water_ripple.webp', paper: 68, vivid: 88, posY: 38 },
+        { id: 'yuuki_asuna_sky', title: '圣母圣咏 · 有纪&亚丝娜', sector: 'ALO // SKY', tone: 'light', toneLabel: '浅色', url: ASSET_BASE + 'assets/wallpapers/yuuki_asuna_sky.webp', paper: 70, vivid: 86, posY: 35 },
+        { id: 'floor22_lake', title: '第22层 · 翠湖天柱', sector: 'AINCRAD // FL.22', tone: 'light', toneLabel: '浅色', url: ASSET_BASE + 'assets/wallpapers/floor22_lake.webp', paper: 70, vivid: 86, posY: 50 },
+        { id: 'aincrad_horizon', title: '夕凪海平 · 双影余晖', sector: 'FL.75 // HORIZON', tone: 'both', toneLabel: '通用', url: ASSET_BASE + 'assets/wallpapers/aincrad_horizon_sunset.webp', paper: 66, vivid: 88, posY: 48 },
+        { id: 'aincrad_stairs', title: '浮游城 · 夕照石阶', sector: 'AINCRAD // DUSK', tone: 'both', toneLabel: '通用', url: ASSET_BASE + 'assets/wallpapers/aincrad_stone_stairs.webp', paper: 72, vivid: 86, posY: 40 },
+        { id: 'aincrad_reunion', title: '破晓全员 · 艾恩葛朗特', sector: 'SAO // KEY ART', tone: 'dark', toneLabel: '深色', url: ASSET_BASE + 'assets/wallpapers/aincrad_reunion_4k.webp', paper: 72, vivid: 88, posY: 45 },
+        { id: 'aincrad_citadel', title: '浮游城 · 城堡剪影', sector: 'CITADEL', tone: 'dark', toneLabel: '深色', url: ASSET_BASE + 'assets/wallpapers/aincrad_citadel.webp', paper: 72, vivid: 88, posY: 45 },
+        { id: 'crossed_swords', title: '星夜双剑 · 归宿', sector: 'FL.22 // NIGHT', tone: 'dark', toneLabel: '深色', url: ASSET_BASE + 'assets/wallpapers/crossed_swords_night.webp', paper: 68, vivid: 90, posY: 52 },
+        { id: 'dual_blades_dark', title: '二刀流 · 黑衣剑士', sector: 'BLACK SWORDSMAN', tone: 'dark', toneLabel: '深色', url: ASSET_BASE + 'assets/wallpapers/dual_blades_dark.webp', paper: 74, vivid: 88, posY: 42 }
+      ];
+
+      const DEFAULT_WALLPAPER_CFG = {
+        enabled: true,
+        presetId: 'asuna_kob',
+        fit: 'cover',
+        zoom: 100,
+        posY: 50,
+        vivid: 92,
+        paper: 26,
+        blur: 0,
+        customDataUrl: ''
+      };
+
+      // ==================== 纯 Web Audio SAO 超短促水晶音效引擎（零 WAV、零白噪） ====================
+      const saoSfxEngine = (function () {
+        let ctx = null;
+        let sfxGain = null;
+        let enabled = true;
+        let lastHoverTs = 0;
+
+        try {
+          enabled = localStorage.getItem(SFX_ENABLED_KEY) !== '0';
+        } catch (e) {}
+
+        function ensureCtx() {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            ctx = new AudioCtx();
+            sfxGain = ctx.createGain();
+            sfxGain.gain.value = 0.72;
+            sfxGain.connect(ctx.destination);
+          }
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function play(kind) {
+          if (!enabled) return;
+          if (kind === 'hover') {
+            const nowMs = Date.now();
+            if (nowMs - lastHoverTs < 80) return;
+            lastHoverTs = nowMs;
+          }
+          const ac = ensureCtx();
+          if (!ac || !sfxGain) return;
+          const now = ac.currentTime;
+          const ping = (freq, startOffset, dur, vol, type) => {
+            const t0 = now + startOffset;
+            const tEnd = t0 + dur;
+            const osc = ac.createOscillator();
+            const g = ac.createGain();
+            osc.type = type || 'sine';
+            osc.frequency.setValueAtTime(freq, t0);
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.linearRampToValueAtTime(vol, t0 + 0.002);
+            g.gain.exponentialRampToValueAtTime(0.0001, tEnd);
+            osc.connect(g);
+            g.connect(sfxGain);
+            osc.start(t0);
+            osc.stop(tEnd + 0.005);
+          };
+
+          if (kind === 'hover') {
+            ping(2349, 0, 0.032, 0.035, 'sine');
+          } else if (kind === 'select') {
+            ping(1760, 0, 0.065, 0.16, 'sine');
+            ping(3520, 0, 0.035, 0.035, 'triangle');
+          } else if (kind === 'open') {
+            ping(1318.5, 0, 0.055, 0.13, 'sine');
+            ping(1975.5, 0.026, 0.075, 0.13, 'sine');
+          } else if (kind === 'back') {
+            ping(1568, 0, 0.042, 0.12, 'sine');
+            ping(1174.7, 0.022, 0.058, 0.12, 'sine');
+          }
+        }
+
+        return {
+          play: play,
+          isEnabled: function () { return enabled; },
+          toggle: function () {
+            enabled = !enabled;
+            try { localStorage.setItem(SFX_ENABLED_KEY, enabled ? '1' : '0'); } catch (e) {}
+            if (enabled) play('select');
+            return enabled;
+          }
+        };
+      })();
+
+      function playSaoSfx(kind) {
+        try { saoSfxEngine.play(kind); } catch (e) {}
+      }
 
       let appState = {
         stagesDone: {},
@@ -3183,14 +4682,52 @@
 
       let uiState = {
         activeView: 'overview',
+        algGroupMode: 'topic',
         algChapter: 'all',
+        anaGroupMode: 'topic',
         anaBlock: 'all',
         theme: 'light',
-        wallpaper: false,
+        wallpaper: Object.assign({}, DEFAULT_WALLPAPER_CFG),
+        glassBlur: DEFAULT_GLASS_BLUR,
         l4Open: false,
         l4Tab: 'note',
         l4Target: null
       };
+
+      function loadGlassBlurPref() {
+        try {
+          const raw = localStorage.getItem(GLASS_BLUR_KEY);
+          if (raw !== null && raw !== '') {
+            const parsed = Number(raw);
+            if (!isNaN(parsed)) {
+              return Math.max(0, Math.min(24, Math.round(parsed)));
+            }
+          }
+        } catch (e) {}
+        return DEFAULT_GLASS_BLUR;
+      }
+
+      function applyGlassBlur(val, persist) {
+        const num = Number(val);
+        const v = isNaN(num) ? DEFAULT_GLASS_BLUR : Math.max(0, Math.min(24, Math.round(num)));
+        const sat = v === 0 ? '100%' : Math.round(155 + (v / 24) * 60) + '%';
+        uiState.glassBlur = v;
+        const root = document.documentElement;
+        root.style.setProperty('--glass-blur', v + 'px');
+        root.style.setProperty('--glass-sat', sat);
+        root.classList.toggle('glass-off', v === 0);
+
+        const rangeEl = document.getElementById('wpGlassBlurRange');
+        const valEl = document.getElementById('wpGlassBlurVal');
+        if (rangeEl) rangeEl.value = String(v);
+        if (valEl) valEl.textContent = v === 0 ? '0px（关闭）' : v + 'px';
+
+        if (persist) {
+          try { localStorage.setItem(GLASS_BLUR_KEY, String(v)); } catch (e) {}
+        }
+        syncSysStatusLabels();
+        return v;
+      }
 
       function loadState() {
         try {
@@ -3208,16 +4745,49 @@
           }
         } catch (e) {}
 
+        let themeLoaded = false;
         try {
           const rawUi = localStorage.getItem(UI_PREFS_KEY);
           if (rawUi) {
             const parsedUi = JSON.parse(rawUi);
-            if (parsedUi && typeof parsedUi === 'object') {
+            if (parsedUi && typeof parsedUi === 'object' && parsedUi.theme) {
               uiState.theme = parsedUi.theme === 'dark' ? 'dark' : 'light';
-              uiState.wallpaper = Boolean(parsedUi.wallpaper);
+              themeLoaded = true;
             }
           }
         } catch (e) {}
+        if (!themeLoaded) {
+          try {
+            const cmTheme = localStorage.getItem(CM_THEME_KEY);
+            if (cmTheme === 'dark' || cmTheme === 'light') uiState.theme = cmTheme;
+          } catch (e) {}
+        }
+
+        let wpLoaded = false;
+        try {
+          const rawWp = localStorage.getItem(WALLPAPER_KEY);
+          if (rawWp) {
+            const parsedWp = JSON.parse(rawWp);
+            if (parsedWp && typeof parsedWp === 'object') {
+              uiState.wallpaper = Object.assign({}, DEFAULT_WALLPAPER_CFG, parsedWp);
+              wpLoaded = true;
+            }
+          }
+        } catch (e) {}
+        if (!wpLoaded) {
+          try {
+            const rawCmWp = localStorage.getItem(CM_WALLPAPER_KEY);
+            if (rawCmWp) {
+              const parsedCmWp = JSON.parse(rawCmWp);
+              if (parsedCmWp && typeof parsedCmWp === 'object') {
+                const safeCustom = parsedCmWp.customDataUrl && parsedCmWp.customDataUrl !== '__IDB__' ? parsedCmWp.customDataUrl : '';
+                uiState.wallpaper = Object.assign({}, DEFAULT_WALLPAPER_CFG, parsedCmWp, { customDataUrl: safeCustom, enabled: true });
+              }
+            }
+          } catch (e) {}
+        }
+
+        uiState.glassBlur = loadGlassBlurPref();
       }
 
       function saveState() {
@@ -3232,10 +4802,17 @@
       function saveUiPrefs() {
         try {
           localStorage.setItem(UI_PREFS_KEY, JSON.stringify({
-            theme: uiState.theme,
-            wallpaper: uiState.wallpaper
+            theme: uiState.theme
           }));
         } catch (e) {}
+      }
+
+      function saveWallpaperConfig() {
+        try {
+          localStorage.setItem(WALLPAPER_KEY, JSON.stringify(uiState.wallpaper));
+        } catch (e) {
+          showToast('自定义壁纸体积过大，本次仅临时生效');
+        }
       }
 
       // ==================== 工具函数 ====================
@@ -3284,8 +4861,71 @@
         );
       }
 
-      function applyThemeAndWallpaper() {
-        document.documentElement.setAttribute('data-theme', uiState.theme);
+      function getWallpaperPreset(presetId) {
+        for (let i = 0; i < SAO_WALLPAPER_PRESETS.length; i++) {
+          if (SAO_WALLPAPER_PRESETS[i].id === presetId) return SAO_WALLPAPER_PRESETS[i];
+        }
+        return SAO_WALLPAPER_PRESETS[0];
+      }
+
+      function resolveWallpaperUrl(wp) {
+        if (wp && wp.customDataUrl && wp.customDataUrl !== '__IDB__') return wp.customDataUrl;
+        const preset = wp && wp.presetId ? getWallpaperPreset(wp.presetId) : SAO_WALLPAPER_PRESETS[0];
+        return preset.url;
+      }
+
+      function syncSysStatusLabels() {
+        const sysWpLabel = document.getElementById('sysWallpaperLabel');
+        if (sysWpLabel) {
+          if (!uiState.wallpaper.enabled) sysWpLabel.textContent = '纯纸墨';
+          else sysWpLabel.textContent = uiState.glassBlur === 0 ? '无磨砂' : uiState.glassBlur + 'px';
+        }
+        const sysSfxLabel = document.getElementById('sysSfxLabel');
+        if (sysSfxLabel) sysSfxLabel.textContent = saoSfxEngine.isEnabled() ? '开启' : '关闭';
+      }
+
+      function renderWallpaperPresets() {
+        const host = document.getElementById('wpPresetGallery');
+        if (!host) return;
+        const wp = uiState.wallpaper;
+        const activeId = wp.enabled && !wp.customDataUrl ? (wp.presetId || 'asuna_kob') : '';
+
+        host.innerHTML = SAO_WALLPAPER_PRESETS.map(p => {
+          const isAct = p.id === activeId;
+          return (
+            '<button type="button" class="wp-preset-card' + (isAct ? ' is-active' : '') + '" data-wp-preset="' + escapeHtml(p.id) + '" role="option" aria-selected="' + (isAct ? 'true' : 'false') + '" title="' + escapeHtml(p.title + ' (' + p.sector + ')') + '">' +
+              '<div class="wp-preset-thumb-wrap">' +
+                '<img class="wp-preset-thumb" src="' + escapeHtml(p.url) + '" alt="' + escapeHtml(p.title) + '" loading="lazy" decoding="async" />' +
+                '<span class="wp-preset-tone is-' + escapeHtml(p.tone) + '">' + escapeHtml(p.toneLabel) + '</span>' +
+                (isAct ? '<span class="wp-preset-active-badge">ACTIVE</span>' : '') +
+              '</div>' +
+              '<div class="wp-preset-meta">' +
+                '<div class="wp-preset-sector">' + escapeHtml(p.sector) + '</div>' +
+                '<div class="wp-preset-title">' + escapeHtml(p.title) + '</div>' +
+              '</div>' +
+            '</button>'
+          );
+        }).join('');
+      }
+
+      function selectWallpaperPreset(presetId) {
+        const preset = getWallpaperPreset(presetId);
+        if (!preset) return;
+        uiState.wallpaper.enabled = true;
+        uiState.wallpaper.presetId = preset.id;
+        uiState.wallpaper.customDataUrl = '';
+        uiState.wallpaper.paper = preset.paper;
+        uiState.wallpaper.vivid = preset.vivid;
+        uiState.wallpaper.posY = preset.posY;
+        applyThemeAndWallpaper();
+        saveWallpaperConfig();
+        playSaoSfx('select');
+        showToast('已切换壁纸：' + preset.title);
+      }
+
+      function applyThemeAndWallpaper(opts) {
+        const root = document.documentElement;
+        root.setAttribute('data-theme', uiState.theme);
         const meta = document.getElementById('themeColorMeta');
         if (meta) meta.setAttribute('content', uiState.theme === 'dark' ? '#141413' : '#faf9f6');
 
@@ -3294,19 +4934,74 @@
         if (topBtn) topBtn.textContent = uiState.theme === 'dark' ? '浅色' : '深色';
         if (sysThemeLabel) sysThemeLabel.textContent = uiState.theme === 'dark' ? '深色夜读' : '浅色纸面';
 
+        const wp = uiState.wallpaper || DEFAULT_WALLPAPER_CFG;
+        const imgUrl = resolveWallpaperUrl(wp);
+        const fitMode = wp.fit === 'contain' ? 'contain' : 'cover';
+        const zoomPct = Math.max(60, Math.min(130, Number(wp.zoom) || 100));
+        const posY = Math.max(0, Math.min(100, wp.posY === undefined ? 50 : Number(wp.posY)));
+        const vivid = Math.max(15, Math.min(100, Number(wp.vivid) || 92));
+        const scrimLight = (1 - vivid / 100).toFixed(2);
+        const scrimDark = Math.min(0.86, 1 - (vivid / 100) * 0.78).toFixed(2);
+        const paperRaw = wp.paper === undefined ? 26 : Number(wp.paper);
+        const paperAlpha = (Math.max(0, Math.min(95, isNaN(paperRaw) ? 26 : paperRaw)) / 100).toFixed(2);
+        const blurPx = Math.max(0, Math.min(14, Number(wp.blur) || 0));
+
+        root.style.setProperty('--wp-image', 'url("' + imgUrl.replace(/"/g, '\\"') + '")');
+        root.style.setProperty('--wp-size', fitMode);
+        root.style.setProperty('--wp-pos-y', posY + '%');
+        root.style.setProperty('--wp-scrim-light', scrimLight);
+        root.style.setProperty('--wp-scrim-dark', scrimDark);
+        root.style.setProperty('--wp-paper-alpha', paperAlpha);
+
+        const previewBox = document.getElementById('wpPreviewBox');
+        if (previewBox) {
+          previewBox.style.backgroundImage = wp.enabled ? 'url("' + imgUrl.replace(/"/g, '\\"') + '")' : 'none';
+        }
+
         const wpImg = document.getElementById('wallpaperImg');
-        if (uiState.wallpaper) {
+        if (wp.enabled) {
           if (wpImg) {
-            wpImg.src = uiState.theme === 'dark'
-              ? '../fused_math_app/assets/wallpapers/aincrad_reunion_4k.webp'
-              : '../fused_math_app/assets/wallpaper_234.jpg';
+            if (wpImg.getAttribute('src') !== imgUrl) wpImg.setAttribute('src', imgUrl);
+            wpImg.style.objectFit = fitMode;
+            wpImg.style.objectPosition = 'center ' + posY + '%';
+            wpImg.style.filter = blurPx > 0 ? 'blur(' + blurPx + 'px)' : 'none';
+            if (zoomPct === 100 && blurPx === 0) {
+              wpImg.style.transform = 'translateZ(0)';
+            } else {
+              const baseScale = zoomPct / 100;
+              const finalScale = blurPx > 0 ? baseScale * (1 + blurPx * 0.004) : baseScale;
+              wpImg.style.transform = 'scale(' + finalScale.toFixed(3) + ') translateZ(0)';
+            }
           }
           document.body.classList.add('has-wallpaper');
         } else {
           document.body.classList.remove('has-wallpaper');
         }
-        const sysWpLabel = document.getElementById('sysWallpaperLabel');
-        if (sysWpLabel) sysWpLabel.textContent = uiState.wallpaper ? '开启' : '关闭';
+
+        const toggleEnabledBtn = document.getElementById('wpToggleEnabledBtn');
+        if (toggleEnabledBtn) {
+          toggleEnabledBtn.classList.toggle('active', !wp.enabled);
+          toggleEnabledBtn.textContent = wp.enabled ? '纯纸墨模式' : '已开启纯纸墨';
+        }
+
+        document.querySelectorAll('[data-wp-fit]').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-wp-fit') === fitMode);
+        });
+        const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = String(val); };
+        const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+        setVal('wpZoomRange', zoomPct);
+        setVal('wpPosYRange', posY);
+        setVal('wpVividRange', vivid);
+        setVal('wpPaperRange', Math.round(Number(paperAlpha) * 100));
+        setVal('wpBlurRange', blurPx);
+        setTxt('wpZoomVal', zoomPct + '%');
+        setTxt('wpPosYVal', posY + '%');
+        setTxt('wpVividVal', vivid + '%');
+        setTxt('wpPaperVal', Math.round(Number(paperAlpha) * 100) + '%');
+        setTxt('wpBlurVal', blurPx + 'px');
+
+        applyGlassBlur(uiState.glassBlur, false);
+        if (!(opts && opts.skipPresets)) renderWallpaperPresets();
       }
 
       // ==================== 顶部坐标条与全局 KPI ====================
@@ -3364,6 +5059,24 @@
         document.getElementById('hudProgressFill').style.width = Math.max(2, totalPct) + '%';
         document.getElementById('hudProgressNumbers').textContent = totalDone + ' / ' + totalDays + ' 天 (' + totalPct + '%)';
 
+        try {
+          const rawIdx = localStorage.getItem(INDEX_APP_STORAGE_KEY);
+          const syncEl = document.getElementById('indexSyncSummary');
+          if (rawIdx && syncEl) {
+            const d = JSON.parse(rawIdx);
+            const statusObj = d && d.status && typeof d.status === 'object' ? d.status : null;
+            const m = statusObj
+              ? Object.keys(statusObj).filter(k => statusObj[k] === 'mastered').length
+              : (d && d.mastered ? Object.keys(d.mastered).filter(k => d.mastered[k]).length : 0);
+            const r = statusObj
+              ? Object.keys(statusObj).filter(k => statusObj[k] === 'review').length
+              : (d && d.review ? Object.keys(d.review).filter(k => d.review[k]).length : 0);
+            const s = d && d.starred ? Object.keys(d.starred).filter(k => d.starred[k]).length : 0;
+            if (m + r + s > 0) {
+              syncEl.innerHTML = '<strong>Column math 实时同步</strong> · 已掌握 ' + m + ' / 3,863 条 · 待复盘 ' + r + ' 条 · 重点收藏 ' + s + ' 条';
+            }
+          }
+        } catch (e) {}
         updateDeskHeaderMeta();
         renderProgressDistribution();
       }
@@ -3483,17 +5196,23 @@
 
         const mode = selectEl.value;
         let rows = [];
-        if (mode === 'algebra') {
+        if (mode === 'aa_topics') {
+          rows = AA_TOPICS.map(t => {
+            const days = ALGEBRA_70_DAYS.filter(d => d.topicId === t.id);
+            const done = days.filter(d => appState.algDone[d.day]).length;
+            return { label: t.title, done: done, total: days.length };
+          });
+        } else if (mode === 'algebra') {
           rows = ALG_CHAPTERS.map(chap => {
             const days = ALGEBRA_70_DAYS.filter(d => d.chapter === chap);
             const done = days.filter(d => appState.algDone[d.day]).length;
             return { label: chap, done: done, total: days.length };
           });
         } else {
-          rows = ANA_METHOD_BLOCKS.map(b => {
-            const days = ANALYSIS_114_DAYS.filter(d => d.block === b.id);
+          rows = MA_TOPICS.map(t => {
+            const days = ANALYSIS_114_DAYS.filter(d => d.topicId === t.id);
             const done = days.filter(d => appState.anaDone[d.day]).length;
-            return { label: b.short, done: done, total: days.length };
+            return { label: t.title, done: done, total: days.length };
           });
         }
 
@@ -3524,15 +5243,26 @@
             '<span>全部</span><span class="sec-link-cnt">' + allDone + '/70</span>' +
           '</button>';
 
-        ALG_CHAPTERS.forEach((ch, idx) => {
-          const days = ALGEBRA_70_DAYS.filter(d => d.chapter === ch);
-          const done = days.filter(d => appState.algDone[d.day]).length;
-          const shortName = ch.replace(/^第\d+章\s*/, (idx + 1) + '.');
-          html +=
-            '<button type="button" class="sec-link-btn' + (uiState.algChapter === ch ? ' active' : '') + '" data-alg-chap="' + escapeHtml(ch) + '">' +
-              '<span>' + escapeHtml(shortName) + '</span><span class="sec-link-cnt">' + done + '/' + days.length + '</span>' +
-            '</button>';
-        });
+        if (uiState.algGroupMode === 'topic') {
+          AA_TOPICS.forEach(t => {
+            const days = ALGEBRA_70_DAYS.filter(d => d.topicId === t.id);
+            const done = days.filter(d => appState.algDone[d.day]).length;
+            html +=
+              '<button type="button" class="sec-link-btn' + (uiState.algChapter === t.id ? ' active' : '') + '" data-alg-chap="' + escapeHtml(t.id) + '">' +
+                '<span>' + escapeHtml(t.short) + '</span><span class="sec-link-cnt">' + done + '/' + days.length + '</span>' +
+              '</button>';
+          });
+        } else {
+          ALG_CHAPTERS.forEach((ch, idx) => {
+            const days = ALGEBRA_70_DAYS.filter(d => d.chapter === ch);
+            const done = days.filter(d => appState.algDone[d.day]).length;
+            const shortName = ch.replace(/^第\d+章\s*/, (idx + 1) + '.');
+            html +=
+              '<button type="button" class="sec-link-btn' + (uiState.algChapter === ch ? ' active' : '') + '" data-alg-chap="' + escapeHtml(ch) + '">' +
+                '<span>' + escapeHtml(shortName) + '</span><span class="sec-link-cnt">' + done + '/' + days.length + '</span>' +
+              '</button>';
+          });
+        }
 
         bar.innerHTML = html;
         bar.querySelectorAll('[data-alg-chap]').forEach(btn => {
@@ -3551,13 +5281,16 @@
 
         return ALGEBRA_70_DAYS.filter(item => {
           const isDone = !!appState.algDone[item.day];
-          if (chapVal !== 'all' && item.chapter !== chapVal) return false;
+          if (chapVal !== 'all') {
+            if (uiState.algGroupMode === 'topic' && item.topicId !== chapVal) return false;
+            if (uiState.algGroupMode === 'chapter' && item.chapter !== chapVal) return false;
+          }
           if (statusVal === 'todo' && isDone) return false;
           if (statusVal === 'done' && !isDone) return false;
           if (statusVal === 'focus' && !item.focus) return false;
           if (statusVal === 'exercise' && !item.exercise) return false;
           if (searchVal) {
-            const hay = ('第' + item.day + '天 day ' + item.day + ' ' + item.pages + ' ' + item.chapter + ' ' + item.task + ' ' + (appState.notes['alg_' + item.day] || '')).toLowerCase();
+            const topicObj = AA_TOPIC_MAP[item.topicId]; const hay = ('第' + item.day + '天 day ' + item.day + ' ' + item.pages + ' ' + item.chapter + ' ' + (item.section || '') + ' ' + (topicObj ? topicObj.title : '') + ' ' + item.task + ' ' + (appState.notes['alg_' + item.day] || '')).toLowerCase();
             if (hay.indexOf(searchVal) === -1) return false;
           }
           return true;
@@ -3580,13 +5313,16 @@
         const showDividers = uiState.algChapter === 'all';
 
         filtered.forEach(item => {
-          if (showDividers && item.chapter !== lastChapter) {
-            lastChapter = item.chapter;
-            const chapDays = ALGEBRA_70_DAYS.filter(d => d.chapter === item.chapter);
+          const groupKey = uiState.algGroupMode === 'topic' ? item.topicId : item.chapter;
+          const topicObj = AA_TOPIC_MAP[item.topicId];
+          if (showDividers && groupKey !== lastChapter) {
+            lastChapter = groupKey;
+            const chapDays = ALGEBRA_70_DAYS.filter(d => (uiState.algGroupMode === 'topic' ? d.topicId === groupKey : d.chapter === groupKey));
             const chapDone = chapDays.filter(d => appState.algDone[d.day]).length;
+            const groupLabel = uiState.algGroupMode === 'topic' && topicObj ? topicObj.title : item.chapter;
             html +=
               '<div class="stream-chapter-divider">' +
-                '<span class="stream-chapter-title">' + escapeHtml(item.chapter) + '</span>' +
+                '<span class="stream-chapter-title">' + escapeHtml(groupLabel) + '</span>' +
                 '<span class="stream-chapter-stat">' + chapDone + ' / ' + chapDays.length + ' 天已完成</span>' +
               '</div>';
           }
@@ -3606,6 +5342,8 @@
                   '<span class="meta-sep">·</span>' +
                   pageLink +
                   '<span class="meta-sep">·</span>' +
+                  '<span class="entry-topic-tag">' + escapeHtml(uiState.algGroupMode === 'topic' ? item.chapter : (topicObj ? topicObj.short : '')) + '</span>' +
+                  '<span class="meta-sep">·</span>' +
                   '<span>' + (item.exercise ? '习题与证明' : '课本精读') + '</span>' +
                   (item.focus ? '<span class="meta-sep">·</span><span class="status-dot-tag"><span class="s-dot star"></span>重点</span>' : '') +
                   (isDone ? '<span class="meta-sep">·</span><span class="status-dot-tag"><span class="s-dot mastered"></span>已打卡</span>' : '') +
@@ -3616,6 +5354,7 @@
                   '<button type="button" class="icon-tool-btn' + (noteText ? ' is-active active-note' : '') + '" data-inspect-day="alg_' + item.day + '">笔记</button>' +
                 '</div>' +
               '</div>' +
+              '<div class="entry-section-title">' + escapeHtml(item.section || '') + '</div>' +
               '<div class="math-prose">' + escapeHtml(item.task) + '</div>' +
               (noteText ? '<div class="card-note-box"><span class="card-note-label">NOTE</span>' + escapeHtml(noteText) + '</div>' : '') +
             '</article>';
@@ -3656,16 +5395,17 @@
         const vol1Done = vol1Days.filter(d => appState.anaDone[d.day]).length;
         const vol2Done = vol2Days.filter(d => appState.anaDone[d.day]).length;
 
-        const tabs = [
-          { key: 'all', label: '全册', cnt: allDone + '/114' },
-          { key: 'vol1', label: '上册 (1–11章)', cnt: vol1Done + '/' + vol1Days.length },
-          { key: 'vol2', label: '下册 (12–22章)', cnt: vol2Done + '/' + vol2Days.length }
-        ];
-        ANA_METHOD_BLOCKS.forEach(b => {
-          const days = ANALYSIS_114_DAYS.filter(d => d.block === b.id);
-          const done = days.filter(d => appState.anaDone[d.day]).length;
-          tabs.push({ key: b.id, label: b.short, cnt: done + '/' + days.length });
-        });
+        const tabs = [{ key: 'all', label: '全册', cnt: allDone + '/114' }];
+        if (uiState.anaGroupMode === 'topic') {
+          MA_TOPICS.forEach(t => {
+            const days = ANALYSIS_114_DAYS.filter(d => d.topicId === t.id);
+            const done = days.filter(d => appState.anaDone[d.day]).length;
+            tabs.push({ key: t.id, label: t.short, cnt: done + '/' + days.length });
+          });
+        } else {
+          tabs.push({ key: 'vol1', label: '上册 (1–11章)', cnt: vol1Done + '/' + vol1Days.length });
+          tabs.push({ key: 'vol2', label: '下册 (12–22章)', cnt: vol2Done + '/' + vol2Days.length });
+        }
 
         bar.innerHTML = tabs.map(t =>
           '<button type="button" class="sec-link-btn' + (uiState.anaBlock === t.key ? ' active' : '') + '" data-ana-block="' + escapeHtml(t.key) + '">' +
@@ -3689,15 +5429,16 @@
 
         return ANALYSIS_114_DAYS.filter(item => {
           const isDone = !!appState.anaDone[item.day];
-          if (blockVal === 'vol1' && item.vol !== 'vol1') return false;
-          if (blockVal === 'vol2' && item.vol !== 'vol2') return false;
-          if (blockVal !== 'all' && blockVal !== 'vol1' && blockVal !== 'vol2' && item.block !== blockVal) return false;
+          if (blockVal !== 'all') {
+            if (uiState.anaGroupMode === 'topic' && item.topicId !== blockVal) return false;
+            if (uiState.anaGroupMode === 'vol' && item.vol !== blockVal) return false;
+          }
           if (statusVal === 'todo' && isDone) return false;
           if (statusVal === 'done' && !isDone) return false;
           if (statusVal === 'focus' && !item.focus) return false;
           if (statusVal === 'summary' && !item.summary) return false;
           if (searchVal) {
-            const hay = ('第' + item.day + '天 day ' + item.day + ' ' + item.pages + ' ' + item.block + ' ' + item.task + ' ' + (appState.notes['ana_' + item.day] || '')).toLowerCase();
+            const topicObj = MA_TOPIC_MAP[item.topicId]; const hay = ('第' + item.day + '天 day ' + item.day + ' ' + item.pages + ' ' + (item.chapter || '') + ' ' + (item.section || '') + ' ' + (topicObj ? topicObj.title : '') + ' ' + item.task + ' ' + (appState.notes['ana_' + item.day] || '')).toLowerCase();
             if (hay.indexOf(searchVal) === -1) return false;
           }
           return true;
@@ -3721,13 +5462,18 @@
         const showVolDividers = uiState.anaBlock === 'all';
 
         filtered.forEach(item => {
-          if (showVolDividers && item.vol !== lastVol) {
-            lastVol = item.vol;
-            const volDays = ANALYSIS_114_DAYS.filter(d => d.vol === item.vol);
+          const groupKey = uiState.anaGroupMode === 'topic' ? item.topicId : item.vol;
+          const topicObj = MA_TOPIC_MAP[item.topicId];
+          if (showVolDividers && groupKey !== lastVol) {
+            lastVol = groupKey;
+            const volDays = ANALYSIS_114_DAYS.filter(d => (uiState.anaGroupMode === 'topic' ? d.topicId === groupKey : d.vol === groupKey));
             const volDone = volDays.filter(d => appState.anaDone[d.day]).length;
+            const groupTitle = uiState.anaGroupMode === 'topic'
+              ? (topicObj ? topicObj.title : item.chapter)
+              : (item.vol === 'vol1' ? '上册（第 1–11 章 · Day 1–55）' : '下册（第 12–22 章 · Day 56–114）');
             html +=
               '<div class="stream-chapter-divider">' +
-                '<span class="stream-chapter-title">' + (item.vol === 'vol1' ? '上册（第 1–11 章 · Day 1–55）' : '下册（第 12–22 章 · Day 56–114）') + '</span>' +
+                '<span class="stream-chapter-title">' + escapeHtml(groupTitle) + '</span>' +
                 '<span class="stream-chapter-stat">' + volDone + ' / ' + volDays.length + ' 天已完成</span>' +
               '</div>';
           }
@@ -3747,7 +5493,8 @@
                   '<span class="meta-sep">·</span>' +
                   pageLink +
                   '<span class="meta-sep">·</span>' +
-                  '<span>' + escapeHtml(item.block.replace(/^板块\([^)]+\)\s*/, '')) + '</span>' +
+                  '<span class="entry-topic-tag">' + escapeHtml(item.chapter || '') + '</span>' +
+                  (topicObj ? '<span class="meta-sep">·</span><span>' + escapeHtml(topicObj.short) + '</span>' : '') +
                   (item.focus ? '<span class="meta-sep">·</span><span class="status-dot-tag"><span class="s-dot star"></span>重点</span>' : '') +
                   (item.summary ? '<span class="meta-sep">·</span><span class="status-dot-tag"><span class="s-dot review"></span>总练习/总结</span>' : '') +
                   (isDone ? '<span class="meta-sep">·</span><span class="status-dot-tag"><span class="s-dot mastered"></span>已打卡</span>' : '') +
@@ -3758,6 +5505,7 @@
                   '<button type="button" class="icon-tool-btn' + (noteText ? ' is-active active-note' : '') + '" data-inspect-day="ana_' + item.day + '">笔记</button>' +
                 '</div>' +
               '</div>' +
+              '<div class="entry-section-title">' + escapeHtml(item.section || '') + '</div>' +
               '<div class="math-prose">' + escapeHtml(item.task) + '</div>' +
               (noteText ? '<div class="card-note-box"><span class="card-note-label">NOTE</span>' + escapeHtml(noteText) + '</div>' : '') +
             '</article>';
@@ -3787,43 +5535,56 @@
         });
       }
 
+      function syncGroupToggleButtons() {
+        document.querySelectorAll('[data-alg-group]').forEach(b => {
+          b.classList.toggle('is-active', b.getAttribute('data-alg-group') === uiState.algGroupMode);
+        });
+        document.querySelectorAll('[data-ana-group]').forEach(b => {
+          b.classList.toggle('is-active', b.getAttribute('data-ana-group') === uiState.anaGroupMode);
+        });
+      }
+
       // ==================== 方法论与英语画圈 ====================
       function renderMethodologyTab() {
         const axisChain = document.getElementById('anaAxisChain');
-        axisChain.innerHTML = ANA_METHOD_BLOCKS.map((b, idx) =>
+        axisChain.innerHTML = MA_TOPICS.map((t, idx) =>
           (idx > 0 ? '<span class="skel-arrow">→</span>' : '') +
-          '<button type="button" class="skel-node" data-jump-ana-block="' + escapeHtml(b.id) + '">' +
-            '<span class="skel-node-tier">' + b.tier + '</span>' +
-            '<span class="skel-node-label">' + escapeHtml(b.short) + '</span>' +
+          '<button type="button" class="skel-node" data-jump-ma-topic="' + escapeHtml(t.id) + '">' +
+            '<span class="skel-node-tier">' + t.tier + '</span>' +
+            '<span class="skel-node-label">' + escapeHtml(t.short) + '</span>' +
           '</button>'
         ).join('');
 
         const anaList = document.getElementById('anaBlocksList');
-        anaList.innerHTML = ANA_METHOD_BLOCKS.map(b => {
-          const days = ANALYSIS_114_DAYS.filter(d => d.block === b.id);
+        anaList.innerHTML = MA_TOPICS.map(t => {
+          const days = ANALYSIS_114_DAYS.filter(d => d.topicId === t.id);
           const done = days.filter(d => appState.anaDone[d.day]).length;
           return (
             '<article class="entry-item">' +
               '<div class="entry-top-row">' +
                 '<div class="entry-meta-line">' +
-                  '<span class="day-code">' + b.tier + '</span>' +
+                  '<span class="day-code">' + t.tier + '</span>' +
                   '<span class="meta-sep">·</span>' +
-                  '<span>' + escapeHtml(b.tag) + '</span>' +
+                  '<span>' + escapeHtml(t.chapters) + '</span>' +
                   '<span class="meta-sep">·</span>' +
                   '<span class="day-date">' + done + ' / ' + days.length + ' 天</span>' +
                 '</div>' +
                 '<div class="entry-tools" style="opacity:1;">' +
-                  '<button type="button" class="sao-win-mini-btn" data-jump-ana-block="' + escapeHtml(b.id) + '">筛选 ' + days.length + ' 天</button>' +
+                  '<button type="button" class="sao-win-mini-btn" data-jump-ma-topic="' + escapeHtml(t.id) + '">筛选 ' + days.length + ' 天</button>' +
                 '</div>' +
               '</div>' +
-              '<div class="math-prose"><strong>' + escapeHtml(b.title) + '</strong> — ' + escapeHtml(b.advice) + '</div>' +
+              '<div class="entry-section-title">' + escapeHtml(t.title) + '</div>' +
+              '<div class="math-prose">' + escapeHtml(t.desc) + '</div>' +
+              '<div class="topic-subchain-row">' + t.subchains.map((s, i) => '<span>' + (i + 1) + '. ' + escapeHtml(s) + '</span>').join('') + '</div>' +
             '</article>'
           );
         }).join('');
 
-        document.querySelectorAll('[data-jump-ana-block]').forEach(btn => {
+        document.querySelectorAll('[data-jump-ma-topic]').forEach(btn => {
           btn.addEventListener('click', () => {
-            uiState.anaBlock = btn.getAttribute('data-jump-ana-block');
+            uiState.anaGroupMode = 'topic';
+            uiState.anaBlock = btn.getAttribute('data-jump-ma-topic');
+            syncGroupToggleButtons();
             switchView('analysis');
             renderAnalysisSubbar();
             renderAnalysisDays();
@@ -3831,34 +5592,44 @@
         });
 
         const algChain = document.getElementById('algTreeNodesChain');
-        algChain.innerHTML = ALG_TREE_NODES.map((n, idx) =>
+        algChain.innerHTML = AA_TOPICS.map((t, idx) =>
           (idx > 0 ? '<span class="skel-arrow">→</span>' : '') +
-          '<button type="button" class="skel-node" data-jump-alg-chap="' + escapeHtml(n.chapterFilter) + '">' +
-            '<span class="skel-node-tier">' + n.days + '</span>' +
-            '<span class="skel-node-label">' + escapeHtml(n.title.split('（')[0]) + '</span>' +
+          '<button type="button" class="skel-node" data-jump-aa-topic="' + escapeHtml(t.id) + '">' +
+            '<span class="skel-node-tier">' + t.tier + '</span>' +
+            '<span class="skel-node-label">' + escapeHtml(t.short) + '</span>' +
           '</button>'
         ).join('');
 
         const algList = document.getElementById('algModulesList');
-        algList.innerHTML = ALG_TREE_NODES.map(n =>
-          '<article class="entry-item">' +
-            '<div class="entry-top-row">' +
-              '<div class="entry-meta-line">' +
-                '<span class="day-code">' + n.tier + '</span>' +
-                '<span class="meta-sep">·</span>' +
-                '<span class="day-date">' + n.days + '</span>' +
+        algList.innerHTML = AA_TOPICS.map(t => {
+          const days = ALGEBRA_70_DAYS.filter(d => d.topicId === t.id);
+          const done = days.filter(d => appState.algDone[d.day]).length;
+          return (
+            '<article class="entry-item">' +
+              '<div class="entry-top-row">' +
+                '<div class="entry-meta-line">' +
+                  '<span class="day-code">' + t.tier + '</span>' +
+                  '<span class="meta-sep">·</span>' +
+                  '<span>' + escapeHtml(t.chapters) + '</span>' +
+                  '<span class="meta-sep">·</span>' +
+                  '<span class="day-date">' + done + ' / ' + days.length + ' 天</span>' +
+                '</div>' +
+                '<div class="entry-tools" style="opacity:1;">' +
+                  '<button type="button" class="sao-win-mini-btn" data-jump-aa-topic="' + escapeHtml(t.id) + '">筛选 ' + days.length + ' 天</button>' +
+                '</div>' +
               '</div>' +
-              '<div class="entry-tools" style="opacity:1;">' +
-                '<button type="button" class="sao-win-mini-btn" data-jump-alg-chap="' + escapeHtml(n.chapterFilter) + '">直达高代章节</button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="math-prose"><strong>' + escapeHtml(n.title) + '</strong> — ' + escapeHtml(n.desc) + '</div>' +
-          '</article>'
-        ).join('');
+              '<div class="entry-section-title">' + escapeHtml(t.title) + '</div>' +
+              '<div class="math-prose">' + escapeHtml(t.desc) + '</div>' +
+              '<div class="topic-subchain-row">' + t.subchains.map((s, i) => '<span>' + (i + 1) + '. ' + escapeHtml(s) + '</span>').join('') + '</div>' +
+            '</article>'
+          );
+        }).join('');
 
-        document.querySelectorAll('[data-jump-alg-chap]').forEach(btn => {
+        document.querySelectorAll('[data-jump-aa-topic]').forEach(btn => {
           btn.addEventListener('click', () => {
-            uiState.algChapter = btn.getAttribute('data-jump-alg-chap');
+            uiState.algGroupMode = 'topic';
+            uiState.algChapter = btn.getAttribute('data-jump-aa-topic');
+            syncGroupToggleButtons();
             switchView('algebra');
             renderAlgebraSubbar();
             renderAlgebraDays();
@@ -3924,16 +5695,19 @@
 
       // ==================== Layer 04 侧挂延伸窗 ====================
       function openLayer4(tabName) {
+        const wasOpen = uiState.l4Open;
         uiState.l4Open = true;
         if (tabName) uiState.l4Tab = tabName;
         const drawer = document.getElementById('layer4ExtensionDrawer');
         drawer.classList.add('open');
         drawer.setAttribute('aria-hidden', 'false');
         document.getElementById('toggleLayer4Btn').classList.add('is-active');
+        if (!wasOpen) playSaoSfx('open');
         switchLayer4Tab(uiState.l4Tab);
       }
 
       function closeLayer4() {
+        if (uiState.l4Open) playSaoSfx('back');
         uiState.l4Open = false;
         const drawer = document.getElementById('layer4ExtensionDrawer');
         drawer.classList.remove('open');
@@ -4000,10 +5774,12 @@
 
         document.getElementById('l4DaySubjectLabel').textContent =
           (isAlg ? 'HIGHER ALGEBRA' : 'MATHEMATICAL ANALYSIS') + ' // DAY ' + String(item.day).padStart(2, '0');
+        const topicObj = isAlg ? AA_TOPIC_MAP[item.topicId] : MA_TOPIC_MAP[item.topicId];
         document.getElementById('l4DayTitle').textContent =
-          '第 ' + item.day + ' 天 · ' + (isAlg ? item.chapter : item.block);
+          '第 ' + item.day + ' 天 · ' + (item.chapter || item.block);
         document.getElementById('l4DayMeta').textContent =
-          dateStr + ' · ' + item.pages + ' · ' + (isAlg ? '建议用时 2–3 小时' : '建议用时 3–4 小时');
+          dateStr + ' · ' + item.pages + (topicObj ? ' · 专题：' + topicObj.short : '') + ' · ' + (isAlg ? '2–3h' : '3–4h');
+        document.getElementById('l4DaySection').textContent = item.section || '';
         document.getElementById('l4DayTask').textContent = item.task;
 
         const doneBtn = document.getElementById('l4ToggleDoneBtn');
@@ -4032,6 +5808,25 @@
           panel.classList.add('open');
           if (triggerBtn) triggerBtn.classList.add('is-panel-open');
           document.getElementById('saoActionRail').classList.add('has-open-cascade');
+          playSaoSfx('open');
+        } else {
+          playSaoSfx('back');
+        }
+      }
+
+      function openWallpaperModal() {
+        closeCascadePanels();
+        applyThemeAndWallpaper();
+        const modal = document.getElementById('wallpaperSettingModal');
+        if (modal) modal.classList.add('open');
+        playSaoSfx('open');
+      }
+
+      function closeWallpaperModal() {
+        const modal = document.getElementById('wallpaperSettingModal');
+        if (modal && modal.classList.contains('open')) {
+          modal.classList.remove('open');
+          playSaoSfx('back');
         }
       }
 
@@ -4046,10 +5841,13 @@
         document.getElementById('confirmModalDesc').textContent = desc;
         pendingConfirmCallback = onConfirm;
         document.getElementById('confirmModal').classList.add('open');
+        playSaoSfx('open');
       }
 
       function closeConfirmModal() {
-        document.getElementById('confirmModal').classList.remove('open');
+        const modal = document.getElementById('confirmModal');
+        if (modal && modal.classList.contains('open')) playSaoSfx('back');
+        if (modal) modal.classList.remove('open');
         pendingConfirmCallback = null;
       }
 
@@ -4133,13 +5931,23 @@
         document.getElementById('anaPaceMode').value = appState.anaPace || '1';
 
         document.querySelectorAll('[data-nav-view]').forEach(btn => {
-          btn.addEventListener('click', () => switchView(btn.getAttribute('data-nav-view')));
+          btn.addEventListener('click', () => {
+            playSaoSfx('select');
+            switchView(btn.getAttribute('data-nav-view'));
+          });
+        });
+
+        document.querySelectorAll('.sao-orb-btn').forEach(btn => {
+          btn.addEventListener('mouseenter', () => playSaoSfx('hover'));
         });
 
         document.getElementById('railSystemBtn').addEventListener('click', (e) => {
           toggleCascadePanel('railPanelSystem', e.currentTarget);
         });
-        document.getElementById('closeCascadeBtn').addEventListener('click', closeCascadePanels);
+        document.getElementById('closeCascadeBtn').addEventListener('click', () => {
+          playSaoSfx('back');
+          closeCascadePanels();
+        });
 
         document.addEventListener('click', (e) => {
           const rail = document.getElementById('saoActionRail');
@@ -4147,12 +5955,16 @@
         });
 
         document.getElementById('mobileRailToggleBtn').addEventListener('click', () => {
+          playSaoSfx('open');
           document.getElementById('saoActionRail').classList.toggle('mobile-open');
           document.getElementById('mobileBackdrop').classList.toggle('open');
         });
         document.getElementById('mobileBackdrop').addEventListener('click', closeMobileRail);
 
-        document.getElementById('hudOverviewBtn').addEventListener('click', () => switchView('overview'));
+        document.getElementById('hudOverviewBtn').addEventListener('click', () => {
+          playSaoSfx('select');
+          switchView('overview');
+        });
         document.getElementById('toggleLayer4Btn').addEventListener('click', () => {
           if (uiState.l4Open) closeLayer4();
           else openLayer4(uiState.l4Tab || 'note');
@@ -4163,15 +5975,105 @@
           uiState.theme = uiState.theme === 'dark' ? 'light' : 'dark';
           saveUiPrefs();
           applyThemeAndWallpaper();
+          playSaoSfx('select');
         }
         document.getElementById('topbarThemeBtn').addEventListener('click', toggleTheme);
         document.getElementById('sysThemeToggleBtn').addEventListener('click', toggleTheme);
 
-        document.getElementById('sysWallpaperToggleBtn').addEventListener('click', () => {
-          uiState.wallpaper = !uiState.wallpaper;
-          saveUiPrefs();
+        document.getElementById('sysWallpaperSettingBtn').addEventListener('click', openWallpaperModal);
+
+        document.getElementById('sysSfxToggleBtn').addEventListener('click', () => {
+          const on = saoSfxEngine.toggle();
+          syncSysStatusLabels();
+          showToast(on ? '已开启纯 Web Audio 水晶音效' : '已关闭界面水晶音效');
+        });
+
+        // 壁纸图库与液态玻璃弹窗交互（对齐 Column math v4.6.1）
+        document.getElementById('wpCloseBtn').addEventListener('click', closeWallpaperModal);
+        document.getElementById('wpDoneBtn').addEventListener('click', closeWallpaperModal);
+        document.getElementById('wallpaperSettingModal').addEventListener('click', (e) => {
+          if (e.target === e.currentTarget) closeWallpaperModal();
+        });
+        document.getElementById('confirmModal').addEventListener('click', (e) => {
+          if (e.target === e.currentTarget) closeConfirmModal();
+        });
+
+        document.getElementById('wpPresetGallery').addEventListener('click', (e) => {
+          const card = e.target.closest('[data-wp-preset]');
+          if (!card) return;
+          selectWallpaperPreset(card.getAttribute('data-wp-preset'));
+        });
+
+        document.getElementById('wpMatchThemeBtn').addEventListener('click', () => {
+          const targetId = uiState.theme === 'dark' ? 'crossed_swords' : 'alice_golden';
+          selectWallpaperPreset(targetId);
+        });
+
+        document.getElementById('wpToggleEnabledBtn').addEventListener('click', () => {
+          uiState.wallpaper.enabled = !uiState.wallpaper.enabled;
           applyThemeAndWallpaper();
-          showToast(uiState.wallpaper ? '已启用 Column math 壁纸背景' : '已切换为纯白纸面');
+          saveWallpaperConfig();
+          playSaoSfx('select');
+          showToast(uiState.wallpaper.enabled ? '已启用 SAO 背景与液态玻璃' : '已切换为纯纸墨无壁纸模式');
+        });
+
+        document.getElementById('wpFitModeGroup').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-wp-fit]');
+          if (!btn) return;
+          uiState.wallpaper.fit = btn.getAttribute('data-wp-fit') === 'cover' ? 'cover' : 'contain';
+          applyThemeAndWallpaper({ skipPresets: true });
+          saveWallpaperConfig();
+          playSaoSfx('select');
+        });
+
+        [
+          { id: 'wpZoomRange', prop: 'zoom', fallback: 100 },
+          { id: 'wpPosYRange', prop: 'posY', fallback: 50, allowZero: true },
+          { id: 'wpVividRange', prop: 'vivid', fallback: 92 },
+          { id: 'wpPaperRange', prop: 'paper', fallback: 26, allowZero: true },
+          { id: 'wpBlurRange', prop: 'blur', fallback: 0, allowZero: true }
+        ].forEach(spec => {
+          const el = document.getElementById(spec.id);
+          if (!el) return;
+          el.addEventListener('input', () => {
+            const num = Number(el.value);
+            uiState.wallpaper[spec.prop] = (spec.allowZero ? isNaN(num) : !num) ? spec.fallback : num;
+            applyThemeAndWallpaper({ skipPresets: true });
+          });
+          el.addEventListener('change', saveWallpaperConfig);
+        });
+
+        const wpGlassRange = document.getElementById('wpGlassBlurRange');
+        if (wpGlassRange) {
+          wpGlassRange.addEventListener('input', () => applyGlassBlur(wpGlassRange.value, true));
+          wpGlassRange.addEventListener('change', () => applyGlassBlur(wpGlassRange.value, true));
+        }
+
+        const wpFileInput = document.getElementById('wpFileInput');
+        document.getElementById('wpUploadBtn').addEventListener('click', () => wpFileInput.click());
+        wpFileInput.addEventListener('change', () => {
+          const file = wpFileInput.files && wpFileInput.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function () {
+            uiState.wallpaper.customDataUrl = String(reader.result || '');
+            uiState.wallpaper.enabled = true;
+            applyThemeAndWallpaper();
+            saveWallpaperConfig();
+            playSaoSfx('select');
+            showToast('已更换自定义壁纸');
+            wpFileInput.value = '';
+          };
+          reader.readAsDataURL(file);
+        });
+
+        document.getElementById('wpResetBtn').addEventListener('click', () => {
+          uiState.wallpaper = Object.assign({}, DEFAULT_WALLPAPER_CFG);
+          applyGlassBlur(DEFAULT_GLASS_BLUR, true);
+          applyThemeAndWallpaper();
+          saveWallpaperConfig();
+          playSaoSfx('select');
+          showToast('已恢复默认 SAO 壁纸与液态玻璃强度');
         });
 
         document.getElementById('sysPrintPlanBtn').addEventListener('click', () => {
@@ -4188,6 +6090,26 @@
           openLayer4('backup');
           document.getElementById('backupJsonTextarea').value = JSON.stringify(appState);
           showToast('已生成当前进度 JSON 备份');
+        });
+
+        document.querySelectorAll('[data-alg-group]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            uiState.algGroupMode = btn.getAttribute('data-alg-group');
+            uiState.algChapter = 'all';
+            syncGroupToggleButtons();
+            renderAlgebraSubbar();
+            renderAlgebraDays();
+          });
+        });
+
+        document.querySelectorAll('[data-ana-group]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            uiState.anaGroupMode = btn.getAttribute('data-ana-group');
+            uiState.anaBlock = 'all';
+            syncGroupToggleButtons();
+            renderAnalysisSubbar();
+            renderAnalysisDays();
+          });
         });
 
         document.getElementById('algFoldBtn').addEventListener('click', (e) => {
@@ -4395,7 +6317,10 @@
           if (e.key === 'Escape') {
             if (document.getElementById('confirmModal').classList.contains('open')) {
               closeConfirmModal();
+            } else if (document.getElementById('wallpaperSettingModal').classList.contains('open')) {
+              closeWallpaperModal();
             } else if (document.getElementById('railPanelSystem').classList.contains('open')) {
+              playSaoSfx('back');
               closeCascadePanels();
             } else if (uiState.l4Open) {
               closeLayer4();
