@@ -110,6 +110,26 @@
                           "例题",
                           "习题"
                         ]
+                      },
+                      "tier": {
+                        "type": "string",
+                        "enum": [
+                          "core",
+                          "challenge",
+                          "archive"
+                        ],
+                        "description": "题目三层分级：core（精刷母题）、challenge（进阶拔高）、archive（同构/备查）"
+                      },
+                      "duplicate_of": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "若为跨书重复或同构变式题，指向对应的 core 母题 ID"
+                      },
+                      "hint": {
+                        "type": "string",
+                        "description": "一句话破题直觉提示（标准 $...$ LaTeX，不剧透完整证明）"
                       }
                     }
                   }

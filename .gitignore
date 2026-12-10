@@ -21,3 +21,6 @@ Thumbs.db
 # ==== Python 字节码缓存 ====
 __pycache__/
 *.pyc
+
+# ==== 题库分级断点缓存 ====
+study_derivatives/tier_curation/_cache/

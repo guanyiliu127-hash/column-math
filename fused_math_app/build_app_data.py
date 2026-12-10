@@ -12,18 +12,25 @@ build_app_data.py — 轻量确定性打包脚本（v5.0 SSOT）
 
 from __future__ import annotations
 
+import argparse
 import base64
 import gzip
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
+APP_DIR = Path(__file__).resolve().parent
+if str(APP_DIR) not in sys.path:
+    sys.path.insert(0, str(APP_DIR))
+
 from knowledge_framework import enrich_entries_with_framework
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = APP_DIR.parent
 KB_DIR = ROOT / "fused_knowledge_base"
-OUT_DIR = Path(__file__).resolve().parent
+OUT_DIR = APP_DIR
+VALID_PROBLEM_TIERS = {"core", "challenge", "archive"}
 
 
 def load_canonical_subject(json_path: Path) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]], dict[str, str]]:
@@ -39,7 +46,27 @@ def load_canonical_subject(json_path: Path) -> tuple[dict[str, Any], list[dict[s
         for sec in ch["sections"]:
             sec_entries = list(sec.get("entries") or [])
             for e in sec_entries:
-                entries.append(dict(e))
+                item = dict(e)
+                # 显式校验并透传题库三层分级可选字段（tier / duplicate_of / hint）
+                if item.get("category") == "problem":
+                    tier_val = item.get("tier")
+                    if isinstance(tier_val, str) and tier_val in VALID_PROBLEM_TIERS:
+                        item["tier"] = tier_val
+                    elif "tier" in item:
+                        item.pop("tier", None)
+
+                    dup_val = item.get("duplicate_of")
+                    if isinstance(dup_val, str) and dup_val.strip():
+                        item["duplicate_of"] = dup_val.strip()
+                    elif "duplicate_of" in item:
+                        item.pop("duplicate_of", None)
+
+                    hint_val = item.get("hint")
+                    if isinstance(hint_val, str) and hint_val.strip():
+                        item["hint"] = hint_val.strip()
+                    elif "hint" in item:
+                        item.pop("hint", None)
+                entries.append(item)
             sk = sum(1 for e in sec_entries if e.get("category") == "knowledge")
             sp = sum(1 for e in sec_entries if e.get("category") == "problem")
             ch_k += sk
@@ -108,6 +135,9 @@ def pack_subject(json_path: Path, out_js_path: Path, global_var: str) -> dict[st
     out_js_path.write_text(js_content, encoding="utf-8")
 
     type_dist = Counter(e["type"] for e in entries)
+    tier_dist = Counter(
+        e["tier"] for e in entries if e.get("category") == "problem" and e.get("tier") in VALID_PROBLEM_TIERS
+    )
     return {
         "subject": subject,
         "chapters": len(chapters_meta),
@@ -115,21 +145,32 @@ def pack_subject(json_path: Path, out_js_path: Path, global_var: str) -> dict[st
         "entries": len(entries),
         "redirects": len(id_redirects),
         "types": dict(type_dist.most_common()),
+        "tiers": dict(tier_dist),
+        "hints": sum(1 for e in entries if e.get("category") == "problem" and e.get("hint")),
         "raw_kb": round(len(raw_bytes) / 1024, 1),
         "gz_kb": round(len(gz_bytes) / 1024, 1),
         "js_kb": round(len(js_content.encode("utf-8")) / 1024, 1),
     }
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="从 SSOT 知识库构建离线前端数据包 data_ma.js / data_aa.js")
+    parser.add_argument("--kb-dir", type=Path, default=KB_DIR, help="SSOT 知识库目录路径")
+    parser.add_argument("--out-dir", type=Path, default=OUT_DIR, help="前端 JS 数据包输出目录路径")
+    args = parser.parse_args(argv)
+
+    kb_dir = args.kb_dir.resolve()
+    out_dir = args.out_dir.resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+
     ma_info = pack_subject(
-        KB_DIR / "math_analysis" / "fused_math_analysis.json",
-        OUT_DIR / "data_ma.js",
+        kb_dir / "math_analysis" / "fused_math_analysis.json",
+        out_dir / "data_ma.js",
         "__FUSED_MA_GZ_B64__",
     )
     aa_info = pack_subject(
-        KB_DIR / "advanced_algebra" / "fused_advanced_algebra.json",
-        OUT_DIR / "data_aa.js",
+        kb_dir / "advanced_algebra" / "fused_advanced_algebra.json",
+        out_dir / "data_aa.js",
         "__FUSED_AA_GZ_B64__",
     )
     print("PACK SUCCESS (SSOT v5.0):")
@@ -140,6 +181,8 @@ def main() -> None:
             f"raw {info['raw_kb']} KB -> gz {info['gz_kb']} KB -> js {info['js_kb']} KB"
         )
         print(f"    types: {info['types']}")
+        if info["tiers"]:
+            print(f"    tiers: {info['tiers']} (hints={info['hints']})")
 
 
 if __name__ == "__main__":
