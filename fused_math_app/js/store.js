@@ -18,6 +18,7 @@
       allowSource: false,
       disallowedSources: new Set(),
       allowDiff: false,
+      allowTier: false,
       allowBookQuickBar: false,
       allowPracticeNav: false,
       allowPracticeLayout: false,
@@ -38,6 +39,7 @@
       allowSource: true,
       disallowedSources: new Set(["core", "fusion"]),
       allowDiff: true,
+      allowTier: true,
       allowBookQuickBar: false,
       allowPracticeNav: true,
       allowPracticeLayout: true,
@@ -53,6 +55,7 @@
       allowSource: true,
       disallowedSources: new Set(),
       allowDiff: true,
+      allowTier: true,
       allowBookQuickBar: true,
       allowPracticeNav: false,
       allowPracticeLayout: false,
@@ -97,6 +100,12 @@
     selectedSource: "all",
     selectedType: "all",
     selectedDiff: "all",
+    problemTierScope: (function () {
+      try {
+        const v = localStorage.getItem(CM.cfg.PROBLEM_TIER_SCOPE_KEY);
+        return v === "core_challenge" || v === "all" ? v : "core";
+      } catch (e) { return "core"; }
+    })(),
     selectedVol: "all",
     selectedChap: "all",
     selectedSec: "all",
@@ -109,6 +118,7 @@
     pageSize: 30,
     expandAllOnPage: false,
     expandedIds: new Set(),
+    openHintIds: new Set(),
     openNoteIds: new Set(),
     previewNoteIds: new Set(),
 
@@ -205,9 +215,9 @@
       state.selectedType = "all";
     }
 
-    // 书本模式下：若同时选了仅知识类类型与具体题目难度，互斥清理另一项（绝不强切模式）
-    if (m === "book" && CM.cfg.KNOWLEDGE_ONLY_TYPES.has(state.selectedType) && state.selectedDiff !== "all") {
-      state.selectedDiff = "all";
+    // 书本模式下：若同时选了仅知识类类型与具体题目难度/分层，互斥清理另一项（绝不强切模式）
+    if (m === "book" && CM.cfg.KNOWLEDGE_ONLY_TYPES.has(state.selectedType)) {
+      if (state.selectedDiff !== "all") state.selectedDiff = "all";
     }
 
     if (!rules.allowPracticeNav) {
@@ -234,6 +244,7 @@
     state.singleIndex = 0;
     state.expandAllOnPage = false;
     state.expandedIds.clear();
+    state.openHintIds.clear();
     sanitizeFiltersForMode(state.appMode);
     notify("subject", { subject: subjectKey });
     return true;
@@ -249,6 +260,7 @@
 
     state.expandAllOnPage = false;
     state.expandedIds.clear();
+    state.openHintIds.clear();
 
     if (o.practiceNavBy === "topic" || o.practiceNavBy === "chapter") {
       state.practiceNavBy = o.practiceNavBy;
@@ -386,6 +398,17 @@
     return true;
   }
 
+  function setProblemTierScope(scope) {
+    const valid = ["core", "core_challenge", "all"];
+    const next = valid.indexOf(scope) !== -1 ? scope : "core";
+    state.problemTierScope = next;
+    writePref(CM.cfg.PROBLEM_TIER_SCOPE_KEY, next);
+    state.currentPage = 1;
+    state.singleIndex = 0;
+    notify("tierScope", { problemTierScope: next });
+    return true;
+  }
+
   function setTheme(theme) {
     const next = theme === "dark" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", next);
@@ -476,6 +499,7 @@
     resetFilters: resetFilters,
     setPracticeNavBy: setPracticeNavBy,
     setPracticeLayout: setPracticeLayout,
+    setProblemTierScope: setProblemTierScope,
     setTheme: setTheme,
     setPdfBaseDir: setPdfBaseDir,
     loadLastFloor: loadLastFloor,

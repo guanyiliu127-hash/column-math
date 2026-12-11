@@ -177,6 +177,22 @@
   const THEOREM_FAMILY_TYPES = new Set(["定理", "命题", "推论", "引理"]);
   const KNOWLEDGE_ONLY_TYPES = new Set(["定义", "定理", "定理+命题+推论", "命题", "推论", "引理", "反例"]);
   const PROBLEM_ONLY_TYPES = new Set(["例题", "习题"]);
+  const PROBLEM_TIER_SCOPE_KEY = "column_math_tier_scope_v1";
+  const PROBLEM_TIER_SCOPE_OPTIONS = [
+    { key: "core", label: "精刷核心" },
+    { key: "core_challenge", label: "含进阶" },
+    { key: "all", label: "全库" }
+  ];
+  const PROBLEM_TIER_LABELS = {
+    core: "精刷核心",
+    challenge: "进阶拔高",
+    archive: "同构备查"
+  };
+  // 卡片标题行末尾的极轻微字标注（core 保持绝对干净，不标注）
+  const PROBLEM_TIER_MICRO_LABELS = {
+    challenge: "进阶",
+    archive: "备查"
+  };
   const IDB_NAME = "fused_math_workbench_db_v1";
   const IDB_STORE = "kv";
   const IDB_PROGRESS_KEY = "userProgress";
@@ -460,6 +476,7 @@
     STORAGE_KEY, THEME_KEY, SUBJECT_KEY, PDF_DIR_KEY, WALLPAPER_KEY,
     DEFAULT_WALLPAPER_URL, SAO_WALLPAPER_PRESETS, DEFAULT_WALLPAPER_CFG, DAY_MS, SRS_INTERVALS,
     THEOREM_FAMILY_TYPES, KNOWLEDGE_ONLY_TYPES, PROBLEM_ONLY_TYPES,
+    PROBLEM_TIER_SCOPE_KEY, PROBLEM_TIER_SCOPE_OPTIONS, PROBLEM_TIER_LABELS, PROBLEM_TIER_MICRO_LABELS,
     IDB_NAME, IDB_STORE, IDB_PROGRESS_KEY, PDF_FILES, KATEX_MACROS,
     SUBJECT_CONFIG, APP_MODE_KEY, LAST_FLOOR_KEY, VALID_APP_MODES
   });

@@ -80,6 +80,8 @@
       CM.state.selectedStage = "all";
       CM.state.statusFilter = "all";
       CM.state.selectedType = "all";
+      CM.state.problemTierScope = "all";
+      CM.state.selectedDiff = "all";
       CM.state.selectedTag = "all";
       CM.state.searchQuery = "";
       const sInput = document.getElementById("searchInput");
@@ -299,6 +301,11 @@
           if (cardEl && curItem) CM.ui.toggleCardProof(cardEl, curItem);
           return;
         }
+        if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "h") {
+          e.preventDefault();
+          if (cardEl && curItem && curItem.hint) CM.ui.toggleCardHint(cardEl, curItem);
+          return;
+        }
         if (e.key === "1" && curId) {
           e.preventDefault();
           advanceSinglePracticeAfterMark(curId, CM.ui.applyMarkMastered);
@@ -440,6 +447,17 @@
       CM.ui.renderMainContent();
     });
 
+    const tierPillsEl = document.getElementById("tierPillsContainer");
+    if (tierPillsEl) {
+      tierPillsEl.addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-tier-scope]");
+        if (!btn) return;
+        CM.store.setProblemTierScope(btn.getAttribute("data-tier-scope"));
+        CM.ui.renderSidebarFilters();
+        CM.ui.renderMainContent();
+      });
+    }
+
     document.getElementById("diffPillsContainer").addEventListener("click", function (e) {
       const btn = e.target.closest("[data-diff-filter]");
       if (!btn) return;
@@ -532,8 +550,15 @@
       if (scrollEl) scrollEl.scrollTop = 0;
     });
 
-    // 8B. 知识库骨架图锚点、跨模块桥梁 & 跨模式一键直达
+    // 8B. 知识库骨架图锚点、跨模块桥梁、刷题分层速筛 & 跨模式一键直达
     document.getElementById("chapterOverviewContainer").addEventListener("click", function (e) {
+      const tierBtn = e.target.closest("[data-tier-scope]");
+      if (tierBtn) {
+        CM.store.setProblemTierScope(tierBtn.getAttribute("data-tier-scope"));
+        CM.ui.renderSidebarFilters();
+        CM.ui.renderMainContent();
+        return;
+      }
       const skelBtn = e.target.closest("[data-skel-jump]");
       if (skelBtn) {
         jumpToEntryAnchor(skelBtn.getAttribute("data-skel-jump"));
@@ -571,8 +596,19 @@
       }
     });
 
-    // 9A. 刷题模式展开后回跳知识库 + 沉浸单题流底栏/顶栏控制
+    // 9A. 刷题模式展开后回跳知识库 + 同源母题直达 + 沉浸单题流底栏/顶栏控制
     document.getElementById("cardsContainer").addEventListener("click", function (e) {
+      const jumpEntryBtn = e.target.closest("[data-jump-entry]");
+      if (jumpEntryBtn) {
+        const targetId = jumpEntryBtn.getAttribute("data-jump-entry");
+        if (targetId) {
+          if (CM.state.appMode === "practice" && CM.state.practiceLayout === "single") {
+            CM.store.setPracticeLayout("list");
+          }
+          jumpToEntryAnchor(targetId);
+        }
+        return;
+      }
       const fwBtn = e.target.closest("[data-framework-topic]");
       if (fwBtn) {
         switchAppMode("framework", {

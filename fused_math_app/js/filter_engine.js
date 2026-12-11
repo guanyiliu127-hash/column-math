@@ -101,6 +101,8 @@
         item.typeGroup,
         item.sourceLabel,
         item.difficulty,
+        item.tier,
+        item.tier && CM.cfg.PROBLEM_TIER_LABELS ? CM.cfg.PROBLEM_TIER_LABELS[item.tier] : "",
         item.chapterTitle,
         item.sectionTitle,
         item.origin,
@@ -191,12 +193,24 @@
     return item.category === "problem" && item.difficulty === opts.selectedDiff;
   }
 
+  function matchProblemTierScope(item, scope, opts) {
+    if (item.category !== "problem") return true; // 知识条目永远不受隐藏
+    if (opts && (opts.isSearching || opts.isReviewQueueWithHistory)) return true; // 搜索必达 & 已刷保护
+    const sc = scope === "core_challenge" || scope === "all" ? scope : "core";
+    if (sc === "all") return true;
+    if (!item.tier) return true; // 无 tier 降级放行
+    return sc === "core_challenge"
+      ? item.tier === "core" || item.tier === "challenge"
+      : item.tier === "core";
+  }
+
   function matchesFilters(item, opts, nowTs) {
     if (!matchesCommonFilters(item, opts, nowTs)) return false;
     if (!opts.focusedEntryId) {
       if (!matchesSourceFilter(item, opts)) return false;
       if (!matchesTypeFilter(item, opts.selectedType)) return false;
       if (!matchesDiffFilter(item, opts)) return false;
+      if (!matchProblemTierScope(item, opts.problemTierScope || "core", opts)) return false;
     }
     return true;
   }
@@ -225,6 +239,9 @@
       selectedSource: CM.state.selectedSource,
       selectedType: CM.state.selectedType,
       selectedDiff: CM.state.selectedDiff,
+      problemTierScope: CM.state.problemTierScope || "core",
+      isSearching: q.length > 0,
+      isReviewQueueWithHistory: CM.state.statusFilter === "review",
       selectedVol: CM.state.selectedVol,
       selectedChap: CM.state.selectedChap,
       selectedSec: CM.state.selectedSec,
@@ -310,6 +327,7 @@
     const sourceCounts = { all: 0 };
     const typeCounts = { all: 0 };
     const diffCounts = { all: 0, 基础: 0, 强化: 0, 压轴: 0 };
+    const tierCounts = { all: 0, core: 0, core_challenge: 0, challenge: 0, archive: 0 };
 
     for (let i = 0; i < entries.length; i++) {
       const item = entries[i];
@@ -318,15 +336,16 @@
       const okSource = snap.focusedEntryId ? true : matchesSourceFilter(item, snap);
       const okType = snap.focusedEntryId ? true : matchesTypeFilter(item, snap.selectedType);
       const okDiff = snap.focusedEntryId ? true : matchesDiffFilter(item, snap);
+      const okTier = snap.focusedEntryId ? true : matchProblemTierScope(item, snap.problemTierScope || "core", snap);
 
-      if (okType && okDiff) {
+      if (okType && okDiff && okTier) {
         sourceCounts.all++;
         const sgs = item.sourceGroups || [];
         for (let j = 0; j < sgs.length; j++) {
           sourceCounts[sgs[j]] = (sourceCounts[sgs[j]] || 0) + 1;
         }
       }
-      if (okSource && okDiff) {
+      if (okSource && okDiff && okTier) {
         const tKey = item.type || item.typeGroup;
         typeCounts.all++;
         typeCounts[tKey] = (typeCounts[tKey] || 0) + 1;
@@ -334,15 +353,24 @@
           typeCounts["定理+命题+推论"] = (typeCounts["定理+命题+推论"] || 0) + 1;
         }
       }
-      if (okSource && okType) {
+      if (okSource && okType && okTier) {
         diffCounts.all++;
         if (item.category === "problem" && item.difficulty) {
           diffCounts[item.difficulty] = (diffCounts[item.difficulty] || 0) + 1;
         }
       }
+      if (okSource && okType && okDiff) {
+        tierCounts.all++;
+        if (item.category === "problem" && item.tier) {
+          tierCounts[item.tier] = (tierCounts[item.tier] || 0) + 1;
+          if (item.tier === "core" || item.tier === "challenge") {
+            tierCounts.core_challenge++;
+          }
+        }
+      }
     }
 
-    return { sourceCounts: sourceCounts, typeCounts: typeCounts, diffCounts: diffCounts };
+    return { sourceCounts: sourceCounts, typeCounts: typeCounts, diffCounts: diffCounts, tierCounts: tierCounts };
   }
 
   const _rawGetFilteredEntries = getFilteredEntries;
@@ -381,7 +409,7 @@
 
   Object.assign(CM.filter, {
     loadScriptOnce, decodeGzipBase64, ensureSubjectLoaded, invalidateFilterCache,
-    matchesTypeFilter, isTopicNavActive, matchesFilters, computeRelevanceScore,
+    matchesTypeFilter, matchProblemTierScope, isTopicNavActive, matchesFilters, computeRelevanceScore,
     getCurrentFilterSnapshot, compareTopicChain, getFilteredEntries, computeFacetCounts
   });
 })();

@@ -317,9 +317,14 @@
     const facets = CM.filter.computeFacetCounts();
 
     const srcSec = document.getElementById("sourceFilterSection");
+    const tierSec = document.getElementById("tierFilterSection");
     const diffSec = document.getElementById("diffFilterSection");
     const srcLbl = document.getElementById("sourceFilterLabel");
+    const hasTieredData = Boolean(
+      facets.tierCounts && (facets.tierCounts.core || facets.tierCounts.challenge || facets.tierCounts.archive)
+    );
     if (srcSec) srcSec.style.display = CM.state.appMode === "framework" ? "none" : "";
+    if (tierSec) tierSec.style.display = CM.state.appMode === "framework" || !hasTieredData ? "none" : "";
     if (diffSec) diffSec.style.display = CM.state.appMode === "framework" ? "none" : "";
     if (srcLbl) srcLbl.textContent = CM.state.appMode === "practice" ? "题目来源" : "书目来源";
 
@@ -361,6 +366,18 @@
       setBookCnt("bookCntAll", facets.typeCounts.all || 0);
       setBookCnt("bookCntThm", facets.typeCounts["定理"] || 0);
       setBookCnt("bookCntFam", facets.typeCounts["定理+命题+推论"] || 0);
+    }
+
+    // 2C. 三态精刷范围分段按钮（精刷核心 / 含进阶 / 全库）
+    const tierEl = document.getElementById("tierPillsContainer");
+    if (tierEl && CM.cfg.PROBLEM_TIER_SCOPE_OPTIONS) {
+      patchFilterPills(
+        tierEl,
+        "data-tier-scope",
+        CM.cfg.PROBLEM_TIER_SCOPE_OPTIONS,
+        facets.tierCounts || { all: 0 },
+        CM.state.problemTierScope || "core"
+      );
     }
 
     // 3. 难度胶囊
@@ -671,8 +688,33 @@
       return;
     }
 
-    // 2. 模式一（刷题模式）：紧凑提示条 + 返回对应知识专题框架
+    // 2. 模式一（刷题模式）：紧凑提示条 + 分层速筛条 + 返回对应知识专题框架
     if (CM.state.appMode === "practice") {
+      const facets = CM.filter.computeFacetCounts();
+      const tc = facets.tierCounts || {};
+      const hasTiers = Boolean(tc.core || tc.challenge || tc.archive);
+      const tierStripHtml = hasTiers && CM.cfg.PROBLEM_TIER_SCOPE_OPTIONS
+        ? '<div class="practice-tier-strip" aria-label="精刷范围切换">' +
+          '<span class="practice-tier-label">精刷范围</span>' +
+          CM.cfg.PROBLEM_TIER_SCOPE_OPTIONS.map(function (opt) {
+            const cnt = tc[opt.key] || 0;
+            const act = (CM.state.problemTierScope || "core") === opt.key ? " active" : "";
+            return (
+              '<button type="button" class="pill-btn' +
+              act +
+              (cnt === 0 && !act ? " is-zero" : "") +
+              '" data-tier-scope="' +
+              CM.utils.escapeHtml(opt.key) +
+              '">' +
+              CM.utils.escapeHtml(opt.label) +
+              '<span class="pill-cnt">' +
+              cnt +
+              "</span></button>"
+            );
+          }).join("") +
+          "</div>"
+        : "";
+
       if (CM.state.practiceNavBy === "topic" && CM.state.selectedTopic !== "all") {
         const tp = ds.topicMap ? ds.topicMap.get(CM.state.selectedTopic) : null;
         if (tp) {
@@ -692,7 +734,9 @@
             '<button type="button" class="jump-knowledge-btn" data-framework-topic="' +
             CM.utils.escapeHtml(tp.id) +
             '">查看本专题知识</button>' +
-            "</div></div>";
+            "</div>" +
+            tierStripHtml +
+            "</div>";
           return;
         }
       }
@@ -709,11 +753,13 @@
             '<div class="skel-subtitle">共 ' +
             ch.problemCount +
             " 题 · 解答与出处默认折叠</div>" +
-            "</div></div></div>";
+            "</div></div>" +
+            tierStripHtml +
+            "</div>";
           return;
         }
       }
-      container.innerHTML = "";
+      container.innerHTML = tierStripHtml ? '<div class="practice-banner-card">' + tierStripHtml + "</div>" : "";
       return;
     }
 

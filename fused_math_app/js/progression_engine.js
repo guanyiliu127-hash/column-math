@@ -34,6 +34,7 @@
 
   let _cachedRev = -1;
   let _cachedDayKey = "";
+  let _cachedTierScope = "";
   let _cachedSnapshot = null;
 
   function getTodayDateKey(nowTs) {
@@ -181,7 +182,8 @@
     const rev = CM.state.progressRev || 0;
     const nowTs = Date.now();
     const todayKey = getTodayDateKey(nowTs);
-    if (!forceRecompute && _cachedSnapshot && _cachedRev === rev && _cachedDayKey === todayKey) {
+    const tierScope = CM.state.problemTierScope || "core";
+    if (!forceRecompute && _cachedSnapshot && _cachedRev === rev && _cachedDayKey === todayKey && _cachedTierScope === tierScope) {
       return _cachedSnapshot;
     }
 
@@ -315,6 +317,9 @@
         const round = isMastered ? Math.max(1, Math.min(5, (meta && meta.count) || 1)) : 0;
         const earned = isMastered ? baseW * getSrsRoundMultiplier(round) : 0;
         const dwBoost = weaknessBoostMap[item.id] || 0;
+        const scopeSkipped =
+          item.category === "problem" &&
+          !CM.filter.matchProblemTierScope(item, tierScope, { isSearching: false, isReviewQueueWithHistory: false });
 
         st.coreMax += baseW;
         st.coreEarned += earned;
@@ -351,7 +356,7 @@
           hardEarned += earned * hardMult;
         }
 
-        if (item.topicId && tMap[item.topicId]) {
+        if (!scopeSkipped && item.topicId && tMap[item.topicId]) {
           const tb = tMap[item.topicId];
           tb.total++;
           tb.weightedMax += baseW;
@@ -368,7 +373,7 @@
             tb.weaknessBoost += dwBoost;
           }
         }
-        if (item.chapterSlug && cMap[item.chapterSlug]) {
+        if (!scopeSkipped && item.chapterSlug && cMap[item.chapterSlug]) {
           const cb = cMap[item.chapterSlug];
           cb.total++;
           cb.weightedMax += baseW;
@@ -521,6 +526,7 @@
 
     _cachedRev = rev;
     _cachedDayKey = todayKey;
+    _cachedTierScope = tierScope;
     _cachedSnapshot = {
       isDualLoaded: isDualLoaded,
       level: lvInfo.level,

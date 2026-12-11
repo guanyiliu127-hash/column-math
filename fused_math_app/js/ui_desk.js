@@ -32,6 +32,22 @@
       "</div>" +
       '<div class="proof-qed" aria-hidden="true">□</div>';
 
+    // 若为同构备查题且标注了 duplicate_of，展示直达同源精刷母题入口
+    if (item.category === "problem" && item.duplicate_of) {
+      const targetCore = CM.state.entryIndex.get(item.duplicate_of);
+      const targetLabel = targetCore ? targetCore.title : item.duplicate_of;
+      html +=
+        '<div class="dup-core-ref-row">' +
+        '<span>同源母题对照：</span>' +
+        '<button type="button" class="dup-core-link" data-jump-entry="' +
+        CM.utils.escapeHtml(item.duplicate_of) +
+        '">' +
+        CM.utils.escapeHtml(item.duplicate_of) +
+        " · " +
+        CM.render.renderInlineMathText(targetLabel, "") +
+        " →</button></div>";
+    }
+
     // 刷题模式展开解答后才弱化显露原书出处 + PDF 链接 + 回跳知识框架
     if (CM.state.appMode === "practice" && item.category === "problem") {
       const originParts = [CM.utils.escapeHtml(item.sourceLabel), CM.render.renderInlineMathText(item.chapterTitle + " " + item.sectionTitle, "")];
@@ -125,6 +141,8 @@
   function buildCardHtml(item, highlightQuery, opts) {
     const options = opts || {};
     const hasSecondary = Boolean(item.secondary && item.secondary.trim());
+    const hasHint = Boolean(item.category === "problem" && item.hint && item.hint.trim());
+    const isHintOpen = hasHint && CM.state.openHintIds && CM.state.openHintIds.has(item.id);
     const isExpanded =
       options.forceExpand != null
         ? options.forceExpand
@@ -141,6 +159,13 @@
     // - 知识库模式：彻底去书目去页码，只保留 专题 · 逻辑阶段 · 角色类型
     // - 刷题模式：收起解答前隐去书目来源与原书页码，避免题源偏见，只留 专题/章 · 类型 · 难度
     // - 书本模式：完整保留来源、章节点位与 PDF 直达链接
+    const tierMicroHtml =
+      item.category === "problem" && item.tier && CM.cfg.PROBLEM_TIER_MICRO_LABELS && CM.cfg.PROBLEM_TIER_MICRO_LABELS[item.tier]
+        ? '<span class="tier-micro-label">' +
+          CM.utils.escapeHtml(CM.cfg.PROBLEM_TIER_MICRO_LABELS[item.tier]) +
+          "</span>"
+        : "";
+
     let metaSegments = [];
     if (isFrameworkMode) {
       if (item.topicTitle) metaSegments.push(CM.utils.escapeHtml(item.topicTitle));
@@ -189,22 +214,56 @@
       })
       .join("");
 
+    const dupQuickBtnHtml =
+      item.category === "problem" && item.duplicate_of
+        ? '<button type="button" class="toggle-hint-link dup-inline-btn" data-jump-entry="' +
+          CM.utils.escapeHtml(item.duplicate_of) +
+          '" title="查看该题对应的精刷母题">↗ 同源母题 ' +
+          CM.utils.escapeHtml(item.duplicate_of) +
+          "</button>"
+        : "";
+
+    const actionLeftHtml =
+      (hasSecondary
+        ? '<button type="button" class="toggle-proof-link' +
+          (isExpanded ? " is-open" : "") +
+          '" data-action="toggle-proof" data-id="' +
+          CM.utils.escapeHtml(item.id) +
+          '">' +
+          (isExpanded ? toggleOpenText : toggleClosedText) +
+          "</button>"
+        : "") +
+      (hasHint
+        ? '<button type="button" class="toggle-hint-link' +
+          (isHintOpen ? " is-open" : "") +
+          '" data-action="toggle-hint" data-id="' +
+          CM.utils.escapeHtml(item.id) +
+          '" title="仅查看一句话破题思路，不剧透完整解答">' +
+          (isHintOpen ? "▾ 收起思路" : "▸ 破题思路") +
+          "</button>"
+        : "") +
+      dupQuickBtnHtml;
+
     const actionRowHtml =
-      hasSecondary || tagsHtml
+      actionLeftHtml || tagsHtml
         ? '<div class="entry-action-row">' +
-          (hasSecondary
-            ? '<button type="button" class="toggle-proof-link' +
-              (isExpanded ? " is-open" : "") +
-              '" data-action="toggle-proof" data-id="' +
-              CM.utils.escapeHtml(item.id) +
-              '">' +
-              (isExpanded ? toggleOpenText : toggleClosedText) +
-              "</button>"
-            : "<span></span>") +
+          '<div class="entry-action-left">' +
+          actionLeftHtml +
+          "</div>" +
           '<div class="entry-tags">' +
           tagsHtml +
           "</div></div>"
         : "";
+
+    const hintSectionHtml = hasHint
+      ? '<div class="card-hint-box' +
+        (isHintOpen ? " expanded" : "") +
+        '" data-hint-box="1">' +
+        '<span class="card-hint-kicker">破题思路</span>' +
+        '<div class="card-hint-text">' +
+        CM.render.renderMathMarkdown(item.hint, highlightQuery) +
+        "</div></div>"
+      : "";
 
     const proofSectionHtml = hasSecondary
       ? '<div class="card-proof-wrapper' +
@@ -277,6 +336,7 @@
       CM.utils.escapeHtml(numPrefix) +
       tierPrefixHtml +
       CM.render.renderInlineMathText(displayTitle, highlightQuery) +
+      tierMicroHtml +
       "</h3>" +
       '<div class="entry-body' +
       (hasSecondary ? "" : " no-proof") +
@@ -288,6 +348,7 @@
       "</div>" +
       "</div>" +
       actionRowHtml +
+      hintSectionHtml +
       proofSectionHtml +
       buildNoteDrawerHtml(item) +
       "</article>"
@@ -506,6 +567,22 @@
     const nextBtn = document.getElementById("nextPageBtn");
     if (prevBtn) prevBtn.disabled = CM.state.currentPage <= 1;
     if (nextBtn) nextBtn.disabled = CM.state.currentPage >= totalPages;
+  }
+
+  function toggleCardHint(cardEl, item) {
+    if (!cardEl || !item || !item.hint) return;
+    const box = cardEl.querySelector('[data-hint-box="1"]');
+    const btn = cardEl.querySelector('[data-action="toggle-hint"]');
+    if (!box || !btn) return;
+    const isNowOpen = !box.classList.contains("expanded");
+    box.classList.toggle("expanded", isNowOpen);
+    btn.classList.toggle("is-open", isNowOpen);
+    btn.textContent = isNowOpen ? "▾ 收起思路" : "▸ 破题思路";
+    if (isNowOpen) CM.state.openHintIds.add(item.id);
+    else CM.state.openHintIds.delete(item.id);
+    if (CM.state.layer4Open && CM.state.layer4Tab === "inspector" && CM.state.layer4EntryId === item.id) {
+      CM.ui.renderLayer4Content();
+    }
   }
 
   function toggleCardProof(cardEl, item) {
@@ -752,6 +829,10 @@
         toggleCardProof(card, item);
         return;
       }
+      if (action === "toggle-hint") {
+        toggleCardHint(card, item);
+        return;
+      }
       if (action === "star") {
         applyToggleStar(id);
         return;
@@ -854,6 +935,7 @@
     toggleSinglePracticeTimer,
     syncToolbarModeUI,
     renderMainContent,
+    toggleCardHint,
     toggleCardProof,
     syncCardNoteUI,
     syncCardStatusDOM,

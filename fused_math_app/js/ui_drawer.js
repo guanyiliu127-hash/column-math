@@ -220,6 +220,40 @@
           "</div>"
         : "";
 
+    const l4TierBadge =
+      item.category === "problem" && item.tier && CM.cfg.PROBLEM_TIER_MICRO_LABELS && CM.cfg.PROBLEM_TIER_MICRO_LABELS[item.tier]
+        ? '<span class="tier-micro-label">' +
+          CM.utils.escapeHtml(CM.cfg.PROBLEM_TIER_MICRO_LABELS[item.tier]) +
+          "</span>"
+        : "";
+    const l4HintOpen = Boolean(CM.state.openHintIds && CM.state.openHintIds.has(item.id));
+    const l4HintHtml =
+      item.category === "problem" && item.hint && item.hint.trim()
+        ? '<div class="l4-inspector-section">' +
+          '<div class="l4-sec-row">' +
+          '<div class="l4-sec-label">INTUITION HINT // 破题思路</div>' +
+          '<button type="button" class="plain-link-btn" data-l4-action="toggle-hint" data-id="' +
+          CM.utils.escapeHtml(item.id) +
+          '">' +
+          (l4HintOpen ? "收起思路" : "展开思路") +
+          "</button></div>" +
+          (l4HintOpen
+            ? '<div class="card-hint-box expanded"><div class="card-hint-text">' +
+              CM.render.renderMathMarkdown(item.hint, "") +
+              "</div></div>"
+            : '<div style="font-size:12px;color:var(--text-muted);">点击「展开思路」查看 1 句核心思路，不剧透完整推导。</div>') +
+          "</div>"
+        : "";
+    const l4DupHtml =
+      item.category === "problem" && item.duplicate_of
+        ? '<div class="dup-core-ref-row" style="margin-top:8px;"><span>同源精刷母题：</span>' +
+          '<button type="button" class="dup-core-link" data-jump-entry="' +
+          CM.utils.escapeHtml(item.duplicate_of) +
+          '">' +
+          CM.utils.escapeHtml(item.duplicate_of) +
+          " →</button></div>"
+        : "";
+
     bodyEl.innerHTML =
       '<div class="l4-inspector-section">' +
       stepperHtml +
@@ -233,8 +267,10 @@
       CM.render.renderInlineMathText(l4DisplayTitle, "") +
       "</div>" +
       '<div class="l4-entry-meta">' +
+      (l4TierBadge ? l4TierBadge + " · " : "") +
       l4MetaHtml +
       "</div>" +
+      l4DupHtml +
       '<div class="math-prose">' +
       CM.render.renderMathMarkdown(item.primary, "") +
       "</div>" +
@@ -261,6 +297,7 @@
       '">⎘ 复制源码</button>' +
       "</div>" +
       "</div>" +
+      l4HintHtml +
       (item.secondary && item.secondary.trim()
         ? '<div class="l4-inspector-section">' +
           '<div class="l4-sec-label">PROOF &amp; SOLUTION // 完整推导</div>' +
@@ -645,6 +682,19 @@
           return;
         }
 
+        const jumpEntryBtn = e.target.closest("[data-jump-entry]");
+        if (jumpEntryBtn) {
+          const targetId = jumpEntryBtn.getAttribute("data-jump-entry");
+          if (targetId) {
+            if (CM.state.appMode === "practice" && CM.state.practiceLayout === "single") {
+              CM.store.setPracticeLayout("list");
+            }
+            CM.actions.jumpToEntryAnchor(targetId);
+            openLayer4Inspector(targetId, "inspector");
+          }
+          return;
+        }
+
         const l4Act = e.target.closest("[data-l4-action]");
         if (l4Act) {
           const act = l4Act.getAttribute("data-l4-action");
@@ -664,6 +714,16 @@
             if (imgInput) imgInput.click();
           } else if (act === "toggle-note-preview") {
             CM.ui.toggleNotePreview(eid, null);
+          } else if (act === "toggle-hint") {
+            const cardEl = document.querySelector('.entry-item[data-entry-id="' + CSS.escape(eid) + '"]');
+            const itemObj = CM.state.entryIndex.get(eid);
+            if (cardEl && itemObj) {
+              CM.ui.toggleCardHint(cardEl, itemObj);
+            } else {
+              if (CM.state.openHintIds.has(eid)) CM.state.openHintIds.delete(eid);
+              else CM.state.openHintIds.add(eid);
+              renderLayer4Content();
+            }
           } else if (act === "reveal-proof") {
             const cardEl = document.querySelector('.entry-item[data-entry-id="' + CSS.escape(eid) + '"]');
             const itemObj = CM.state.entryIndex.get(eid);
