@@ -71,6 +71,30 @@
 
   function jumpToEntryAnchor(entryId) {
     if (!entryId) return;
+    const targetItem = CM.state.entryIndex.get(entryId);
+    if (!targetItem) {
+      CM.utils.showToast("未找到对应条目：" + entryId);
+      return;
+    }
+
+    // 跨类别跳转（如刷题模式点关联定理，或知识库模式点代表精刷题）：
+    // 直接在右侧 Layer 04 详览面板展开，不破坏用户当前刷题/阅读列表
+    const isCrossCategory =
+      (CM.state.appMode === "practice" && targetItem.category === "knowledge") ||
+      (CM.state.appMode === "framework" && targetItem.category === "problem");
+    if (isCrossCategory) {
+      CM.state.expandedIds.add(entryId);
+      if (CM.ui && typeof CM.ui.openLayer4Inspector === "function") {
+        CM.ui.openLayer4Inspector(entryId, "inspector");
+      }
+      CM.utils.showToast(
+        targetItem.category === "knowledge"
+          ? "已在右侧详览面板打开关联核心定理"
+          : "已在右侧详览面板打开代表精刷题"
+      );
+      return;
+    }
+
     const filtered = CM.filter.getFilteredEntries();
     let idx = filtered.findIndex(function (x) {
       return x.id === entryId;
@@ -94,7 +118,20 @@
       });
     }
     if (idx === -1) {
-      CM.utils.showToast("未找到对应骨架知识条目");
+      // 跨章/跨专题直达：使用聚焦态定位并保留返回原范围能力
+      if (CM.ui && typeof CM.ui.savePreFocusScopeIfNeeded === "function") {
+        CM.ui.savePreFocusScopeIfNeeded();
+      }
+      CM.state.focusedEntryId = entryId;
+      CM.state.currentPage = 1;
+      CM.state.expandedIds.add(entryId);
+      CM.ui.renderSidebarFilters();
+      CM.ui.renderSubfilterBar();
+      CM.ui.renderMainContent();
+      if (CM.ui && typeof CM.ui.openLayer4Inspector === "function") {
+        CM.ui.openLayer4Inspector(entryId, "inspector");
+      }
+      CM.utils.showToast("已跨章定位至 " + entryId + "（可随时返回原范围）");
       return;
     }
     CM.state.currentPage = Math.floor(idx / CM.state.pageSize) + 1;

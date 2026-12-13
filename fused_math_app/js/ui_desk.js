@@ -48,6 +48,91 @@
         " →</button></div>";
     }
 
+    // 双向关联延伸（默认折叠于解答/证明区底部，保持卡片阅读清爽）：
+    // - 题目：同源变式（反向 duplicate_of）、跨章关联（related_ids）、核心依赖定理（related_knowledge_ids）
+    // - 知识条目：代表精刷题（problemsByKnowledgeId，前 5 道）
+    const linkSections = [];
+    const summaryParts = [];
+    if (item.category === "problem") {
+      const variants = (CM.state.variantsByCoreId && CM.state.variantsByCoreId.get(item.id)) || [];
+      if (variants.length > 0) {
+        summaryParts.push(variants.length + " 道同源变式");
+        linkSections.push({
+          label: "同源变式题",
+          items: variants.slice(0, 8),
+          extraCount: Math.max(0, variants.length - 8)
+        });
+      }
+      const relatedItems = (item.related_ids || [])
+        .map(function (rid) { return CM.state.entryIndex.get(rid); })
+        .filter(Boolean);
+      if (relatedItems.length > 0) {
+        summaryParts.push(relatedItems.length + " 道跨章变式");
+        linkSections.push({ label: "跨章同法变式", items: relatedItems, extraCount: 0 });
+      }
+      const knowItems = (item.related_knowledge_ids || [])
+        .map(function (kid) { return CM.state.entryIndex.get(kid); })
+        .filter(Boolean);
+      if (knowItems.length > 0) {
+        summaryParts.push(knowItems.length + " 条核心定理");
+        linkSections.push({ label: "关联核心定理", items: knowItems, extraCount: 0 });
+      }
+    } else if (item.category === "knowledge") {
+      const repProbs = (CM.state.problemsByKnowledgeId && CM.state.problemsByKnowledgeId.get(item.id)) || [];
+      if (repProbs.length > 0) {
+        summaryParts.push(repProbs.length + " 道关联精刷题");
+        linkSections.push({
+          label: "代表精刷题",
+          items: repProbs.slice(0, 5),
+          extraCount: Math.max(0, repProbs.length - 5)
+        });
+      }
+    }
+    if (linkSections.length > 0) {
+      html +=
+        '<details class="entry-links-details">' +
+        '<summary class="entry-links-summary">关联延伸 · ' +
+        CM.utils.escapeHtml(summaryParts.join(" · ")) +
+        "</summary>" +
+        '<div class="entry-links-body">' +
+        linkSections
+          .map(function (sec) {
+            return (
+              '<div class="entry-link-group">' +
+              '<span class="entry-link-group-label">' +
+              CM.utils.escapeHtml(sec.label) +
+              "：</span>" +
+              '<div class="entry-link-chips">' +
+              sec.items
+                .map(function (target) {
+                  const chipMeta =
+                    target.category === "problem" && target.sectionId
+                      ? "§" + target.sectionId
+                      : target.type || "";
+                  return (
+                    '<button type="button" class="entry-link-chip" data-jump-entry="' +
+                    CM.utils.escapeHtml(target.id) +
+                    '" title="' +
+                    CM.utils.escapeHtml(target.id + " · " + (target.title || "")) +
+                    '">' +
+                    '<span class="entry-link-chip-id">' +
+                    CM.utils.escapeHtml(chipMeta ? chipMeta + " " : "") +
+                    "</span>" +
+                    CM.render.renderInlineMathText(target.title || target.id, "") +
+                    "</button>"
+                  );
+                })
+                .join("") +
+              (sec.extraCount > 0
+                ? '<span class="entry-link-more">另有 ' + sec.extraCount + " 题</span>"
+                : "") +
+              "</div></div>"
+            );
+          })
+          .join("") +
+        "</div></details>";
+    }
+
     // 刷题模式展开解答后才弱化显露原书出处 + PDF 链接 + 回跳知识框架
     if (CM.state.appMode === "practice" && item.category === "problem") {
       const originParts = [CM.utils.escapeHtml(item.sourceLabel), CM.render.renderInlineMathText(item.chapterTitle + " " + item.sectionTitle, "")];
@@ -141,7 +226,10 @@
   function buildCardHtml(item, highlightQuery, opts) {
     const options = opts || {};
     const hasSecondary = Boolean(item.secondary && item.secondary.trim());
-    const hasHint = Boolean(item.category === "problem" && item.hint && item.hint.trim());
+    const effHint = CM.filter && typeof CM.filter.getEffectiveHint === "function"
+      ? CM.filter.getEffectiveHint(item)
+      : (item.category === "problem" && item.hint && item.hint.trim() ? { text: item.hint.trim(), inheritedFrom: null } : null);
+    const hasHint = Boolean(effHint);
     const isHintOpen = hasHint && CM.state.openHintIds && CM.state.openHintIds.has(item.id);
     const isExpanded =
       options.forceExpand != null
@@ -259,9 +347,13 @@
       ? '<div class="card-hint-box' +
         (isHintOpen ? " expanded" : "") +
         '" data-hint-box="1">' +
-        '<span class="card-hint-kicker">破题思路</span>' +
+        '<span class="card-hint-kicker">' +
+        (effHint.inheritedFrom
+          ? "破题思路 · 承接母题 " + CM.utils.escapeHtml(effHint.inheritedFrom.id)
+          : "破题思路") +
+        "</span>" +
         '<div class="card-hint-text">' +
-        CM.render.renderMathMarkdown(item.hint, highlightQuery) +
+        CM.render.renderMathMarkdown(effHint.text, highlightQuery) +
         "</div></div>"
       : "";
 

@@ -115,6 +115,46 @@
       CM.state.entryIndex.set(item.id, item);
     }
 
+    // 重建反向关联索引（母题 -> 同源变式，定理/知识点 -> 代表题目）
+    const subjectIds = new Set(entries.map(function (x) { return x.id; }));
+    subjectIds.forEach(function (eid) {
+      CM.state.variantsByCoreId.delete(eid);
+      CM.state.problemsByKnowledgeId.delete(eid);
+    });
+    for (let i = 0; i < entries.length; i++) {
+      const item = entries[i];
+      if (item.category !== "problem") continue;
+      if (item.duplicate_of && CM.state.entryIndex.has(item.duplicate_of)) {
+        let vList = CM.state.variantsByCoreId.get(item.duplicate_of);
+        if (!vList) {
+          vList = [];
+          CM.state.variantsByCoreId.set(item.duplicate_of, vList);
+        }
+        vList.push(item);
+      }
+      if (Array.isArray(item.related_knowledge_ids)) {
+        for (let k = 0; k < item.related_knowledge_ids.length; k++) {
+          const kid = item.related_knowledge_ids[k];
+          if (!CM.state.entryIndex.has(kid)) continue;
+          let pList = CM.state.problemsByKnowledgeId.get(kid);
+          if (!pList) {
+            pList = [];
+            CM.state.problemsByKnowledgeId.set(kid, pList);
+          }
+          pList.push(item);
+        }
+      }
+    }
+    const tierRank = { core: 0, challenge: 1, archive: 2 };
+    CM.state.problemsByKnowledgeId.forEach(function (list) {
+      list.sort(function (a, b) {
+        const ra = tierRank[a.tier] != null ? tierRank[a.tier] : 2;
+        const rb = tierRank[b.tier] != null ? tierRank[b.tier] : 2;
+        if (ra !== rb) return ra - rb;
+        return (a.order || 0) - (b.order || 0);
+      });
+    });
+
     try {
       delete window[cfg.globalVar];
     } catch (e) {
@@ -191,6 +231,20 @@
   function matchesDiffFilter(item, opts) {
     if (opts.appMode === "framework" || opts.selectedDiff === "all") return true;
     return item.category === "problem" && item.difficulty === opts.selectedDiff;
+  }
+
+  function getEffectiveHint(item) {
+    if (!item || item.category !== "problem") return null;
+    if (item.hint && item.hint.trim()) {
+      return { text: item.hint.trim(), inheritedFrom: null };
+    }
+    if (item.duplicate_of) {
+      const mother = CM.state.entryIndex.get(item.duplicate_of);
+      if (mother && mother.hint && mother.hint.trim()) {
+        return { text: mother.hint.trim(), inheritedFrom: mother };
+      }
+    }
+    return null;
   }
 
   function matchProblemTierScope(item, scope, opts) {
@@ -409,7 +463,7 @@
 
   Object.assign(CM.filter, {
     loadScriptOnce, decodeGzipBase64, ensureSubjectLoaded, invalidateFilterCache,
-    matchesTypeFilter, matchProblemTierScope, isTopicNavActive, matchesFilters, computeRelevanceScore,
+    matchesTypeFilter, matchProblemTierScope, getEffectiveHint, isTopicNavActive, matchesFilters, computeRelevanceScore,
     getCurrentFilterSnapshot, compareTopicChain, getFilteredEntries, computeFacetCounts
   });
 })();

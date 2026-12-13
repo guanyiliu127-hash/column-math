@@ -598,6 +598,45 @@
       );
     };
 
+    const buildProblemGroup = function (label, items) {
+      if (!items || items.length === 0) return "";
+      return (
+        '<div class="graph-ref-group">' +
+        '<div class="graph-ref-group-title">' +
+        CM.utils.escapeHtml(label) +
+        " (" +
+        items.length +
+        ")</div>" +
+        items
+          .map(function (it) {
+            const tierLabel = it.tier === "core" ? "精刷" : (it.tier === "challenge" ? "进阶" : "备查");
+            const metaParts = [tierLabel];
+            if (it.difficulty) metaParts.push(it.difficulty);
+            if (it.section) metaParts.push("§" + it.section);
+            if (it.source) metaParts.push(it.source);
+            return (
+              '<button type="button" class="graph-ref-item graph-prob-item" data-jump-entry="' +
+              CM.utils.escapeHtml(it.id) +
+              '" data-jump-subj="' +
+              CM.utils.escapeHtml(chain.subject) +
+              '">' +
+              '<div class="graph-ref-title">' +
+              '<span class="graph-prob-badge">' +
+              CM.utils.escapeHtml(tierLabel) +
+              "</span>" +
+              CM.render.renderInlineMathText(it.title, "") +
+              "</div>" +
+              '<div class="graph-ref-meta">' +
+              CM.utils.escapeHtml(metaParts.join(" · ")) +
+              "</div>" +
+              "</button>"
+            );
+          })
+          .join("") +
+        "</div>"
+      );
+    };
+
     pane.innerHTML =
       '<div class="graph-node-head">' +
       "<h4>" +
@@ -607,8 +646,11 @@
       CM.utils.escapeHtml(node.sub) +
       " · 融合库共关联 " +
       node.totalMatched +
-      " 条知识（点击直达证明）</p>" +
+      " 条知识" +
+      (node.problems && node.problems.length ? " · " + node.problems.length + " 道代表精刷题" : "") +
+      "（点击直达）</p>" +
       "</div>" +
+      buildProblemGroup("代表精刷题", node.problems) +
       buildGroup("主线核心定理", node.core) +
       buildGroup("原书拓展与多书深化", node.supp) +
       buildGroup("李扬强化结论", node.liyang);

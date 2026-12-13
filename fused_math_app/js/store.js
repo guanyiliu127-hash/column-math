@@ -73,6 +73,8 @@
       advanced_algebra: null
     },
     entryIndex: new Map(),
+    variantsByCoreId: new Map(),
+    problemsByKnowledgeId: new Map(),
     activeSubject: "math_analysis",
     pdfBaseDir: "../",
     wallpaper: Object.assign({}, CM.cfg.DEFAULT_WALLPAPER_CFG),

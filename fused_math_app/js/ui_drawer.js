@@ -227,23 +227,29 @@
           "</span>"
         : "";
     const l4HintOpen = Boolean(CM.state.openHintIds && CM.state.openHintIds.has(item.id));
-    const l4HintHtml =
-      item.category === "problem" && item.hint && item.hint.trim()
-        ? '<div class="l4-inspector-section">' +
-          '<div class="l4-sec-row">' +
-          '<div class="l4-sec-label">INTUITION HINT // 破题思路</div>' +
-          '<button type="button" class="plain-link-btn" data-l4-action="toggle-hint" data-id="' +
-          CM.utils.escapeHtml(item.id) +
-          '">' +
-          (l4HintOpen ? "收起思路" : "展开思路") +
-          "</button></div>" +
-          (l4HintOpen
-            ? '<div class="card-hint-box expanded"><div class="card-hint-text">' +
-              CM.render.renderMathMarkdown(item.hint, "") +
-              "</div></div>"
-            : '<div style="font-size:12px;color:var(--text-muted);">点击「展开思路」查看 1 句核心思路，不剧透完整推导。</div>') +
-          "</div>"
-        : "";
+    const l4EffHint = CM.filter && typeof CM.filter.getEffectiveHint === "function"
+      ? CM.filter.getEffectiveHint(item)
+      : (item.category === "problem" && item.hint && item.hint.trim() ? { text: item.hint.trim(), inheritedFrom: null } : null);
+    const l4HintHtml = l4EffHint
+      ? '<div class="l4-inspector-section">' +
+        '<div class="l4-sec-row">' +
+        '<div class="l4-sec-label">' +
+        (l4EffHint.inheritedFrom
+          ? "INTUITION HINT // 破题思路（承接母题 " + CM.utils.escapeHtml(l4EffHint.inheritedFrom.id) + "）"
+          : "INTUITION HINT // 破题思路") +
+        "</div>" +
+        '<button type="button" class="plain-link-btn" data-l4-action="toggle-hint" data-id="' +
+        CM.utils.escapeHtml(item.id) +
+        '">' +
+        (l4HintOpen ? "收起思路" : "展开思路") +
+        "</button></div>" +
+        (l4HintOpen
+          ? '<div class="card-hint-box expanded"><div class="card-hint-text">' +
+            CM.render.renderMathMarkdown(l4EffHint.text, "") +
+            "</div></div>"
+          : '<div style="font-size:12px;color:var(--text-muted);">点击「展开思路」查看 1 句核心思路，不剧透完整推导。</div>') +
+        "</div>"
+      : "";
     const l4DupHtml =
       item.category === "problem" && item.duplicate_of
         ? '<div class="dup-core-ref-row" style="margin-top:8px;"><span>同源精刷母题：</span>' +
@@ -253,6 +259,69 @@
           CM.utils.escapeHtml(item.duplicate_of) +
           " →</button></div>"
         : "";
+
+    // 构建 L4 详览面板双向关联图谱区块（同源变式 / 跨章关联 / 核心定理 / 代表精刷题）
+    const l4LinkGroups = [];
+    if (item.category === "problem") {
+      const l4Variants = (CM.state.variantsByCoreId && CM.state.variantsByCoreId.get(item.id)) || [];
+      if (l4Variants.length > 0) {
+        l4LinkGroups.push({ label: "同源变式题 (" + l4Variants.length + ")", items: l4Variants.slice(0, 10) });
+      }
+      const l4Related = (item.related_ids || [])
+        .map(function (rid) { return CM.state.entryIndex.get(rid); })
+        .filter(Boolean);
+      if (l4Related.length > 0) {
+        l4LinkGroups.push({ label: "跨章同法变式 (" + l4Related.length + ")", items: l4Related });
+      }
+      const l4Knows = (item.related_knowledge_ids || [])
+        .map(function (kid) { return CM.state.entryIndex.get(kid); })
+        .filter(Boolean);
+      if (l4Knows.length > 0) {
+        l4LinkGroups.push({ label: "关联核心定理 (" + l4Knows.length + ")", items: l4Knows });
+      }
+    } else if (item.category === "knowledge") {
+      const l4RepProbs = (CM.state.problemsByKnowledgeId && CM.state.problemsByKnowledgeId.get(item.id)) || [];
+      if (l4RepProbs.length > 0) {
+        l4LinkGroups.push({ label: "代表精刷题 (" + l4RepProbs.length + ")", items: l4RepProbs.slice(0, 6) });
+      }
+    }
+    const l4LinkedGraphHtml = l4LinkGroups.length > 0
+      ? '<div class="l4-inspector-section">' +
+        '<div class="l4-sec-label">LINKED GRAPH // 变式与定理关联</div>' +
+        l4LinkGroups
+          .map(function (grp) {
+            return (
+              '<div class="l4-link-group">' +
+              '<div class="l4-link-group-title">' +
+              CM.utils.escapeHtml(grp.label) +
+              "</div>" +
+              '<div class="entry-link-chips">' +
+              grp.items
+                .map(function (target) {
+                  const prefix =
+                    target.category === "problem" && target.sectionId
+                      ? "§" + target.sectionId + " "
+                      : (target.type ? target.type + " · " : "");
+                  return (
+                    '<button type="button" class="entry-link-chip" data-jump-entry="' +
+                    CM.utils.escapeHtml(target.id) +
+                    '" title="' +
+                    CM.utils.escapeHtml(target.id + " · " + (target.title || "")) +
+                    '">' +
+                    '<span class="entry-link-chip-id">' +
+                    CM.utils.escapeHtml(prefix) +
+                    "</span>" +
+                    CM.render.renderInlineMathText(target.title || target.id, "") +
+                    "</button>"
+                  );
+                })
+                .join("") +
+              "</div></div>"
+            );
+          })
+          .join("") +
+        "</div>"
+      : "";
 
     bodyEl.innerHTML =
       '<div class="l4-inspector-section">' +
@@ -311,6 +380,7 @@
               '">▸ 展开解答与原书出处（盲测防剧透）</button></div>') +
           "</div>"
         : "") +
+      l4LinkedGraphHtml +
       '<div class="l4-inspector-section">' +
       '<div class="note-box-header">' +
       '<span class="l4-sec-label" style="margin:0;">FIELD NOTES // 笔记与附图</span>' +
