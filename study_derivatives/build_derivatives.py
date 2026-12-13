@@ -519,10 +519,22 @@ def attach_entries_to_chains(ma_entries: list[dict], aa_entries: list[dict]) -> 
         "math_analysis": [e for e in ma_entries if e["category"] == "knowledge"],
         "advanced_algebra": [e for e in aa_entries if e["category"] == "knowledge"],
     }
+    probs_by_subj = {
+        "math_analysis": [e for e in ma_entries if e["category"] == "problem"],
+        "advanced_algebra": [e for e in aa_entries if e["category"] == "problem"],
+    }
+    # 构建 知识条目 ID -> 关联题目列表 反向索引
+    probs_by_kid: dict[str, dict[str, list[dict]]] = {"math_analysis": {}, "advanced_algebra": {}}
+    for subj, plist in probs_by_subj.items():
+        kmap = probs_by_kid[subj]
+        for p in plist:
+            for kid in p.get("related_knowledge_ids") or []:
+                kmap.setdefault(kid, []).append(p)
 
     enriched_chains = []
     for chain in THEOREM_CHAINS:
         pool = by_subj[chain["subject"]]
+        kmap = probs_by_kid[chain["subject"]]
         nodes_out = []
         for node in chain["nodes"]:
             kws = [k.lower() for k in node["keywords"]]
@@ -565,6 +577,36 @@ def attach_entries_to_chains(ma_entries: list[dict], aa_entries: list[dict]) -> 
                 elif e["bucket"] == "ly_k" and len(ly_refs) < 10:
                     ly_refs.append(brief)
 
+            # 反查该节点关联定理的代表精刷题（优先 core，兼顾 challenge，最多精选 4 道）
+            matched_kids = {e["id"] for _, e in scored[:30]}
+            prob_hits: dict[str, tuple[int, dict]] = {}
+            for kid in matched_kids:
+                for p in kmap.get(kid) or []:
+                    pid = p["id"]
+                    prev_cnt = prob_hits[pid][0] if pid in prob_hits else 0
+                    prob_hits[pid] = (prev_cnt + 1, p)
+            ranked_probs = sorted(
+                prob_hits.values(),
+                key=lambda x: (
+                    2 if x[1].get("tier") == "core" else (1 if x[1].get("tier") == "challenge" else 0),
+                    1 if x[1].get("chapterNumber") in ch_set else 0,
+                    x[0],
+                    -int(x[1].get("order") or 0),
+                ),
+                reverse=True,
+            )
+            prob_refs = [
+                {
+                    "id": p["id"],
+                    "tier": p.get("tier") or "core",
+                    "difficulty": p.get("difficulty") or "",
+                    "source": p.get("sourceLabel") or "",
+                    "title": p.get("title") or "",
+                    "section": p.get("sectionId") or "",
+                }
+                for _, p in ranked_probs[:4]
+            ]
+
             nodes_out.append({
                 "id": node["id"],
                 "label": node["label"],
@@ -575,6 +617,7 @@ def attach_entries_to_chains(ma_entries: list[dict], aa_entries: list[dict]) -> 
                 "core": core_refs,
                 "supp": supp_refs,
                 "liyang": ly_refs,
+                "problems": prob_refs,
                 "totalMatched": len(scored),
             })
 
@@ -652,6 +695,8 @@ def write_graph_markdown_and_js(chains: list[dict], ma_entries: list[dict], aa_e
                 lines.append("- **原书拓展命题（谢/程/王/深化）**：" + "；".join(f"`{x['id']}` [{x['source']}] {x['title']}" for x in n["supp"][:5]))
             if n["liyang"]:
                 lines.append("- **李扬强化结论**：" + "；".join(f"`{x['id']}` {x['title']}" for x in n["liyang"][:6]))
+            if n.get("problems"):
+                lines.append("- **代表精刷题**：" + "；".join(f"`{x['id']}` [{x['tier']}] {x['title']}" for x in n["problems"][:4]))
             lines.append("")
 
     md_path = OUT_DIR / "定理证明依赖图谱.md"

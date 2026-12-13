@@ -130,6 +130,20 @@
                       "hint": {
                         "type": "string",
                         "description": "一句话破题直觉提示（标准 $...$ LaTeX，不剧透完整证明）"
+                      },
+                      "related_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "跨章节同法变式或强关联题目 ID 列表（双向关联）"
+                      },
+                      "related_knowledge_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "本题核心依赖的知识条目（定理/定义/命题/引理）ID 列表"
                       }
                     }
                   }

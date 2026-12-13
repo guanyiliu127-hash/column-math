@@ -24,3 +24,4 @@ __pycache__/
 
 # ==== 题库分级断点缓存 ====
 study_derivatives/tier_curation/_cache/
+study_derivatives/problem_optimization/_cache/

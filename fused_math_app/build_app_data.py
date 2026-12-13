@@ -66,6 +66,34 @@ def load_canonical_subject(json_path: Path) -> tuple[dict[str, Any], list[dict[s
                         item["hint"] = hint_val.strip()
                     elif "hint" in item:
                         item.pop("hint", None)
+
+                    rel_ids = item.get("related_ids")
+                    if isinstance(rel_ids, list):
+                        clean_rel = []
+                        for rid in rel_ids:
+                            rs = str(rid or "").strip()
+                            if rs and rs != item.get("id") and rs not in clean_rel:
+                                clean_rel.append(rs)
+                        if clean_rel:
+                            item["related_ids"] = clean_rel
+                        else:
+                            item.pop("related_ids", None)
+                    elif "related_ids" in item:
+                        item.pop("related_ids", None)
+
+                    rel_kids = item.get("related_knowledge_ids")
+                    if isinstance(rel_kids, list):
+                        clean_kids = []
+                        for kid in rel_kids:
+                            ks = str(kid or "").strip()
+                            if ks and ks not in clean_kids:
+                                clean_kids.append(ks)
+                        if clean_kids:
+                            item["related_knowledge_ids"] = clean_kids
+                        else:
+                            item.pop("related_knowledge_ids", None)
+                    elif "related_knowledge_ids" in item:
+                        item.pop("related_knowledge_ids", None)
                 entries.append(item)
             sk = sum(1 for e in sec_entries if e.get("category") == "knowledge")
             sp = sum(1 for e in sec_entries if e.get("category") == "problem")
@@ -147,6 +175,8 @@ def pack_subject(json_path: Path, out_js_path: Path, global_var: str) -> dict[st
         "types": dict(type_dist.most_common()),
         "tiers": dict(tier_dist),
         "hints": sum(1 for e in entries if e.get("category") == "problem" and e.get("hint")),
+        "related_links": sum(1 for e in entries if e.get("category") == "problem" and e.get("related_ids")),
+        "knowledge_links": sum(1 for e in entries if e.get("category") == "problem" and e.get("related_knowledge_ids")),
         "raw_kb": round(len(raw_bytes) / 1024, 1),
         "gz_kb": round(len(gz_bytes) / 1024, 1),
         "js_kb": round(len(js_content.encode("utf-8")) / 1024, 1),
