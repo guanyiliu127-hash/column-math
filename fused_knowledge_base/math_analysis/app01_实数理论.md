@@ -91,12 +91,19 @@ total_count: 13
 
 </details>
 
-### 二、例题与习题（共 9 条）
+### 二、题目与解答（共 9 题）
 
-#### 程三 习题 14.2 · 题 2–3（`CHENG3-P-14.2-Q1` · 习题 · 强化 · 程艺 · 第三册）
+#### 程三 习题 14.2 · 题 2–3（`CHENG3-P-14.2-Q1` · 习题 · 精刷母题 · 强化 · 程艺 · 第三册）
 *出处：程艺第三册 习题 14.2（PDF p.27–28）*
 
 (2) 证任意实数可用全非整数的有理 Cauchy 列表示；(3) 能被整数 Cauchy 列表示的实数是什么？
+
+<details>
+<summary>展开破题提示</summary>
+
+用有理数逼近实数，构造全非整数代表列并讨论整数列等价类。
+
+</details>
 
 <details>
 <summary>展开解答</summary>
@@ -105,10 +112,17 @@ total_count: 13
 
 </details>
 
-#### 程三 习题 14.2 · 题 4（`CHENG3-P-14.2-Q2` · 习题 · 强化 · 程艺 · 第三册）
+#### 程三 习题 14.2 · 题 4（`CHENG3-P-14.2-Q2` · 习题 · 精刷母题 · 强化 · 程艺 · 第三册）
 *出处：程艺第三册 习题 14.2（PDF p.27–28）*
 
 证两有理 Cauchy 列的交错混合列 $x_1,y_1,x_2,y_2,\dots$ 为 Cauchy 列 $\iff \{x_n\}\sim\{y_n\}$。
+
+<details>
+<summary>展开破题提示</summary>
+
+利用Cauchy列定义双向估计，证明交错混合列收敛当且仅当两列等价。
+
+</details>
 
 <details>
 <summary>展开解答</summary>
@@ -117,10 +131,17 @@ total_count: 13
 
 </details>
 
-#### 程三 习题 14.2 · 题 6–7, 9（`CHENG3-P-14.2-Q3` · 习题 · 强化 · 程艺 · 第三册）
+#### 程三 习题 14.2 · 题 6–7, 9（`CHENG3-P-14.2-Q3` · 习题 · 进阶拔高 · 压轴 · 程艺 · 第三册）
 *出处：程艺第三册 习题 14.2（PDF p.27–28）*
 
 (6) 正有理 Cauchy 列能否与负有理 Cauchy 列等价？(7) 证代表同一实数的有理 Cauchy 列集合不可数；(9) 证代表不同实数 $x,y$ 的等价类 $A,B$ 等势。
+
+<details>
+<summary>展开破题提示</summary>
+
+正负列等价需借助零列过渡；不可数性用对角线或区间构造。
+
+</details>
 
 <details>
 <summary>展开解答</summary>
@@ -129,10 +150,17 @@ total_count: 13
 
 </details>
 
-#### 程三 习题 14.2 · 题 10–13（`CHENG3-P-14.2-Q4` · 习题 · 强化 · 程艺 · 第三册）
+#### 程三 习题 14.2 · 题 10–13（`CHENG3-P-14.2-Q4` · 习题 · 精刷母题 · 强化 · 程艺 · 第三册）
 *出处：程艺第三册 习题 14.2（PDF p.27–28）*
 
 对任意 $x\in\mathbb{R}$，证存在代表 $x$ 的有理 Cauchy 列满足 (10) $x_n<x$；(11) 严格递增 $x_n<x_{n+1}$；(13) 当 $x>0$ 时各项形如 $p^2/q^2\;(p,q\in\mathbb{Z})$。
+
+<details>
+<summary>展开破题提示</summary>
+
+用截断或逐步加细构造严格递增列，平方有理数逼近正实数。
+
+</details>
 
 <details>
 <summary>展开解答</summary>
@@ -141,10 +169,17 @@ total_count: 13
 
 </details>
 
-#### 程三 习题 14.2 · 题 17–18（离散 Hardy-Landau 不等式）（`CHENG3-P-14.2-Q5` · 习题 · 强化 · 程艺 · 第三册）
+#### 程三 习题 14.2 · 题 17–18（离散 Hardy-Landau 不等式）（`CHENG3-P-14.2-Q5` · 习题 · 进阶拔高 · 压轴 · 程艺 · 第三册）
 *出处：程艺第三册 习题 14.2（PDF p.27–28）*
 
 设 $a_j>0,\; A_n=\frac{a_1+\cdots+a_n}{n},\; p>1$，先证 $\sum_{n=1}^m A_n^p \le \frac{p}{p-1}\sum_{n=1}^m A_n^{p-1}a_n$，再证 $\sum_{n=1}^m \left(\frac{a_1+\cdots+a_n}{n}\right)^p \le \left(\frac{p}{p-1}\right)^p \sum_{n=1}^m a_n^p$。
+
+<details>
+<summary>展开破题提示</summary>
+
+对A_n^p用分部求和与Young不等式，先证弱形式再迭代放缩。
+
+</details>
 
 <details>
 <summary>展开解答</summary>
@@ -158,7 +193,7 @@ total_count: 13
 
 </details>
 
-#### 程三 习题 14.5 · 题 1（`CHENG3-P-14.5-Q1` · 习题 · 强化 · 程艺 · 第三册）
+#### 程三 习题 14.5 · 题 1（`CHENG3-P-14.5-Q1` · 习题 · 同构备查 · 强化 · 程艺 · 第三册）
 *出处：程艺第三册 习题 14.5（PDF p.58）*
 
 证不能表为有限小数的有理数 $a$ 的无限十进小数表示必循环。
@@ -170,10 +205,17 @@ total_count: 13
 
 </details>
 
-#### 程三 习题 14.5 · 题 6（分割集合的并集与确界存在性）（`CHENG3-P-14.5-Q2` · 习题 · 强化 · 程艺 · 第三册）
+#### 程三 习题 14.5 · 题 6（分割集合的并集与确界存在性）（`CHENG3-P-14.5-Q2` · 习题 · 精刷母题 · 强化 · 程艺 · 第三册）
 *出处：程艺第三册 习题 14.5（PDF p.58）*
 
 设 $A\subset\mathbb{R}$，证 $\bigcup_{x\in A}\alpha_x$ 要么是一个 Dedekind 分割，要么是整个 $\mathbb{Q}$。
+
+<details>
+<summary>展开破题提示</summary>
+
+验证并集的下闭性与无最大元，确界对应并集分割。
+
+</details>
 
 <details>
 <summary>展开解答</summary>
@@ -182,12 +224,19 @@ total_count: 13
 
 </details>
 
-#### 程三 习题 14.5 · 题 9（Liouville 定理与历史上第一个超越数）（`CHENG3-P-14.5-Q3` · 习题 · 强化 · 程艺 · 第三册）
+#### 程三 习题 14.5 · 题 9（Liouville 定理与历史上第一个超越数）（`CHENG3-P-14.5-Q3` · 习题 · 进阶拔高 · 压轴 · 程艺 · 第三册）
 *出处：程艺第三册 习题 14.5（PDF p.58）*
 
 - (a) 设 $x_0$ 是 $n$ 次不可约整系数多项式 $P(x)$ 的无理实根，证存在常数 $A>0$ 使对任意 $p/q\in[x_0-1,x_0+1]\cap\mathbb{Q}$ 成立 **Liouville 不等式** $\left|\frac{p}{q}-x_0\right|\ge\frac{A}{q^n}$；
   - (b) 证 Liouville 常数 $L=\sum_{k=1}^\infty\frac{1}{10^{k!}}$ 是超越数；
   - (c) 证所有代数数构成可数集，从而超越数集不可数。
+
+<details>
+<summary>展开破题提示</summary>
+
+用多项式在根附近下界估计，构造快速逼近反证超越性。
+
+</details>
 
 <details>
 <summary>展开解答</summary>
@@ -202,14 +251,74 @@ total_count: 13
 
 </details>
 
-#### 程三 习题 14.5 · 题 2–5, 7–8（练习）（`CHENG3-P-14.5-QREM` · 习题 · 强化 · 程艺 · 第三册）
-*出处：程艺第三册 习题 14.5（PDF p.58）*
+#### 程三 习题 14.5 · 题 2–5, 7–8（练习）（`CHENG3-P-14.5-QREM` · 习题 · 同构备查 · 强化 · 程艺 · 第三册）
+*出处：程艺第三册 习题 14.5（PDF p.58） ｜ 同源精刷母题：`CHENG3-P-14.5-Q2`*
 
 - **题 2–5, 7–8**：验证 Dedekind 分割的加法、乘法、逆元、单位元 $\alpha\cdot 1^*=\alpha$ 及序同构 $x\le y\iff \alpha_x\subseteq\alpha_y$。
 
 <details>
 <summary>展开解答</summary>
 
-以上小题在原书精选汇编中仅收录题干或已将核心提示融入题目条件，建议结合本节核心定理独立推导，或点击本条目的 PDF 页码直达原书核对。
+**证明.** 回顾 Dedekind 分割（下集型）的定义：非空真子集 $\alpha \subsetneq \mathbb{Q}$ 称为一个 Dedekind 分割，若满足：
+(I) $\alpha \neq \varnothing$ 且 $\alpha \neq \mathbb{Q}$；
+(II) 下闭性：若 $p \in \alpha$，$q \in \mathbb{Q}$ 且 $q < p$，则 $q \in \alpha$；
+(III) 无最大元：对任意 $p \in \alpha$，存在 $r \in \alpha$ 使得 $p < r$。
+全体 Dedekind 分割构成的集合记为 $\mathbb{R}$，其序关系定义为 $\alpha \leq \beta \iff \alpha \subseteq \beta$（严格序 $\alpha < \beta \iff \alpha \subsetneq \beta$）。对有理数 $x \in \mathbb{Q}$，定义有理分割 $\alpha_x = \{q \in \mathbb{Q} \mid q < x\}$，特别记 $0^* = \alpha_0$，$1^* = \alpha_1$。以下逐项验证各性质。
+
+**(1) 序同构 $x \leq y \iff \alpha_x \subseteq \alpha_y$（$x, y \in \mathbb{Q}$）.**
+先验证 $\alpha_x$ 是分割：$x - 1 \in \alpha_x$ 且 $x \notin \alpha_x$，故 (I) 成立；若 $p \in \alpha_x$ 且 $q < p$，则 $q < p < x$，故 $q \in \alpha_x$，(II) 成立；若 $p \in \alpha_x$，取 $r = \frac{p + x}{2} \in \mathbb{Q}$，则 $p < r < x$，故 $r \in \alpha_x$，(III) 成立。
+- 若 $x \leq y$，则对任意 $q \in \alpha_x$ 有 $q < x \leq y$，即 $q \in \alpha_y$，故 $\alpha_x \subseteq \alpha_y$。
+- 反之，若 $\alpha_x \subseteq \alpha_y$，假设 $x > y$，则 $y \in \alpha_x$，从而 $y \in \alpha_y$，即 $y < y$，矛盾。故必有 $x \leq y$。
+
+**(2) 加法的封闭性、交换律、结合律、零元与加法逆元.**
+对 $\alpha, \beta \in \mathbb{R}$，定义 $\alpha + \beta = \{r + s \mid r \in \alpha, \, s \in \beta\}$。
+- **封闭性（$\alpha + \beta \in \mathbb{R}$）**：
+  (I) 因 $\alpha, \beta$ 非空，故 $\alpha + \beta \neq \varnothing$。任取 $r_0 \in \mathbb{Q} \setminus \alpha$，$s_0 \in \mathbb{Q} \setminus \beta$，由下闭性对任意 $r \in \alpha, s \in \beta$ 均有 $r < r_0$、$s < s_0$，故 $r + s < r_0 + s_0$，从而 $r_0 + s_0 \notin \alpha + \beta$，即 $\alpha + \beta \neq \mathbb{Q}$。
+  (II) 若 $p = r + s \in \alpha + \beta$（$r \in \alpha, s \in \beta$）且 $q < p$，则 $q - r < p - r = s$，故 $q - r \in \beta$，从而 $q = r + (q - r) \in \alpha + \beta$。
+  (III) 若 $p = r + s \in \alpha + \beta$，由 $\alpha$ 无最大元，存在 $r' \in \alpha$ 使得 $r' > r$，于是 $r' + s \in \alpha + \beta$ 且 $r' + s > p$。
+- **交换律与结合律**：直接由有理数加法的交换律与结合律可得
+  $$
+  \alpha + \beta = \{r + s \mid r \in \alpha, \, s \in \beta\} = \{s + r \mid s \in \beta, \, r \in \alpha\} = \beta + \alpha,
+  $$
+  $$
+  (\alpha + \beta) + \gamma = \{(r + s) + t \mid r \in \alpha, \, s \in \beta, \, t \in \gamma\} = \alpha + (\beta + \gamma).
+  $$
+- **加法零元 $\alpha + 0^* = \alpha$**：
+  若 $r \in \alpha, s \in 0^*$，则 $s < 0$，故 $r + s < r \in \alpha$，由下闭性得 $r + s \in \alpha$，于是 $\alpha + 0^* \subseteq \alpha$。反之，任取 $p \in \alpha$，由 $\alpha$ 无最大元存在 $r \in \alpha$ 使得 $r > p$，令 $s = p - r < 0$，则 $s \in 0^*$ 且 $p = r + s \in \alpha + 0^*$，于是 $\alpha \subseteq \alpha + 0^*$。故 $\alpha + 0^* = \alpha$。
+- **加法逆元 $-\alpha$**：
+  定义 $-\alpha = \{p \in \mathbb{Q} \mid \text{存在 } r \in \mathbb{Q} \setminus \alpha \text{ 使得 } r < -p\}$。
+  先证 $-\alpha \in \mathbb{R}$：(I) 取 $s \notin \alpha$，令 $p = -s - 1$，则 $s < s + 1 = -p$，故 $p \in -\alpha$；取 $q \in \alpha$，对一切 $r < -(-q) = q$ 均有 $r \in \alpha$，故 $-q \notin -\alpha$。(II) 若 $p \in -\alpha$ 且 $q < p$，则存在 $r \notin \alpha$ 满足 $r < -p < -q$，故 $q \in -\alpha$。(III) 若 $p \in -\alpha$，取 $r \notin \alpha$ 使得 $r < -p$，令 $p' = \frac{p - r}{2} \in \mathbb{Q}$，则 $p' > p$ 且 $-p' = \frac{r - p}{2} > r$，故 $p' \in -\alpha$。
+  再证 $\alpha + (-\alpha) = 0^*$：若 $r \in \alpha$ 且 $p \in -\alpha$，则存在 $s \notin \alpha$ 使得 $s < -p$，因 $r \in \alpha$ 而 $s \notin \alpha$，必有 $r < s < -p$，故 $r + p < 0$，即 $\alpha + (-\alpha) \subseteq 0^*$。反之，任取 $w \in 0^*$（即 $w < 0$），令 $h = -\frac{w}{2} > 0$。任取 $q_0 \in \alpha$，$u_0 \notin \alpha$，由有理数的阿基米德性质存在正整数 $N$ 使得 $q_0 + Nh > u_0$，故 $q_0 + Nh \notin \alpha$。从而非空有限集 $\{n \in \mathbb{Z}_{\geq 0} \mid q_0 + nh \in \alpha\}$ 有最大元 $m$。记 $r = q_0 + mh \in \alpha$，则 $r + h \notin \alpha$。令 $p = w - r = -r - 2h$，则 $-p = r + 2h > r + h$，故 $p \in -\alpha$，且 $r + p = w \in \alpha + (-\alpha)$，从而 $0^* \subseteq \alpha + (-\alpha)$。故 $\alpha + (-\alpha) = 0^*$。
+
+**(3) 乘法的封闭性、运算律、单位元 $\alpha \cdot 1^* = \alpha$ 与乘法逆元.**
+先对正分割 $\alpha > 0^*, \beta > 0^*$ 定义
+$$
+\alpha \cdot \beta = \{p \in \mathbb{Q} \mid p \leq 0\} \cup \{rs \mid r \in \alpha, \, s \in \beta, \, r > 0, \, s > 0\}.
+$$
+- **正分割乘法的封闭性**：
+  (I) 因 $\alpha, \beta > 0^*$，存在正有理数 $r \in \alpha, s \in \beta$，故 $rs > 0$ 且 $rs \in \alpha \cdot \beta$（进而 $\alpha \cdot \beta > 0^*$）；取 $r_0 \notin \alpha, s_0 \notin \beta$，则 $r_0, s_0 > 0$，对任意正的 $r \in \alpha, s \in \beta$ 均有 $rs < r_0 s_0$，故 $r_0 s_0 \notin \alpha \cdot \beta$。
+  (II) 设 $p \in \alpha \cdot \beta$ 且 $q < p$。若 $q \leq 0$，则 $q \in \alpha \cdot \beta$；若 $q > 0$，则 $p > 0$，可写为 $p = rs$（$r \in \alpha, s \in \beta, r, s > 0$），令 $s' = \frac{q}{r} \in \mathbb{Q}$，则 $0 < s' < \frac{p}{r} = s$，故 $s' \in \beta$，于是 $q = rs' \in \alpha \cdot \beta$。
+  (III) 设 $p \in \alpha \cdot \beta$。若 $p \leq 0$，则任意正的 $rs \in \alpha \cdot \beta$ 均满足 $rs > p$；若 $p = rs > 0$（$r \in \alpha, s \in \beta, r, s > 0$），取 $r' \in \alpha$ 使得 $r' > r$，则 $r's \in \alpha \cdot \beta$ 且 $r's > p$。
+- **一般分割的乘法定义与运算律**：
+  记 $|\alpha| = \alpha$（$\alpha \geq 0^*$），$|\alpha| = -\alpha$（$\alpha < 0^*$）。规定：若 $\alpha = 0^*$ 或 $\beta = 0^*$，则 $\alpha \cdot \beta = 0^*$；若 $\alpha, \beta$ 同号，则 $\alpha \cdot \beta = |\alpha| \cdot |\beta|$；若 $\alpha, \beta$ 异号，则 $\alpha \cdot \beta = -(|\alpha| \cdot |\beta|)$。由有理数乘法的交换律与结合律，立得正分割乘法满足交换律与结合律，按符号规则推广即对全体 $\mathbb{R}$ 成立。对正分割 $\alpha, \beta, \gamma > 0^*$，由分配律验证：若 $p = r(s + t) \in \alpha(\beta + \gamma)$（$r \in \alpha, r > 0, s \in \beta, t \in \gamma, s + t > 0$），因 $r > 0$ 且 $\beta, \gamma > 0^*$，总有 $rs \in \alpha\beta$、$rt \in \alpha\gamma$（即使其中之一非正亦属于对应正分割），故 $p = rs + rt \in \alpha\beta + \alpha\gamma$；反之若 $p = u + v \in \alpha\beta + \alpha\gamma$ 且 $p > 0$，若 $u \leq 0$ 则 $v = r_2 t_2 > 0$（$r_2 \in \alpha, t_2 \in \gamma$ 为正），此时 $\frac{u}{r_2} \leq 0 \in \beta$，故 $p = r_2\left(\frac{u}{r_2} + t_2\right) \in \alpha(\beta + \gamma)$；若 $u = r_1 s_1 > 0$ 且 $v = r_2 t_2 > 0$，取 $r = \max(r_1, r_2) \in \alpha$，则 $0 < \frac{r_1}{r}s_1 \leq s_1$（故属于 $\beta$）且 $0 < \frac{r_2}{r}t_2 \leq t_2$（故属于 $\gamma$），于是 $u + v = r\left(\frac{r_1}{r}s_1 + \frac{r_2}{r}t_2\right) \in \alpha(\beta + \gamma)$。结合符号规则即可得一般情形的分配律。
+- **乘法单位元 $\alpha \cdot 1^* = \alpha$**：
+  当 $\alpha > 0^*$ 时：任取 $p \in \alpha \cdot 1^*$，若 $p \leq 0$，则因 $\alpha > 0^*$ 有 $p \in \alpha$；若 $p > 0$，则 $p = rs$（$r \in \alpha, r > 0, 0 < s < 1$），故 $p < r \in \alpha$，即 $p \in \alpha$，从而 $\alpha \cdot 1^* \subseteq \alpha$。反之，任取 $p \in \alpha$，若 $p \leq 0$，则 $p \in \alpha \cdot 1^*$；若 $p > 0$，取 $r \in \alpha$ 使得 $r > p$，令 $s = \frac{p}{r} \in \mathbb{Q}$，则 $0 < s < 1$（即 $s \in 1^*$），故 $p = rs \in \alpha \cdot 1^*$，从而 $\alpha \subseteq \alpha \cdot 1^*$。于是 $\alpha \cdot 1^* = \alpha$。
+  当 $\alpha = 0^*$ 时，由定义 $0^* \cdot 1^* = 0^*$。
+  当 $\alpha < 0^*$ 时，$-\alpha > 0^*$，且由加法逆元的唯一性知 $-(-\alpha) = \alpha$，故 $\alpha \cdot 1^* = -((-\alpha) \cdot 1^*) = -(-\alpha) = \alpha$。
+  因此对一切 $\alpha \in \mathbb{R}$ 均有 $\alpha \cdot 1^* = \alpha$。
+- **乘法逆元 $\alpha^{-1}$（$\alpha \neq 0^*$）**：
+  先设 $\alpha > 0^*$，定义
+  $$
+  \alpha^{-1} = \{p \in \mathbb{Q} \mid p \leq 0\} \cup \left\{p \in \mathbb{Q} \;\middle|\; p > 0 \text{ 且存在 } r \in \mathbb{Q} \setminus \alpha \text{ 使得 } r < \frac{1}{p}\right\}.
+  $$
+  先证 $\alpha^{-1} \in \mathbb{R}$ 且 $\alpha^{-1} > 0^*$：(I) 取 $r_0 \notin \alpha$（则 $r_0 > 0$），令 $p = \frac{1}{r_0 + 1} > 0$，有 $\frac{1}{p} = r_0 + 1 > r_0$，故 $p \in \alpha^{-1}$（从而 $\alpha^{-1} > 0^*$）；取正有理数 $q \in \alpha$，对一切 $r < \frac{1}{1/q} = q$ 均有 $r \in \alpha$，故 $\frac{1}{q} \notin \alpha^{-1}$。(II) 设 $p \in \alpha^{-1}$ 且 $q < p$，若 $q \leq 0$ 则 $q \in \alpha^{-1}$；若 $q > 0$，则存在 $r \notin \alpha$ 使得 $r < \frac{1}{p} < \frac{1}{q}$，故 $q \in \alpha^{-1}$。(III) 设 $p \in \alpha^{-1}$，若 $p \leq 0$ 则存在正元素大于 $p$；若 $p > 0$，取 $r \notin \alpha$ 使得 $0 < r < \frac{1}{p}$，令 $p' = \frac{2}{r + 1/p} \in \mathbb{Q}$，则 $r < \frac{1}{p'} = \frac{r + 1/p}{2} < \frac{1}{p}$，故 $p' > p$ 且 $p' \in \alpha^{-1}$。
+  再证 $\alpha \cdot \alpha^{-1} = 1^*$：
+  任取 $w \in \alpha \cdot \alpha^{-1}$，若 $w \leq 0$ 则 $w \in 1^*$；若 $w > 0$，则 $w = sp$（$s \in \alpha, p \in \alpha^{-1}, s, p > 0$），于是存在 $r \notin \alpha$ 使得 $r < \frac{1}{p}$，因 $s \in \alpha$ 而 $r \notin \alpha$，必有 $s < r < \frac{1}{p}$，故 $w = sp < 1$，即 $w \in 1^*$，从而 $\alpha \cdot \alpha^{-1} \subseteq 1^*$。
+  反之，任取 $w \in 1^*$，若 $w \leq 0$ 则 $w \in \alpha \cdot \alpha^{-1}$；若 $0 < w < 1$，令 $\lambda = \frac{1 + 1/w}{2} \in \mathbb{Q}$，则 $1 < \lambda < \frac{1}{w}$，即 $\lambda w < 1$。取正有理数 $s_0 \in \alpha$ 及 $u_0 \notin \alpha$，由伯努利不等式 $\lambda^n = (1 + (\lambda - 1))^n \geq 1 + n(\lambda - 1) \to +\infty$，存在正整数 $M$ 使得 $s_0 \lambda^M > u_0$，从而 $s_0 \lambda^M \notin \alpha$。因此非空有限集 $\{n \in \mathbb{Z}_{\geq 0} \mid s_0 \lambda^n \in \alpha\}$ 有最大元 $m$。令 $s = s_0 \lambda^m \in \alpha$（$s > 0$），则 $r = s\lambda \notin \alpha$。再令 $p = \frac{w}{s} > 0$，则
+  $$
+  \frac{1}{p} = \frac{s}{w} = \frac{r}{\lambda w} > r,
+  $$
+  故 $p \in \alpha^{-1}$，且 $sp = w \in \alpha \cdot \alpha^{-1}$，从而 $1^* \subseteq \alpha \cdot \alpha^{-1}$。故 $\alpha \cdot \alpha^{-1} = 1^*$。
+  最后当 $\alpha < 0^*$ 时，$-\alpha > 0^*$，定义 $\alpha^{-1} = -((-\alpha)^{-1}) < 0^*$，则按符号规则有 $\alpha \cdot \alpha^{-1} = (-\alpha) \cdot (-\alpha)^{-1} = 1^*$。
 
 </details>

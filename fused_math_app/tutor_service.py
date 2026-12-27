@@ -26,9 +26,145 @@ from pathlib import Path
 from typing import Any
 
 APP_DIR = Path(__file__).resolve().parent
+REPO_ROOT = APP_DIR.parent
+KB_DIR = REPO_ROOT / "fused_knowledge_base"
 USER_DATA_DIR = APP_DIR / "user_data"
 AI_CONFIG_FILE = USER_DATA_DIR / "ai_config.json"
 TUTOR_MEMORY_FILE = USER_DATA_DIR / "tutor_memory.json"
+
+_kb_lock = threading.Lock()
+_kb_cache: dict[str, Any] | None = None
+_kb_cache_sig: tuple[float, ...] = ()
+_KB_TOKEN_RE = re.compile(r"[A-Za-z0-9]+(?:-[A-Za-z0-9.]+)+|\\[A-Za-z]+|[A-Za-z]{2,}|[\u4e00-\u9fff]{2,4}")
+
+
+def _tokenize_kb_query(text: str) -> list[str]:
+    if not text:
+        return []
+    toks: list[str] = []
+    for raw in _KB_TOKEN_RE.findall(str(text)):
+        t = raw.lstrip("\\").lower() if raw.startswith("\\") else raw.lower()
+        if len(t) < 2:
+            continue
+        if re.fullmatch(r"[\u4e00-\u9fff]{4}", t):
+            toks.append(t[:2])
+            toks.append(t[2:])
+        toks.append(t)
+    return toks
+
+
+def _get_kb_index() -> dict[str, Any]:
+    """懒加载并缓存双科 SSOT 原子知识图谱、符号注册表与轻量 BM25 检索索引（文件更新自动热重载）。"""
+    global _kb_cache, _kb_cache_sig
+    ma_path = KB_DIR / "math_analysis" / "fused_math_analysis.json"
+    aa_path = KB_DIR / "advanced_algebra" / "fused_advanced_algebra.json"
+    reg_path = KB_DIR / "spec_v3" / "notation_registry.json"
+    sig = tuple(p.stat().st_mtime if p.is_file() else 0.0 for p in (ma_path, aa_path, reg_path))
+
+    with _kb_lock:
+        if _kb_cache is not None and _kb_cache_sig == sig:
+            return _kb_cache
+
+        entries_by_id: dict[str, dict[str, Any]] = {}
+        ordered_entries: list[dict[str, Any]] = []
+        redirects: dict[str, str] = {}
+        used_by: dict[str, list[str]] = {}
+        refuted_by: dict[str, list[dict[str, str]]] = {}
+        problems_by_k: dict[str, list[str]] = {}
+
+        for jpath in (ma_path, aa_path):
+            if not jpath.is_file():
+                continue
+            raw = json.loads(jpath.read_text(encoding="utf-8"))
+            for old_id, new_id in (raw.get("idRedirects") or {}).items():
+                redirects[str(old_id)] = str(new_id)
+            for ch in raw.get("chapters") or []:
+                for sec in ch.get("sections") or []:
+                    for e in sec.get("entries") or []:
+                        eid = str(e.get("id") or "").strip()
+                        if not eid:
+                            continue
+                        entries_by_id[eid] = e
+                        ordered_entries.append(e)
+
+        for e in ordered_entries:
+            eid = e["id"]
+            if e.get("category") == "knowledge":
+                for u in e.get("uses_ids") or []:
+                    if u in entries_by_id:
+                        used_by.setdefault(u, []).append(eid)
+                for rf in e.get("refutes") or []:
+                    tid = rf.get("target_id")
+                    if tid and tid in entries_by_id:
+                        refuted_by.setdefault(tid, []).append(
+                            {
+                                "id": eid,
+                                "title": str(e.get("title") or eid),
+                                "condition": str(rf.get("condition") or ""),
+                            }
+                        )
+            elif e.get("category") == "problem":
+                for kid in e.get("related_knowledge_ids") or []:
+                    if kid in entries_by_id:
+                        problems_by_k.setdefault(kid, []).append(eid)
+
+        registry: dict[str, Any] = {}
+        notations_by_id: dict[str, dict[str, Any]] = {}
+        if reg_path.is_file():
+            try:
+                registry = json.loads(reg_path.read_text(encoding="utf-8"))
+                for c in registry.get("conventions") or []:
+                    if isinstance(c, dict) and c.get("id"):
+                        notations_by_id[str(c["id"])] = c
+            except Exception:
+                registry = {}
+
+        df: Counter[str] = Counter()
+        doc_tfs: dict[str, Counter[str]] = {}
+        doc_lens: dict[str, int] = {}
+        for e in ordered_entries:
+            eid = e["id"]
+            high_text = f"{eid} {e.get('title', '')} {' '.join(e.get('tags') or [])}"
+            body_text = f"{e.get('primary', '')} {e.get('hint', '')} {e.get('secondary', '')[:600]}"
+            tf = Counter(_tokenize_kb_query(high_text))
+            for k in list(tf.keys()):
+                tf[k] *= 3
+            tf.update(_tokenize_kb_query(body_text))
+            doc_tfs[eid] = tf
+            doc_lens[eid] = sum(tf.values()) or 1
+            for tok in tf:
+                df[tok] += 1
+
+        avg_len = (sum(doc_lens.values()) / max(1, len(doc_lens))) if doc_lens else 1.0
+        _kb_cache = {
+            "entries_by_id": entries_by_id,
+            "ordered_entries": ordered_entries,
+            "redirects": redirects,
+            "used_by": used_by,
+            "refuted_by": refuted_by,
+            "problems_by_k": problems_by_k,
+            "registry": registry,
+            "notations_by_id": notations_by_id,
+            "df": df,
+            "doc_tfs": doc_tfs,
+            "doc_lens": doc_lens,
+            "avg_len": avg_len,
+        }
+        _kb_cache_sig = sig
+        return _kb_cache
+
+
+def _resolve_kb_entry_id(kb: dict[str, Any], raw_id: str) -> str | None:
+    cand = str(raw_id or "").strip()
+    if not cand:
+        return None
+    entries_by_id = kb["entries_by_id"]
+    redirects = kb["redirects"]
+    visited: set[str] = set()
+    while cand and cand not in entries_by_id and cand in redirects and cand not in visited:
+        visited.add(cand)
+        cand = redirects[cand]
+    return cand if cand in entries_by_id else None
 
 MAX_TRACES = 500
 MAX_REFLECTIONS = 20
@@ -608,6 +744,81 @@ def _get_card_traces(memory: dict[str, Any], card_id: str, limit: int = 5) -> li
     return hits[-limit:]
 
 
+def _compact_one_line(text: str, limit: int = 240) -> str:
+    clean = re.sub(r"\s+", " ", str(text or "")).strip()
+    if len(clean) <= limit:
+        return clean
+    return clean[: limit - 1].rstrip() + "…"
+
+
+def _build_atomic_skg_context(entry_id: str, fallback_neighbors: Any) -> str:
+    """从本地 SSOT 原子图谱提取当前条目的 1 跳前置定理精确陈述、证伪反例缺失前提与多书符号消歧提示。"""
+    kb = _get_kb_index()
+    resolved_id = _resolve_kb_entry_id(kb, entry_id) if entry_id else None
+    if not resolved_id:
+        return _format_graph_neighbors(fallback_neighbors)
+
+    entries_by_id = kb["entries_by_id"]
+    refuted_by = kb["refuted_by"]
+    notations_by_id = kb["notations_by_id"]
+    cur = entries_by_id[resolved_id]
+
+    lines: list[str] = []
+    if cur.get("category") == "knowledge":
+        prereq_ids = list(cur.get("uses_ids") or [])[:4]
+        for pid in prereq_ids:
+            pe = entries_by_id.get(pid)
+            if pe:
+                lines.append(
+                    f"- 前置定义/定理｜[{pid}] {pe.get('title', '')}：{_compact_one_line(pe.get('primary', ''), 220)}"
+                )
+        for eq_id in list(cur.get("equiv_ids") or [])[:3]:
+            eqe = entries_by_id.get(eq_id)
+            if eqe:
+                lines.append(f"- 逻辑等价定理｜[{eq_id}] {eqe.get('title', '')}")
+        for rf in list(cur.get("refutes") or [])[:3]:
+            te = entries_by_id.get(rf.get("target_id", ""))
+            if te:
+                lines.append(
+                    f"- 本反例证伪目标｜[{te['id']}] {te.get('title', '')}（边界条件：{rf.get('condition', '')}）"
+                )
+        for rb in list(refuted_by.get(resolved_id) or [])[:3]:
+            lines.append(
+                f"- 易漏前提反例警示｜[{rb['id']}] {rb['title']}（缺失前提后果：{rb['condition']}）"
+            )
+    else:
+        rel_kids = list(cur.get("related_knowledge_ids") or [])[:4]
+        seen_ce: set[str] = set()
+        for kid in rel_kids:
+            ke = entries_by_id.get(kid)
+            if not ke:
+                continue
+            lines.append(
+                f"- 核心破题定理｜[{kid}] {ke.get('title', '')}：{_compact_one_line(ke.get('primary', ''), 220)}"
+            )
+            for rb in list(refuted_by.get(kid) or [])[:2]:
+                if rb["id"] not in seen_ce and len(seen_ce) < 2:
+                    seen_ce.add(rb["id"])
+                    lines.append(
+                        f"- 定理边界反例警示｜[{rb['id']}] 针对 [{kid}]：{rb['condition']}"
+                    )
+        mother_id = str(cur.get("canonical_id") or cur.get("duplicate_of") or "").strip()
+        if mother_id and mother_id in entries_by_id and mother_id != resolved_id:
+            me = entries_by_id[mother_id]
+            lines.append(f"- 同源代表母题｜[{mother_id}] {me.get('title', '')}")
+
+    for nid in list(cur.get("notation_ids") or [])[:2]:
+        conv = notations_by_id.get(nid)
+        if conv:
+            lines.append(
+                f"- 多书符号约定｜{conv.get('concept', '')}（{conv.get('canonical_latex', '')}）：{_compact_one_line(conv.get('pitfall', ''), 180)}"
+            )
+
+    if not lines:
+        return _format_graph_neighbors(fallback_neighbors)
+    return "\n".join(lines)
+
+
 def _format_graph_neighbors(graph_neighbors: Any) -> str:
     if not isinstance(graph_neighbors, list) or not graph_neighbors:
         return "（当前条目未命中预设图谱邻域节点）"
@@ -775,7 +986,7 @@ def _build_tutor_system_prompt(
             + (f"标签：{tags_str}\n" if tags_str else "")
             + f"陈述：\n{entry.get('primary', '')}\n\n"
             f"{solution_block}\n\n"
-            f"【前置依赖链（SKG）】\n{_format_graph_neighbors(graph_neighbors)}\n\n"
+            f"【前置依赖链与边界约定（Atomic SKG）】\n{_build_atomic_skg_context(str(entry.get('id') or ''), graph_neighbors)}\n\n"
         )
     else:
         entry_block = "【当前条目】\n（当前未锁定具体条目，请基于下方全局进度、历史薄弱点与轨迹作答）\n\n"
@@ -1482,7 +1693,317 @@ def _handle_ai_greeting(payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         return 200, {"ok": False, "fallback": True}
 
 
+def _send_text(handler: Any, status: int, text: str, content_type: str = "text/plain; charset=utf-8") -> None:
+    body = text.encode("utf-8")
+    handler.send_response(status)
+    handler.send_header("Content-Type", content_type)
+    handler.send_header("Content-Length", str(len(body)))
+    handler.send_header("Cache-Control", "no-store")
+    handler.end_headers()
+    handler.wfile.write(body)
+
+
+def _render_entry_agent_markdown(kb: dict[str, Any], entry: dict[str, Any]) -> str:
+    eid = entry["id"]
+    entries_by_id = kb["entries_by_id"]
+    refuted_by = kb["refuted_by"]
+    used_by = kb["used_by"]
+    lines = [
+        f"# [{eid}] {entry.get('title', '')}",
+        "",
+        f"- **学科**: {entry.get('subject', '')}",
+        f"- **类别**: {entry.get('category', '')} ({entry.get('type', '')})",
+        f"- **章节**: {entry.get('chapterTitle', '')} · {entry.get('sectionTitle', '')}",
+        f"- **来源**: {entry.get('sourceLabel', '')}" + (f" ({entry.get('origin')})" if entry.get("origin") else ""),
+    ]
+    if entry.get("uses_ids"):
+        lines.append(f"- **前置依赖 (`uses_ids`)**: {', '.join(entry['uses_ids'])}")
+    if entry.get("equiv_ids"):
+        lines.append(f"- **逻辑等价 (`equiv_ids`)**: {', '.join(entry['equiv_ids'])}")
+    if entry.get("related_knowledge_ids"):
+        lines.append(f"- **关联定理 (`related_knowledge_ids`)**: {', '.join(entry['related_knowledge_ids'])}")
+    if used_by.get(eid):
+        lines.append(f"- **下游推演 (`used_by`)**: {', '.join(used_by[eid][:12])}")
+    lines.extend(["", "## 陈述 / 题干", "", str(entry.get("primary") or "").strip(), ""])
+
+    if entry.get("refutes"):
+        lines.extend(["## 证伪目标与缺失条件", ""])
+        for rf in entry["refutes"]:
+            te = entries_by_id.get(rf["target_id"], {})
+            lines.append(f"- 证伪 `{rf['target_id']}` ({te.get('title', '')})：{rf['condition']}")
+        lines.append("")
+
+    if refuted_by.get(eid):
+        lines.extend(["## 边界反例警示", ""])
+        for rb in refuted_by[eid]:
+            lines.append(f"- `{rb['id']}` ({rb['title']})：{rb['condition']}")
+        lines.append("")
+
+    if entry.get("hint"):
+        lines.extend(["## 破题提示", "", str(entry["hint"]).strip(), ""])
+
+    if entry.get("proofs"):
+        lines.extend(["## 多证法 / 多解法（结构化解耦）", ""])
+        if entry.get("proof_preamble"):
+            lines.extend([str(entry["proof_preamble"]).strip(), ""])
+        for p in entry["proofs"]:
+            u_note = f"（调用：{', '.join(p['uses_ids'])}）" if p.get("uses_ids") else ""
+            lines.extend([f"### {p['label']}{u_note}", "", str(p["content"]).strip(), ""])
+    elif entry.get("secondary"):
+        lines.extend(["## 证明 / 解答", "", str(entry["secondary"]).strip(), ""])
+
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _build_kb_subgraph(kb: dict[str, Any], center_id: str, hops: int = 2) -> dict[str, Any]:
+    entries_by_id = kb["entries_by_id"]
+    used_by = kb["used_by"]
+    refuted_by = kb["refuted_by"]
+    problems_by_k = kb["problems_by_k"]
+    center = entries_by_id[center_id]
+
+    visited_ids: set[str] = {center_id}
+    edges: list[dict[str, str]] = []
+    seen_edges: set[tuple[str, str, str]] = set()
+
+    def add_edge(src: str, dst: str, kind: str, label: str = "") -> None:
+        if src not in entries_by_id or dst not in entries_by_id:
+            return
+        key = (src, dst, kind)
+        if key in seen_edges:
+            return
+        seen_edges.add(key)
+        visited_ids.add(src)
+        visited_ids.add(dst)
+        edges.append({"from": src, "to": dst, "type": kind, "label": label})
+
+    if center.get("category") == "knowledge":
+        u1_list = list(center.get("uses_ids") or [])
+        for u1 in u1_list:
+            add_edge(u1, center_id, "uses", "前置依赖")
+            if hops >= 2:
+                for u2 in (entries_by_id.get(u1, {}).get("uses_ids") or [])[:4]:
+                    add_edge(u2, u1, "uses", "二级前置")
+        for eq in center.get("equiv_ids") or []:
+            add_edge(center_id, eq, "equiv", "逻辑等价")
+        for rf in center.get("refutes") or []:
+            add_edge(center_id, rf["target_id"], "refutes", rf.get("condition", ""))
+        for rb in refuted_by.get(center_id) or []:
+            add_edge(rb["id"], center_id, "refutes", rb.get("condition", ""))
+        for dep in (used_by.get(center_id) or [])[:8]:
+            add_edge(center_id, dep, "uses", "下游推演")
+        for pid in (problems_by_k.get(center_id) or [])[:6]:
+            add_edge(center_id, pid, "applies_to", "代表应用题")
+    else:
+        for kid in center.get("related_knowledge_ids") or []:
+            add_edge(kid, center_id, "applies_to", "核心破题定理")
+            if hops >= 2:
+                for u1 in (entries_by_id.get(kid, {}).get("uses_ids") or [])[:3]:
+                    add_edge(u1, kid, "uses", "前置定义")
+                for rb in (refuted_by.get(kid) or [])[:2]:
+                    add_edge(rb["id"], kid, "refutes", rb.get("condition", ""))
+
+    nodes = [
+        {
+            "id": nid,
+            "subject": entries_by_id[nid].get("subject", ""),
+            "category": entries_by_id[nid].get("category", ""),
+            "type": entries_by_id[nid].get("type", ""),
+            "title": entries_by_id[nid].get("title", ""),
+            "is_center": nid == center_id,
+        }
+        for nid in sorted(visited_ids, key=lambda x: (0 if x == center_id else 1, x))
+    ]
+    return {"ok": True, "center_id": center_id, "hops": hops, "nodes": nodes, "edges": edges}
+
+
+def _search_kb_bm25(
+    kb: dict[str, Any],
+    query: str,
+    subject: str = "",
+    category: str = "",
+    limit: int = 15,
+) -> list[dict[str, Any]]:
+    q_raw = str(query or "").strip()
+    if not q_raw:
+        return []
+    entries_by_id = kb["entries_by_id"]
+    # 若直接输入精确 ID（或历史重定向 ID），置顶返回
+    exact_id = _resolve_kb_entry_id(kb, q_raw) or _resolve_kb_entry_id(kb, q_raw.upper())
+    q_toks = _tokenize_kb_query(q_raw)
+    df = kb["df"]
+    doc_tfs = kb["doc_tfs"]
+    doc_lens = kb["doc_lens"]
+    avg_len = kb["avg_len"]
+    n_docs = max(1, len(entries_by_id))
+
+    scored: list[tuple[float, dict[str, Any]]] = []
+    q_lower = q_raw.lower()
+    for e in kb["ordered_entries"]:
+        if subject and e.get("subject") != subject:
+            continue
+        if category and e.get("category") != category:
+            continue
+        eid = e["id"]
+        score = 0.0
+        if exact_id and eid == exact_id:
+            score += 100.0
+        if q_lower in str(e.get("title") or "").lower():
+            score += 12.0
+        tf_map = doc_tfs[eid]
+        dl = doc_lens[eid]
+        for tok in q_toks:
+            tf = tf_map.get(tok, 0)
+            if tf <= 0:
+                continue
+            freq = df.get(tok, 1)
+            idf = math.log(1.0 + (n_docs - freq + 0.5) / (freq + 0.5))
+            denom = tf + 1.5 * (1.0 - 0.75 + 0.75 * dl / avg_len)
+            score += idf * (tf * 2.5) / denom
+        if score > 0:
+            scored.append((score, e))
+
+    scored.sort(key=lambda pair: -pair[0])
+    results: list[dict[str, Any]] = []
+    for sc, e in scored[:limit]:
+        results.append(
+            {
+                "id": e["id"],
+                "score": round(sc, 3),
+                "subject": e.get("subject", ""),
+                "category": e.get("category", ""),
+                "type": e.get("type", ""),
+                "title": e.get("title", ""),
+                "chapterNumber": e.get("chapterNumber"),
+                "sectionId": e.get("sectionId", ""),
+                "snippet": _compact_one_line(e.get("primary", ""), 180),
+                "uses_ids": e.get("uses_ids") or [],
+                "related_knowledge_ids": e.get("related_knowledge_ids") or [],
+            }
+        )
+    return results
+
+
 def handle_get(handler: Any, path_only: str) -> bool:
+    if path_only in ("/llms.txt", "/api/kb/llms.txt"):
+        llms_path = KB_DIR / "llms.txt"
+        if not llms_path.is_file():
+            llms_path = APP_DIR / "llms.txt"
+        if llms_path.is_file():
+            _send_text(handler, 200, llms_path.read_text(encoding="utf-8"), "text/plain; charset=utf-8")
+        else:
+            handler._send_json(404, {"ok": False, "error": "llms.txt not built yet"})
+        return True
+
+    if path_only == "/api/kb/notations.json":
+        kb = _get_kb_index()
+        handler._send_json(200, {"ok": True, **kb["registry"]})
+        return True
+
+    if path_only == "/api/kb/nodes.json":
+        kb = _get_kb_index()
+        qs = urllib.parse.parse_qs(urllib.parse.urlsplit(getattr(handler, "path", "")).query)
+        subj_f = (qs.get("subject") or [""])[0].strip()
+        cat_f = (qs.get("category") or [""])[0].strip()
+        type_f = (qs.get("type") or [""])[0].strip()
+        nodes_out = []
+        for e in kb["ordered_entries"]:
+            if subj_f and e.get("subject") != subj_f:
+                continue
+            if cat_f and e.get("category") != cat_f:
+                continue
+            if type_f and e.get("type") != type_f:
+                continue
+            item_meta: dict[str, Any] = {
+                "id": e["id"],
+                "subject": e.get("subject", ""),
+                "category": e.get("category", ""),
+                "type": e.get("type", ""),
+                "title": e.get("title", ""),
+                "chapterNumber": e.get("chapterNumber"),
+                "sectionId": e.get("sectionId", ""),
+            }
+            if e.get("uses_ids"):
+                item_meta["uses_ids"] = e["uses_ids"]
+            if e.get("equiv_ids"):
+                item_meta["equiv_ids"] = e["equiv_ids"]
+            if e.get("refutes"):
+                item_meta["refutes"] = e["refutes"]
+            if e.get("related_knowledge_ids"):
+                item_meta["related_knowledge_ids"] = e["related_knowledge_ids"]
+            if e.get("proofs"):
+                item_meta["proof_count"] = len(e["proofs"])
+            nodes_out.append(item_meta)
+        handler._send_json(200, {"ok": True, "count": len(nodes_out), "nodes": nodes_out})
+        return True
+
+    if path_only == "/api/kb/search":
+        kb = _get_kb_index()
+        qs = urllib.parse.parse_qs(urllib.parse.urlsplit(getattr(handler, "path", "")).query)
+        q = (qs.get("q") or [""])[0].strip()
+        subj_f = (qs.get("subject") or [""])[0].strip()
+        cat_f = (qs.get("category") or [""])[0].strip()
+        try:
+            lim = max(1, min(50, int((qs.get("limit") or ["15"])[0])))
+        except ValueError:
+            lim = 15
+        hits = _search_kb_bm25(kb, q, subject=subj_f, category=cat_f, limit=lim)
+        handler._send_json(200, {"ok": True, "query": q, "count": len(hits), "results": hits})
+        return True
+
+    if path_only.startswith("/api/kb/subgraph/"):
+        kb = _get_kb_index()
+        raw_id = urllib.parse.unquote(path_only[len("/api/kb/subgraph/") :]).strip()
+        if raw_id.endswith(".json"):
+            raw_id = raw_id[:-5]
+        resolved = _resolve_kb_entry_id(kb, raw_id)
+        if not resolved:
+            handler._send_json(404, {"ok": False, "error": f"Entry not found: {raw_id}"})
+            return True
+        qs = urllib.parse.parse_qs(urllib.parse.urlsplit(getattr(handler, "path", "")).query)
+        try:
+            hops = max(1, min(2, int((qs.get("hops") or ["2"])[0])))
+        except ValueError:
+            hops = 2
+        handler._send_json(200, _build_kb_subgraph(kb, resolved, hops=hops))
+        return True
+
+    if path_only.startswith("/api/kb/entry/"):
+        kb = _get_kb_index()
+        tail = urllib.parse.unquote(path_only[len("/api/kb/entry/") :]).strip()
+        fmt = "json"
+        if tail.endswith(".md"):
+            fmt = "md"
+            raw_id = tail[:-3]
+        elif tail.endswith(".json"):
+            raw_id = tail[:-5]
+        else:
+            raw_id = tail
+        resolved = _resolve_kb_entry_id(kb, raw_id)
+        if not resolved:
+            handler._send_json(404, {"ok": False, "error": f"Entry not found: {raw_id}"})
+            return True
+        entry = kb["entries_by_id"][resolved]
+        if fmt == "md":
+            _send_text(handler, 200, _render_entry_agent_markdown(kb, entry), "text/markdown; charset=utf-8")
+            return True
+        enriched = dict(entry)
+        if resolved != raw_id:
+            enriched["redirected_from"] = raw_id
+        enriched["incoming_edges"] = {
+            "used_by_ids": kb["used_by"].get(resolved, []),
+            "refuted_by": kb["refuted_by"].get(resolved, []),
+            "attached_problem_ids": kb["problems_by_k"].get(resolved, [])[:20],
+        }
+        if entry.get("notation_ids"):
+            enriched["notations"] = [
+                kb["notations_by_id"][nid]
+                for nid in entry["notation_ids"]
+                if nid in kb["notations_by_id"]
+            ]
+        handler._send_json(200, {"ok": True, "entry": enriched})
+        return True
+
     if path_only == "/api/ai/config":
         cfg = _load_config()
         handler._send_json(200, _public_config(cfg))

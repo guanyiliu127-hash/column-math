@@ -497,6 +497,59 @@
     const results = [];
     const seenKeys = new Set();
 
+    // 优先提取 Math 2.0 条目级原子依赖边 (uses_ids / related_knowledge_ids / refutes)
+    if (CM.state && CM.state.entryIndex) {
+      if (item.category === "knowledge") {
+        (item.uses_ids || []).slice(0, 4).forEach(function (uid) {
+          const ue = CM.state.entryIndex.get(uid);
+          if (ue && results.length < 12) {
+            const k = "atomic_pre|" + uid;
+            if (!seenKeys.has(k)) {
+              seenKeys.add(k);
+              results.push({
+                chain_title: "原子依赖图谱",
+                direction: "prerequisite",
+                node_label: ue.title || uid,
+                edge_label: "前置定义/引理",
+                entries: [{ id: ue.id, title: ue.title || "", type: ue.type || "" }]
+              });
+            }
+          }
+        });
+        const refList = (CM.state.refutersByKnowledgeId && CM.state.refutersByKnowledgeId.get(item.id)) || [];
+        refList.slice(0, 2).forEach(function (rObj) {
+          const k = "atomic_ref|" + rObj.entry.id;
+          if (!seenKeys.has(k) && results.length < 12) {
+            seenKeys.add(k);
+            results.push({
+              chain_title: "边界反例警示",
+              direction: "dependent",
+              node_label: rObj.entry.title || rObj.entry.id,
+              edge_label: rObj.condition || "证伪边界",
+              entries: [{ id: rObj.entry.id, title: rObj.entry.title || "", type: rObj.entry.type || "" }]
+            });
+          }
+        });
+      } else if (item.category === "problem") {
+        (item.related_knowledge_ids || []).slice(0, 4).forEach(function (kid) {
+          const ke = CM.state.entryIndex.get(kid);
+          if (ke && results.length < 12) {
+            const k = "atomic_k|" + kid;
+            if (!seenKeys.has(k)) {
+              seenKeys.add(k);
+              results.push({
+                chain_title: "破题定理依据",
+                direction: "prerequisite",
+                node_label: ke.title || kid,
+                edge_label: "核心定理",
+                entries: [{ id: ke.id, title: ke.title || "", type: ke.type || "" }]
+              });
+            }
+          }
+        });
+      }
+    }
+
     function collectEntries(node) {
       const list = [];
       ["core", "supp", "liyang"].forEach(function (bucket) {

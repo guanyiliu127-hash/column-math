@@ -11,10 +11,45 @@ knowledge_framework.py — 跨书打通的统一知识框架构建器（供模�
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 import re
 from typing import Any
 
 PROBLEM_TYPE_GROUPS = {"例题", "习题"}
+_TAXONOMY_V3_CACHE: dict[str, Any] | None = None
+
+
+def _load_taxonomy_v3() -> dict[str, Any]:
+    global _TAXONOMY_V3_CACHE
+    if _TAXONOMY_V3_CACHE is not None:
+        return _TAXONOMY_V3_CACHE
+    spec_path = Path(__file__).resolve().parent.parent / "fused_knowledge_base" / "spec_v3" / "taxonomy_v3.json"
+    if spec_path.is_file():
+        _TAXONOMY_V3_CACHE = json.loads(spec_path.read_text(encoding="utf-8"))
+    else:
+        _TAXONOMY_V3_CACHE = {}
+    return _TAXONOMY_V3_CACHE
+
+
+def get_subject_kp_index(subject: str) -> tuple[dict[str, dict[str, Any]], list[str]]:
+    tax = _load_taxonomy_v3()
+    subj = (tax.get("subjects") or {}).get(subject) or {}
+    kp_map: dict[str, dict[str, Any]] = {}
+    for mod in subj.get("modules") or []:
+        for st in mod.get("stages") or []:
+            for k in st.get("kps") or []:
+                kp_map[k["kp_id"]] = {
+                    "kp_id": k["kp_id"],
+                    "code": k["code"],
+                    "title": k["title"],
+                    "scope": k.get("scope", ""),
+                    "topic_id": k["topic_id"],
+                    "stage_idx": k["stage_idx"],
+                    "module_title": mod["title"],
+                    "stage_title": st["title"],
+                }
+    return kp_map, list(subj.get("method_tags") or [])
 
 # 132 条数分裸编号标题精确补全映射（按条目标识符一一对应，绝不丢失核心概念名）
 MA_BARE_TITLE_MAP: dict[str, str] = {
@@ -779,18 +814,39 @@ def enrich_entries_with_framework(subject: str, entries: list[dict[str, Any]]) -
     """
     给规范化后的 entries 注入跨书框架字段：
       - topicId, topicTitle, topicOrder, topicStage, frameworkTitle
-    并返回供前端目录与骨架图使用的 topics 元数据列表。
+      - 若条目带有 v3 `primary_kp`，按细粒度考点树精确覆写 topicId / topicStageIdx 并注入 kpCode / kpTitle
+    并返回供前端目录、三级考点树与骨架图使用的 topics 元数据列表。
     """
     topic_defs = MA_TOPICS if subject == "math_analysis" else AA_TOPICS
     topic_by_id = {t["id"]: t for t in topic_defs}
+    kp_map, _ = get_subject_kp_index(subject)
 
     grouped_k: dict[str, list[dict[str, Any]]] = {t["id"]: [] for t in topic_defs}
     grouped_p: dict[str, list[dict[str, Any]]] = {t["id"]: [] for t in topic_defs}
+    kp_k_ids: dict[str, list[str]] = {kid: [] for kid in kp_map}
+    kp_prob_stats: dict[str, dict[str, Any]] = {
+        kid: {
+            "problemCount": 0,
+            "motherCount": 0,
+            "secondaryCount": 0,
+            "levelCounts": {"L1": 0, "L2": 0, "L3": 0, "L4": 0, "L5": 0},
+        }
+        for kid in kp_map
+    }
 
     for e in entries:
-        tid = resolve_topic_id(subject, e)
+        pkp = e.get("primary_kp")
+        kp_info = kp_map.get(pkp) if isinstance(pkp, str) else None
+        if kp_info and kp_info["topic_id"] in topic_by_id:
+            tid = kp_info["topic_id"]
+            stage_idx = int(kp_info["stage_idx"])
+            e["kpCode"] = kp_info["code"]
+            e["kpTitle"] = kp_info["title"]
+        else:
+            tid = resolve_topic_id(subject, e)
+            stage_idx = _substage_index(subject, tid, e)
+
         tmeta = topic_by_id[tid]
-        stage_idx = _substage_index(subject, tid, e)
         subchains = tmeta.get("subchains", [])
         stage_label = subchains[stage_idx] if 0 <= stage_idx < len(subchains) else tmeta["title"]
 
@@ -802,17 +858,38 @@ def enrich_entries_with_framework(subject: str, entries: list[dict[str, Any]]) -
 
         if e.get("typeGroup") in PROBLEM_TYPE_GROUPS:
             grouped_p[tid].append(e)
+            if kp_info:
+                st_rec = kp_prob_stats[pkp]
+                st_rec["problemCount"] += 1
+                if e.get("role") != "variant":
+                    st_rec["motherCount"] += 1
+                lv = e.get("difficulty_level")
+                if lv in st_rec["levelCounts"]:
+                    st_rec["levelCounts"][lv] += 1
+            for skp in (e.get("secondary_kps") or []):
+                if skp in kp_prob_stats:
+                    kp_prob_stats[skp]["secondaryCount"] += 1
         else:
             grouped_k[tid].append(e)
+            if kp_info:
+                kp_k_ids[pkp].append(e["id"])
 
-    # 在每个统一专题内，为知识条目计算逻辑因果顺序 topicOrder，题目保持紧跟章节深度序列
+    # 在每个统一专题内，为知识条目计算逻辑因果顺序 topicOrder，题目优先按三级考点 kp_order 阶梯混排
     for tid, k_list in grouped_k.items():
         k_list.sort(key=lambda x: (x["topicStageIdx"], _causal_role_tier(x), x.get("order", 0), x["id"]))
         for idx, e in enumerate(k_list, start=1):
             e["topicOrder"] = idx
 
     for tid, p_list in grouped_p.items():
-        p_list.sort(key=lambda x: (x["topicStageIdx"], x.get("order", 0), x["id"]))
+        p_list.sort(
+            key=lambda x: (
+                x["topicStageIdx"],
+                x.get("kpCode", "ZZZ"),
+                x.get("kp_order", 99999),
+                x.get("order", 0),
+                x["id"],
+            )
+        )
         for idx, e in enumerate(p_list, start=1):
             e["topicOrder"] = 10000 + idx
 
@@ -832,12 +909,34 @@ def enrich_entries_with_framework(subject: str, entries: list[dict[str, Any]]) -
                     "label": b["label"],
                     "direction": b["direction"],
                 })
+        # 挂载三级考点树结构（按 stage_idx 分组）
+        stage_kps: list[list[dict[str, Any]]] = [[] for _ in t.get("subchains", [])]
+        for kid, kinfo in kp_map.items():
+            if kinfo["topic_id"] == tid and 0 <= kinfo["stage_idx"] < len(stage_kps):
+                srec = kp_prob_stats[kid]
+                stage_kps[kinfo["stage_idx"]].append({
+                    "kp_id": kid,
+                    "code": kinfo["code"],
+                    "title": kinfo["title"],
+                    "scope": kinfo["scope"],
+                    "problemCount": srec["problemCount"],
+                    "motherCount": srec["motherCount"],
+                    "secondaryCount": srec["secondaryCount"],
+                    "levelCounts": srec["levelCounts"],
+                    "knowledgeIds": kp_k_ids.get(kid, []),
+                })
+        for arr in stage_kps:
+            arr.sort(key=lambda x: x["code"])
+
+        v3_prob_count = sum(1 for p in p_list if p.get("difficulty_level") in ("L1", "L2", "L3", "L4", "L5"))
         topics_meta.append({
             "id": tid,
             "order": order_idx,
             "title": t["title"],
             "subtitle": t["subtitle"],
             "subchains": t["subchains"],
+            "stageKps": stage_kps,
+            "v3ProblemCount": v3_prob_count,
             "knowledgeCount": len(k_list),
             "problemCount": len(p_list),
             "totalCount": len(k_list) + len(p_list),

@@ -89,8 +89,8 @@
       }
       CM.utils.showToast(
         targetItem.category === "knowledge"
-          ? "已在右侧详览面板打开关联核心定理"
-          : "已在右侧详览面板打开代表精刷题"
+          ? "已在右侧栏打开关联定理"
+          : "已在右侧栏打开配套例题"
       );
       return;
     }
@@ -247,7 +247,13 @@
       if (which === "source" || which === "all") CM.state.selectedSource = "all";
       if (which === "type" || which === "all") CM.state.selectedType = "all";
       if (which === "diff" || which === "all") CM.state.selectedDiff = "all";
+      if (which === "v3levels" || which === "all") CM.state.selectedDiffLevels = [];
       if (which === "tag" || which === "all") CM.state.selectedTag = "all";
+      if (which === "method" || which === "all") CM.state.selectedMethodTag = "all";
+      if (which === "kp" || which === "all") {
+        CM.state.selectedKp = "all";
+        CM.state.includeSecondaryKp = false;
+      }
       CM.state.currentPage = 1;
       CM.state.singleIndex = 0;
 
@@ -531,8 +537,13 @@
         CM.state.preFocusScope = null;
         CM.state.selectedTopic = topicBtn.getAttribute("data-topic-filter") || "all";
         CM.state.selectedStage = "all";
+        CM.state.selectedKp = "all";
+        CM.state.includeSecondaryKp = false;
+        CM.state.selectedMethodTag = "all";
+        CM.state.kpBarExpanded = false;
         CM.state.currentPage = 1;
         CM.state.singleIndex = 0;
+        CM.filter.invalidateFilterCache();
         CM.ui.renderSidebarFilters();
         CM.ui.renderSubfilterBar();
         CM.ui.closeCascadePanel();
@@ -562,11 +573,36 @@
     });
 
     document.getElementById("subfilterBar").addEventListener("click", function (e) {
+      const moreBtn = e.target.closest("[data-toggle-kp-more]");
+      if (moreBtn) {
+        CM.state.kpBarExpanded = !CM.state.kpBarExpanded;
+        CM.ui.renderSubfilterBar();
+        return;
+      }
+
+      const kpBtn = e.target.closest("[data-kp-filter]");
+      if (kpBtn) {
+        CM.utils.playSaoSfx("select");
+        CM.state.selectedKp = kpBtn.getAttribute("data-kp-filter") || "all";
+        CM.state.currentPage = 1;
+        CM.state.singleIndex = 0;
+        CM.filter.invalidateFilterCache();
+        CM.ui.renderSidebarFilters();
+        CM.ui.renderSubfilterBar();
+        CM.ui.renderMainContent();
+        const scrollEl = document.getElementById("contentScroll");
+        if (scrollEl) scrollEl.scrollTop = 0;
+        return;
+      }
+
       const stBtn = e.target.closest("[data-stage-filter]");
       if (stBtn) {
         CM.state.selectedStage = stBtn.getAttribute("data-stage-filter") || "all";
+        CM.state.selectedKp = "all";
+        CM.state.kpBarExpanded = false;
         CM.state.currentPage = 1;
         CM.state.singleIndex = 0;
+        CM.filter.invalidateFilterCache();
         CM.ui.renderSidebarFilters();
         CM.ui.renderSubfilterBar();
         CM.ui.renderMainContent();
@@ -587,8 +623,66 @@
       if (scrollEl) scrollEl.scrollTop = 0;
     });
 
-    // 8B. 知识库骨架图锚点、跨模块桥梁、刷题分层速筛 & 跨模式一键直达
+    // 8B. 知识库骨架图锚点、跨模块桥梁、v3 阶梯难度/手法控制、刷题分层速筛 & 跨模式一键直达
     document.getElementById("chapterOverviewContainer").addEventListener("click", function (e) {
+      const presetBtn = e.target.closest("[data-v3-preset]");
+      if (presetBtn) {
+        const key = presetBtn.getAttribute("data-v3-preset");
+        const found = (CM.cfg.V3_STAGE_PRESETS || []).find(function (p) { return p.key === key; });
+        CM.state.selectedDiffLevels = found ? found.levels.slice() : [];
+        CM.state.currentPage = 1;
+        CM.state.singleIndex = 0;
+        CM.filter.invalidateFilterCache();
+        CM.ui.renderSidebarFilters();
+        CM.ui.renderMainContent();
+        return;
+      }
+      const lvBtn = e.target.closest("[data-v3-level]");
+      if (lvBtn) {
+        const lv = lvBtn.getAttribute("data-v3-level");
+        const arr = Array.isArray(CM.state.selectedDiffLevels) ? CM.state.selectedDiffLevels.slice() : [];
+        const idx = arr.indexOf(lv);
+        if (idx === -1) arr.push(lv);
+        else arr.splice(idx, 1);
+        CM.state.selectedDiffLevels = arr;
+        CM.state.currentPage = 1;
+        CM.state.singleIndex = 0;
+        CM.filter.invalidateFilterCache();
+        CM.ui.renderSidebarFilters();
+        CM.ui.renderMainContent();
+        return;
+      }
+      const varBtn = e.target.closest("[data-v3-toggle-variants]");
+      if (varBtn) {
+        CM.state.showVariantsInList = !CM.state.showVariantsInList;
+        CM.state.currentPage = 1;
+        CM.state.singleIndex = 0;
+        CM.filter.invalidateFilterCache();
+        CM.ui.renderSidebarFilters();
+        CM.ui.renderMainContent();
+        return;
+      }
+      const secBtn = e.target.closest("[data-v3-toggle-secondary]");
+      if (secBtn) {
+        CM.state.includeSecondaryKp = !CM.state.includeSecondaryKp;
+        CM.state.currentPage = 1;
+        CM.state.singleIndex = 0;
+        CM.filter.invalidateFilterCache();
+        CM.ui.renderSidebarFilters();
+        CM.ui.renderMainContent();
+        return;
+      }
+      const mBtn = e.target.closest("[data-method-tag]");
+      if (mBtn) {
+        const mt = mBtn.getAttribute("data-method-tag") || "all";
+        CM.state.selectedMethodTag = CM.state.selectedMethodTag === mt && mt !== "all" ? "all" : mt;
+        CM.state.currentPage = 1;
+        CM.state.singleIndex = 0;
+        CM.filter.invalidateFilterCache();
+        CM.ui.renderSidebarFilters();
+        CM.ui.renderMainContent();
+        return;
+      }
       const tierBtn = e.target.closest("[data-tier-scope]");
       if (tierBtn) {
         CM.store.setProblemTierScope(tierBtn.getAttribute("data-tier-scope"));
@@ -606,7 +700,12 @@
         CM.state.focusedEntryId = null;
         CM.state.selectedTopic = jumpTopicBtn.getAttribute("data-jump-topic") || "all";
         CM.state.selectedStage = "all";
+        CM.state.selectedKp = "all";
+        CM.state.includeSecondaryKp = false;
+        CM.state.selectedMethodTag = "all";
+        CM.state.kpBarExpanded = false;
         CM.state.currentPage = 1;
+        CM.filter.invalidateFilterCache();
         CM.ui.renderSidebarFilters();
         CM.ui.renderSubfilterBar();
         CM.ui.renderMainContent();
@@ -633,8 +732,96 @@
       }
     });
 
-    // 9A. 刷题模式展开后回跳知识库 + 同源母题直达 + 沉浸单题流底栏/顶栏控制
+    function persistV3Override(entryId, patchObj) {
+      const item = CM.state.entryIndex.get(entryId);
+      if (!item) return;
+      const subj = item.subject || CM.state.activeSubject;
+      const cur = Object.assign({}, (CM.state.v3Overrides && CM.state.v3Overrides[entryId]) || {}, patchObj, {
+        subject: subj,
+        updatedAt: new Date().toISOString()
+      });
+      if (!CM.state.v3Overrides) CM.state.v3Overrides = {};
+      CM.state.v3Overrides[entryId] = cur;
+      try {
+        localStorage.setItem(CM.cfg.V3_OVERRIDES_STORAGE_KEY, JSON.stringify(CM.state.v3Overrides));
+      } catch (err) {}
+
+      // 立即更新内存条目并刷新视图
+      const ds = CM.state.datasets[subj];
+      if (patchObj.difficulty_level) {
+        item.difficulty_level = patchObj.difficulty_level;
+        item.difficulty = patchObj.difficulty_level === "L1" || patchObj.difficulty_level === "L2" ? "基础" : (patchObj.difficulty_level === "L3" ? "强化" : "压轴");
+      }
+      if (patchObj.primary_kp && ds && ds.kpMap && ds.kpMap.has(patchObj.primary_kp)) {
+        const kpi = ds.kpMap.get(patchObj.primary_kp);
+        item.primary_kp = kpi.kp_id;
+        item.kpCode = kpi.code;
+        item.kpTitle = kpi.title;
+        item.topicId = kpi.topic_id;
+        item.topicStageIdx = kpi.stage_idx;
+      }
+      CM.filter.invalidateFilterCache();
+      CM.ui.renderSidebarFilters();
+      CM.ui.renderSubfilterBar();
+      CM.ui.renderMainContent();
+
+      // 桌面端自动写回 user_data/v3_overrides.json 并同步 SSOT
+      if (CM.state.desktopServerMode || /^https?:\/\/(127\.0\.0\.1|localhost)/.test(window.location.origin || "")) {
+        fetch("/api/v3_overrides", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(Object.assign({ id: entryId, subject: subj, sync_ssot: true }, patchObj))
+        })
+          .then(function (r) { return r.json(); })
+          .then(function () {
+            CM.utils.showToast("已保存修改");
+          })
+          .catch(function () {
+            CM.utils.showToast("已保存到本地浏览器");
+          });
+      } else {
+        CM.utils.showToast("已保存到本地浏览器");
+      }
+    }
+
+    // 9A. 刷题模式展开后回跳知识库 + 同源母题直达 + v3 变式组/手法/微调 + 沉浸单题流控制
+    document.getElementById("cardsContainer").addEventListener("change", function (e) {
+      const kpSel = e.target.closest('[data-action="v3-override-kp"]');
+      if (kpSel && kpSel.value) {
+        const eid = kpSel.getAttribute("data-id");
+        if (eid) persistV3Override(eid, { primary_kp: kpSel.value });
+      }
+    });
     document.getElementById("cardsContainer").addEventListener("click", function (e) {
+      const ovLvBtn = e.target.closest('[data-action="v3-override-level"]');
+      if (ovLvBtn) {
+        const eid = ovLvBtn.getAttribute("data-id");
+        const lv = ovLvBtn.getAttribute("data-level");
+        if (eid && lv) persistV3Override(eid, { difficulty_level: lv });
+        return;
+      }
+      const varDrawBtn = e.target.closest('[data-action="toggle-variants-drawer"]');
+      if (varDrawBtn) {
+        const eid = varDrawBtn.getAttribute("data-id");
+        if (eid) {
+          if (CM.state.openVariantGroups.has(eid)) CM.state.openVariantGroups.delete(eid);
+          else CM.state.openVariantGroups.add(eid);
+          CM.ui.renderMainContent();
+        }
+        return;
+      }
+      const mTagBtn = e.target.closest("[data-method-tag]");
+      if (mTagBtn) {
+        const mt = mTagBtn.getAttribute("data-method-tag");
+        if (mt) {
+          CM.state.selectedMethodTag = CM.state.selectedMethodTag === mt ? "all" : mt;
+          CM.state.currentPage = 1;
+          CM.filter.invalidateFilterCache();
+          CM.ui.renderSidebarFilters();
+          CM.ui.renderMainContent();
+        }
+        return;
+      }
       const jumpEntryBtn = e.target.closest("[data-jump-entry]");
       if (jumpEntryBtn) {
         const targetId = jumpEntryBtn.getAttribute("data-jump-entry");
@@ -747,7 +934,7 @@
     expandAllBtn.addEventListener("click", function () {
       CM.state.expandAllOnPage = !CM.state.expandAllOnPage;
       if (!CM.state.expandAllOnPage) CM.state.expandedIds.clear();
-      expandAllBtn.textContent = CM.state.expandAllOnPage ? "收起" : "展开";
+      expandAllBtn.textContent = CM.state.expandAllOnPage ? "全部收起" : "全部展开";
       CM.ui.renderMainContent();
     });
 
@@ -756,6 +943,21 @@
       closeAllPopovers();
       CM.ui.openDashboardModal();
     });
+    const openNotationBtn = document.getElementById("openNotationModalBtn");
+    if (openNotationBtn) {
+      openNotationBtn.addEventListener("click", function () {
+        closeAllPopovers();
+        CM.ui.openNotationModal();
+      });
+    }
+    const notationModalBody = document.getElementById("notationModalBody");
+    if (notationModalBody) {
+      notationModalBody.addEventListener("click", function (e) {
+        if (CM.ui && typeof CM.ui.handleNotationModalClick === "function") {
+          CM.ui.handleNotationModalClick(e);
+        }
+      });
+    }
     const topLvPill = document.getElementById("workbenchLevelPill");
     if (topLvPill) topLvPill.addEventListener("click", CM.ui.openDashboardModal);
 
@@ -1053,6 +1255,17 @@
     _initialDataStarted = true;
     try {
       await runHydrationOnce();
+      if (CM.state.desktopServerMode || /^https?:\/\/(127\.0\.0\.1|localhost)/.test(window.location.origin || "")) {
+        try {
+          const ovResp = await fetch("/api/v3_overrides");
+          if (ovResp.ok) {
+            const ovData = await ovResp.json();
+            if (ovData && ovData.overrides && typeof ovData.overrides === "object") {
+              CM.state.v3Overrides = Object.assign({}, CM.state.v3Overrides || {}, ovData.overrides);
+            }
+          }
+        } catch (err) {}
+      }
       await CM.filter.ensureSubjectLoaded(CM.state.activeSubject);
       if (CM.progression && typeof CM.progression.syncLevelBaselineSilently === "function") {
         CM.progression.syncLevelBaselineSilently();

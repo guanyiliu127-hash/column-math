@@ -13,7 +13,7 @@
   const MODE_FILTER_WHITELIST = {
     framework: {
       allowedFilters: new Set([
-        "statusFilter", "searchQuery", "selectedTopic", "selectedStage", "selectedType", "selectedTag"
+        "statusFilter", "searchQuery", "selectedTopic", "selectedStage", "selectedKp", "selectedType", "selectedTag"
       ]),
       allowSource: false,
       disallowedSources: new Set(),
@@ -33,8 +33,8 @@
     practice: {
       allowedFilters: new Set([
         "statusFilter", "searchQuery", "practiceNavBy", "practiceLayout",
-        "selectedTopic", "selectedStage", "selectedVol", "selectedChap", "selectedSec",
-        "selectedSource", "selectedType", "selectedDiff", "selectedTag", "singleIndex"
+        "selectedTopic", "selectedStage", "selectedKp", "selectedVol", "selectedChap", "selectedSec",
+        "selectedSource", "selectedType", "selectedDiff", "selectedTag", "selectedMethodTag", "singleIndex"
       ]),
       allowSource: true,
       disallowedSources: new Set(["core", "fusion"]),
@@ -75,6 +75,11 @@
     entryIndex: new Map(),
     variantsByCoreId: new Map(),
     problemsByKnowledgeId: new Map(),
+    dependentsByKnowledgeId: new Map(),
+    refutersByKnowledgeId: new Map(),
+    notationMap: new Map(),
+    selectedProofTab: new Map(),
+    unlockedGraphSpoilers: new Set(),
     activeSubject: "math_analysis",
     pdfBaseDir: "../",
     wallpaper: Object.assign({}, CM.cfg.DEFAULT_WALLPAPER_CFG),
@@ -94,6 +99,19 @@
     practiceLayout: "list",
     selectedTopic: "all",
     selectedStage: "all",
+    selectedKp: "all",
+    includeSecondaryKp: false,
+    selectedDiffLevels: [],
+    showVariantsInList: false,
+    selectedMethodTag: "all",
+    openVariantGroups: new Set(),
+    v3Overrides: (function () {
+      try {
+        const raw = localStorage.getItem(CM.cfg.V3_OVERRIDES_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (e) { return {}; }
+    })(),
     singleIndex: 0,
     singleTimerSec: 0,
     singleTimerRunning: false,
@@ -211,6 +229,21 @@
 
     if (!rules.allowDiff) {
       state.selectedDiff = "all";
+      state.selectedDiffLevels = [];
+    }
+
+    if (!rules.allowedFilters.has("selectedKp")) {
+      state.selectedKp = "all";
+      state.includeSecondaryKp = false;
+    }
+
+    if (!rules.allowedFilters.has("selectedMethodTag")) {
+      state.selectedMethodTag = "all";
+    }
+
+    if (m !== "practice") {
+      state.selectedDiffLevels = [];
+      state.includeSecondaryKp = false;
     }
 
     if (!rules.isTypeAllowed(state.selectedType, state.activeSubject)) {
@@ -235,6 +268,8 @@
     state.preFocusScope = null;
     state.selectedTopic = "all";
     state.selectedStage = "all";
+    state.selectedKp = "all";
+    state.selectedMethodTag = "all";
     state.selectedSource = "all";
     state.selectedType = "all";
     state.selectedDiff = "all";
@@ -247,6 +282,10 @@
     state.expandAllOnPage = false;
     state.expandedIds.clear();
     state.openHintIds.clear();
+    state.selectedKp = "all";
+    state.includeSecondaryKp = false;
+    state.selectedMethodTag = "all";
+    state.selectedDiffLevels = [];
     sanitizeFiltersForMode(state.appMode);
     notify("subject", { subject: subjectKey });
     return true;
@@ -263,6 +302,10 @@
     state.expandAllOnPage = false;
     state.expandedIds.clear();
     state.openHintIds.clear();
+    state.selectedKp = "all";
+    state.includeSecondaryKp = false;
+    state.selectedMethodTag = "all";
+    state.selectedDiffLevels = [];
 
     if (o.practiceNavBy === "topic" || o.practiceNavBy === "chapter") {
       state.practiceNavBy = o.practiceNavBy;
@@ -273,6 +316,7 @@
     if (o.selectedTopic !== undefined) {
       state.selectedTopic = o.selectedTopic;
       state.selectedStage = "all";
+      state.selectedKp = "all";
     }
     if (o.selectedChap !== undefined) {
       state.selectedChap = o.selectedChap;
@@ -343,6 +387,10 @@
     } else if (key === "selectedTopic") {
       state.selectedTopic = val;
       state.selectedStage = "all";
+      state.selectedKp = "all";
+    } else if (key === "selectedStage") {
+      state.selectedStage = val;
+      state.selectedKp = "all";
     } else {
       state[key] = val;
     }
@@ -358,12 +406,16 @@
     state.selectedSource = "all";
     state.selectedType = "all";
     state.selectedDiff = "all";
+    state.selectedDiffLevels = [];
     state.selectedTag = "all";
+    state.selectedMethodTag = "all";
+    state.includeSecondaryKp = false;
     const isKeepScopeObj = scope && typeof scope === "object" && scope.keepScope;
     if (scope === "all" || isKeepScopeObj) {
       state.statusFilter = "all";
       state.searchQuery = "";
       state.selectedStage = "all";
+      state.selectedKp = "all";
       state.selectedVol = "all";
       state.selectedSec = "all";
     }

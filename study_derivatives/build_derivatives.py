@@ -1174,10 +1174,93 @@ def build_all_anki_packages(ma_entries: list[dict], aa_entries: list[dict], kb_c
     return summary
 
 
+def write_llms_txt(
+    ma_raw: dict,
+    ma_entries: list[dict],
+    aa_raw: dict,
+    aa_entries: list[dict],
+    chains: list[dict],
+) -> tuple[Path, Path]:
+    """生成符合 llmstxt.org 规范与 Math 2.0 Agent-Native 理念的离线知识图谱索引 llms.txt。"""
+    all_entries = ma_entries + aa_entries
+    k_entries = [e for e in all_entries if e.get("category") == "knowledge"]
+    p_entries = [e for e in all_entries if e.get("category") == "problem"]
+    uses_edges = sum(len(e.get("uses_ids") or []) for e in k_entries)
+    refutes_edges = sum(len(e.get("refutes") or []) for e in k_entries)
+    multi_proofs = sum(1 for e in all_entries if e.get("proofs"))
+    total_redirects = len(ma_raw.get("idRedirects") or {}) + len(aa_raw.get("idRedirects") or {})
+
+    lines: list[str] = [
+        "# Column math · 考研数学原子化融合知识图谱与形式化规范库",
+        "",
+        f"> 100% 离线考研数学（数学分析 + 高等代数）单一数据源（SSOT）知识图谱与刷题工作台。融合华东师大《数学分析》第5版、谢惠民《习题课讲义》、程艺《数学分析讲义》、王萼芳《高等代数》第5版与李扬双科《强化讲义》，共 {len(all_entries)} 个带永久 ID 的原子节点（{len(k_entries)} 条理论知识节点 + {len(p_entries)} 道例题/习题节点，{uses_edges} 条严格无环依赖边 `uses_ids`、{refutes_edges} 条反例精确证伪边 `refutes`、{multi_proofs} 条多证法结构化解耦条目、`idRedirects` 永久重定向 {total_redirects} 条）。",
+        "",
+        "## Agent 检索与机器可读接口 (Math 2.0 Protocol)",
+        "",
+        "- **离线文件直读（无需启动服务）**：",
+        "  - 数学分析 SSOT JSON: `fused_knowledge_base/math_analysis/fused_math_analysis.json`",
+        "  - 高等代数 SSOT JSON: `fused_knowledge_base/advanced_algebra/fused_advanced_algebra.json`",
+        "  - JSON Schema 规范: `fused_knowledge_base/schema.json`",
+        "  - 三级考点分类树: `fused_knowledge_base/spec_v3/taxonomy_v3.json`",
+        "  - 多书统一符号注册表: `fused_knowledge_base/spec_v3/notation_registry.json`",
+        "- **本地桌面端只读 HTTP API（运行 `python fused_math_app/launcher.py` 时，默认 `http://127.0.0.1:18765`）**：",
+        "  - 全局索引地图: `GET /llms.txt`",
+        "  - 全库轻量节点目录: `GET /api/kb/nodes.json`（支持 `?subject=math_analysis|advanced_algebra&category=knowledge|problem`）",
+        "  - 单节点结构化 JSON: `GET /api/kb/entry/<id>.json`（自动解析历史 `idRedirects`，含入边/出边与证伪反例）",
+        "  - 单节点纯净 Markdown: `GET /api/kb/entry/<id>.md`",
+        "  - 局部因果子图 (1-2 跳 DAG): `GET /api/kb/subgraph/<id>?hops=2`",
+        "  - BM25 数学全文检索: `GET /api/kb/search?q=<关键词>&subject=<可选>&category=<可选>&limit=15`",
+        "  - 多书统一符号注册表: `GET /api/kb/notations.json`",
+        "",
+        "## 八大宏观定理证明依赖链",
+        "",
+    ]
+    for ch in chains:
+        subj_lbl = "数学分析" if ch["subject"] == "math_analysis" else "高等代数"
+        node_names = " → ".join(n["label"] for n in ch["nodes"])
+        lines.append(f"- **[{subj_lbl}] {ch['title']}** (`{ch['id']}`): {node_names}")
+
+    lines.extend(["", "## 数学分析 24 篇章节索引 (`math_analysis`)", ""])
+    for ch in ma_raw.get("chapters", []):
+        c_entries = [e for s in ch.get("sections", []) for e in s.get("entries", [])]
+        ck = sum(1 for e in c_entries if e.get("category") == "knowledge")
+        cp = sum(1 for e in c_entries if e.get("category") == "problem")
+        lines.append(
+            f"- [{ch['title']}](math_analysis/{ch['slug']}.md): 理论 {ck} 条 · 题目 {cp} 道 — {ch.get('summary', '')[:90]}"
+        )
+
+    lines.extend(["", "## 高等代数 11 篇章节索引 (`advanced_algebra`)", ""])
+    for ch in aa_raw.get("chapters", []):
+        c_entries = [e for s in ch.get("sections", []) for e in s.get("entries", [])]
+        ck = sum(1 for e in c_entries if e.get("category") == "knowledge")
+        cp = sum(1 for e in c_entries if e.get("category") == "problem")
+        lines.append(
+            f"- [{ch['title']}](advanced_algebra/{ch['slug']}.md): 理论 {ck} 条 · 题目 {cp} 道 — {ch.get('summary', '')[:90]}"
+        )
+
+    lines.extend(["", "## 主线核心定理永久 ID 速查 (`CORE` Backbone)", ""])
+    for e in k_entries:
+        if e["id"].startswith(("MA-CORE-", "AA-CORE-")):
+            u_str = f" | uses: {', '.join(e['uses_ids'][:3])}" if e.get("uses_ids") else " | [公理/定义根]"
+            lines.append(f"- `{e['id']}` ({e['type']}) {e['title']}{u_str}")
+
+    lines.extend(["", "## 反例精确证伪索引 (`refutes` Edges)", ""])
+    for e in k_entries:
+        for r in e.get("refutes") or []:
+            lines.append(f"- `{e['id']}` 证伪 `{r['target_id']}`: {r['condition']}")
+
+    content = "\n".join(lines) + "\n"
+    kb_llms = KB_DIR / "llms.txt"
+    app_llms = APP_DIR / "llms.txt"
+    kb_llms.write_text(content, encoding="utf-8")
+    app_llms.write_text(content, encoding="utf-8")
+    return kb_llms, app_llms
+
+
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    _, ma_entries = load_canonical_entries(KB_DIR / "math_analysis" / "fused_math_analysis.json")
-    _, aa_entries = load_canonical_entries(KB_DIR / "advanced_algebra" / "fused_advanced_algebra.json")
+    ma_raw, ma_entries = load_canonical_entries(KB_DIR / "math_analysis" / "fused_math_analysis.json")
+    aa_raw, aa_entries = load_canonical_entries(KB_DIR / "advanced_algebra" / "fused_advanced_algebra.json")
 
     chains = attach_entries_to_chains(ma_entries, aa_entries)
     graph_md, graph_js = write_graph_markdown_and_js(chains, ma_entries, aa_entries)
@@ -1185,11 +1268,14 @@ def main():
     kb_ces = extract_kb_counterexamples(ma_entries, aa_entries)
     ce_md = write_counterexamples_manual(kb_ces)
 
+    kb_llms, _ = write_llms_txt(ma_raw, ma_entries, aa_raw, aa_entries, chains)
+
     anki_summary = build_all_anki_packages(ma_entries, aa_entries, kb_ces)
 
     print("=== BUILD DERIVATIVES SUCCESS ===")
     print(f"Graph MD: {graph_md.name} ({round(graph_md.stat().st_size/1024, 1)} KB)")
     print(f"Graph JS: {graph_js.name} ({round(graph_js.stat().st_size/1024, 1)} KB)")
+    print(f"LLMs Map: {kb_llms.name} ({round(kb_llms.stat().st_size/1024, 1)} KB)")
     print(f"Counterexamples MD: {ce_md.name} ({round(ce_md.stat().st_size/1024, 1)} KB) | 42 curated + {len(kb_ces)} KB entries")
     print("Anki Packages:")
     for s in anki_summary:

@@ -72,6 +72,10 @@ body.has-wallpaper .reading-column {
   overflow-y: auto;
   padding: 16px 32px 72px;
   contain: layout style;
+  overscroll-behavior: contain;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  will-change: scroll-position;
 }
 
 .reading-column {
@@ -321,13 +325,13 @@ html body.sao-locked .hakoniwa-ambient-ring {
   display: flex;
 }
 
-/* LAYER 02：流首结构层（置入阅读流顶部，向下阅读自然退隐让出全屏阅读高度） */
+/* 流首章节导览与筛选区 */
 .layer2-structure-panel {
-  max-width: 860px;
+  max-width: 880px;
   margin: 0 auto 14px;
   background: var(--sao-panel-solid);
   border: 1px solid var(--sao-border-strong);
-  clip-path: var(--sao-chamfer);
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
@@ -364,7 +368,7 @@ html body.sao-locked .hakoniwa-ambient-ring {
 }
 
 .layer2-body {
-  padding: 8px 14px 10px;
+  padding: 16px 22px 16px;
 }
 
 .layer2-structure-panel.is-collapsed .layer2-body {
@@ -418,11 +422,10 @@ html body.sao-locked .hakoniwa-ambient-ring {
 }
 
 .layer3-desk-window .reading-column {
-  max-width: 860px;
+  max-width: 880px;
   margin: 0 auto;
-  padding: 18px 30px 30px;
+  padding: 12px 24px 36px;
   border: none;
-  border-top: 2px solid var(--sao-amber);
   border-radius: 0;
 }
 
@@ -455,7 +458,7 @@ html body.sao-locked .hakoniwa-ambient-ring {
 
 .layer4-tab-bar {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   background: var(--sao-panel-muted);
   border-bottom: 1px solid var(--sao-border);
 }

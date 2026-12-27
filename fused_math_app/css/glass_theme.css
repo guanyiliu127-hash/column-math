@@ -262,7 +262,7 @@
   margin: 12px 18px 6px 14px;
   padding: 7px 14px;
   border-radius: var(--glass-radius-lg);
-  background: var(--glass-surface-bg);
+  background: var(--glass-surface-thick-bg);
   backdrop-filter: var(--glass-filter);
   -webkit-backdrop-filter: var(--glass-filter);
   border: 1px solid var(--glass-border);
@@ -427,12 +427,16 @@
   clip-path: none;
   border-radius: var(--glass-radius-pill);
   padding: 8px 16px;
-  background: var(--glass-surface-thick-bg);
+  background: var(--glass-sheen-light), rgba(252, 251, 248, 0.94);
   border: 1px solid var(--glass-border-float);
   box-shadow: var(--glass-shadow-float);
-  backdrop-filter: var(--glass-filter);
-  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   transition: transform 0.24s var(--glass-spring), background 0.18s ease, box-shadow 0.22s ease, border-color 0.18s ease;
+}
+
+[data-theme="dark"] #asunaDock .asuna-dock-tab {
+  background: var(--glass-sheen-dark), rgba(20, 22, 30, 0.92);
 }
 
 #asunaDock .asuna-dock-tab:hover {
@@ -769,7 +773,7 @@
 body.has-wallpaper .layer3-desk-window {
   background:
     var(--glass-sheen-light),
-    rgba(252, 251, 248, clamp(0.86, calc(0.85 + var(--wp-paper-alpha, 0.26) * 0.06), 0.90));
+    rgba(253, 252, 249, clamp(0.92, calc(0.91 + var(--wp-paper-alpha, 0.26) * 0.05), 0.96));
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -777,12 +781,12 @@ body.has-wallpaper .layer3-desk-window {
 [data-theme="dark"] body.has-wallpaper .layer3-desk-window {
   background:
     var(--glass-sheen-dark),
-    rgba(18, 20, 28, clamp(0.84, calc(0.83 + var(--wp-paper-alpha, 0.26) * 0.06), 0.88));
+    rgba(20, 22, 28, clamp(0.90, calc(0.89 + var(--wp-paper-alpha, 0.26) * 0.05), 0.94));
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
-/* 彻底移除内部 .reading-column 生硬套框，与 L3 液态玻璃大板合二为一 */
+/* 彻底移除内部 .reading-column 生硬套框，与主阅读大板合二为一 */
 body.has-wallpaper .layer3-desk-window .reading-column,
 [data-theme="dark"] body.has-wallpaper .layer3-desk-window .reading-column {
   background-color: transparent;
@@ -790,43 +794,387 @@ body.has-wallpaper .layer3-desk-window .reading-column,
   -webkit-backdrop-filter: none;
   border: none;
   box-shadow: none;
-  padding: 14px 28px 34px;
+  padding: 6px 24px 36px;
 }
 
-/* L2 结构面板：轻柔圆角内嵌玻璃片（无嵌套 backdrop-filter） */
+/* 书桌顶栏：简洁单行导航 + 返回目录胶囊 */
+.layer3-desk-window .layer3-head {
+  padding: 9px 18px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+[data-theme="dark"] .layer3-desk-window .layer3-head {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.layer3-desk-window .layer3-head::before {
+  display: none;
+}
+
+.desk-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 11px;
+  border-radius: var(--glass-radius-pill);
+  border: 1px solid var(--glass-border-subtle);
+  background: var(--glass-control-bg);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.desk-back-btn:hover {
+  background: var(--glass-control-hover);
+  border-color: var(--sao-amber);
+  color: var(--text-ink);
+}
+
+.desk-head-sep {
+  color: var(--text-faint);
+  font-size: 12px;
+  user-select: none;
+}
+
+/* 章节导览与筛选区：柔和圆角玻璃卡片，彻底消除 sao.css 硬切角与橙色竖条 */
 .layer2-structure-panel {
   clip-path: none;
-  border-radius: var(--glass-radius-md);
-  background: var(--glass-tile-bg);
+  max-width: 880px;
+  margin: 2px auto 10px;
+  border-radius: var(--glass-radius-lg);
+  background: rgba(255, 255, 255, 0.62);
   border: 1px solid var(--glass-border-subtle);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.50);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 2px 10px -4px rgba(15, 23, 42, 0.06);
 }
 
 [data-theme="dark"] .layer2-structure-panel {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-/* 阅读流内的细节控件与 macOS 透明细滚动条 */
+.layer2-structure-panel.is-floating-l2 {
+  background: rgba(253, 252, 249, 0.96);
+  box-shadow: var(--glass-shadow-island);
+}
+
+[data-theme="dark"] .layer2-structure-panel.is-floating-l2 {
+  background: rgba(22, 24, 30, 0.96);
+}
+
+.framework-skeleton-card,
+.practice-banner-card {
+  border: none;
+  border-left: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  margin-bottom: 0;
+}
+
+.skel-head-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.skel-title {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-ink);
+  line-height: 1.35;
+}
+
+.skel-subtitle {
+  margin-top: 4px;
+  font-size: 12.6px;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.skel-cta-btn {
+  clip-path: none;
+  border-radius: var(--glass-radius-pill);
+  padding: 6px 15px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid var(--text-ink);
+  background: var(--text-ink);
+  color: var(--text-inverse);
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.18s var(--glass-spring);
+}
+
+.skel-cta-btn:hover {
+  opacity: 0.88;
+  transform: translateY(-1px);
+}
+
+.skel-cta-btn.is-secondary {
+  border-color: var(--glass-border-subtle);
+  background: var(--glass-control-bg);
+  color: var(--text-ink);
+}
+
+.skel-cta-btn.is-secondary:hover {
+  opacity: 1;
+  border-color: var(--sao-amber);
+  background: var(--glass-control-hover);
+}
+
+/* 知识库推导脉络步进卡片 */
+.framework-skeleton-card .skel-chain {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--glass-divider);
+}
+
+.skel-node {
+  clip-path: none;
+  border-radius: 10px;
+  border: 1px solid var(--glass-border-subtle);
+  background: rgba(255, 255, 255, 0.72);
+  padding: 7px 11px;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.18s var(--glass-spring);
+}
+
+[data-theme="dark"] .skel-node {
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.skel-node:hover {
+  border-color: var(--sao-amber);
+  background: var(--sao-amber-tint);
+  transform: translateY(-1px);
+}
+
+.skel-node-tier {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.skel-node-label {
+  font-size: 12.4px;
+  font-weight: 600;
+  color: var(--text-ink);
+}
+
+.skel-arrow {
+  align-self: center;
+  font-size: 12px;
+  color: var(--text-faint);
+  padding: 0 1px;
+}
+
+/* 相关专题链接行 */
+.skel-bridges {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--glass-divider);
+}
+
+.skel-bridge-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+}
+
+.bridge-pill {
+  clip-path: none;
+  border-radius: var(--glass-radius-pill);
+  border: 1px solid var(--glass-border-subtle);
+  background: rgba(15, 23, 42, 0.035);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  padding: 3.5px 11px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+[data-theme="dark"] .bridge-pill {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.bridge-pill:hover {
+  border-color: var(--sao-amber);
+  background: var(--sao-amber-tint);
+  color: var(--text-ink);
+}
+
+.bridge-dir {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+/* 阶段 / 小节筛选胶囊（覆盖 sao.css 方框与底线） */
+.subfilter-bar {
+  padding: 12px 0 0;
+  margin-top: 12px;
+  border-top: 1px solid var(--glass-divider);
+  border-bottom: none;
+}
+
+.sec-link-btn {
+  border-radius: var(--glass-radius-pill);
+  padding: 4.5px 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+.sec-link-btn:hover {
+  color: var(--text-ink);
+  background: rgba(15, 23, 42, 0.045);
+}
+
+[data-theme="dark"] .sec-link-btn:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.sec-link-btn.active {
+  border-color: rgba(224, 138, 11, 0.40);
+  background: rgba(224, 138, 11, 0.12);
+  color: var(--text-ink);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.active-filters-bar {
+  padding: 10px 0 0;
+  margin-top: 10px;
+  border-top: 1px dashed var(--glass-divider);
+}
+
+.active-filter-chip {
+  border-radius: var(--glass-radius-pill);
+  padding: 3px 10px;
+  background: rgba(224, 138, 11, 0.11);
+  border: 1px solid rgba(224, 138, 11, 0.32);
+  color: var(--text-ink);
+}
+
+/* 阅读流条目：去双层橙条，回归精装学术讲义呼吸感 */
 .entry-item {
-  border-bottom-color: var(--glass-divider);
+  padding: 22px 14px 20px;
+  margin: 0 -14px;
+  border-left: none;
+  border-bottom: 1px solid var(--glass-divider);
+  border-radius: 12px;
+  transition: background 0.16s ease;
+}
+
+.entry-item:hover {
+  border-left-color: transparent;
+  background: rgba(15, 23, 42, 0.022);
+}
+
+[data-theme="dark"] .entry-item:hover {
+  background: rgba(255, 255, 255, 0.028);
 }
 
 .entry-item.is-l4-focused {
   border-radius: var(--glass-radius-md);
+  background: rgba(224, 138, 11, 0.065);
+  box-shadow: inset 3px 0 0 var(--sao-amber);
+}
+
+.icon-tool-btn {
+  opacity: 0.58;
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+
+.entry-item:hover .icon-tool-btn,
+.entry-item:focus-within .icon-tool-btn {
+  opacity: 0.92;
+}
+
+/* 展开的证明与解答区：温润浅底 + 柔和细竖线（零双橙条打架） */
+.card-proof-content {
+  margin-top: 12px;
+  padding: 14px 18px 12px;
+  border-radius: 12px;
+  border-left: 2.5px solid rgba(224, 138, 11, 0.55);
+  background: rgba(15, 23, 42, 0.028);
+}
+
+[data-theme="dark"] .card-proof-content {
+  background: rgba(255, 255, 255, 0.038);
+  border-left-color: rgba(245, 166, 35, 0.55);
 }
 
 .toggle-proof-link,
 .wp-mode-btn {
   border-radius: var(--glass-radius-pill);
+  padding: 4px 12px;
   background: var(--glass-control-bg);
-  border-color: var(--glass-border-subtle);
-  transition: background 0.16s ease, border-color 0.16s ease, transform 0.2s var(--glass-spring);
+  border: 1px solid var(--glass-border-subtle);
+  color: var(--text-secondary);
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .toggle-proof-link:hover,
 .wp-mode-btn:hover {
   background: var(--glass-control-hover);
   border-color: var(--sao-amber);
+  color: var(--text-ink);
+}
+
+.toggle-proof-link.is-open {
+  background: rgba(224, 138, 11, 0.12);
+  border-color: rgba(224, 138, 11, 0.38);
+  color: var(--text-ink);
+}
+
+.jump-knowledge-btn {
+  clip-path: none;
+  border-radius: var(--glass-radius-pill);
+  border: 1px solid var(--glass-border-subtle);
+  background: var(--glass-control-bg);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3.5px 12px;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.jump-knowledge-btn:hover {
+  background: var(--sao-amber-tint);
+  border-color: rgba(224, 138, 11, 0.45);
+  color: var(--text-ink);
+}
+
+.single-practice-topbar,
+.single-practice-bottombar {
+  border-radius: var(--glass-radius-md);
+  border: 1px solid var(--glass-border-subtle);
+  background: rgba(255, 255, 255, 0.56);
+  box-shadow: none;
+}
+
+[data-theme="dark"] .single-practice-topbar,
+[data-theme="dark"] .single-practice-bottombar {
+  background: rgba(255, 255, 255, 0.045);
 }
 
 .wp-mode-btn.active {
@@ -910,9 +1258,17 @@ html.boot-playing .hakoniwa-shell,
 html.boot-playing .hakoniwa-shell *,
 html.boot-playing .hakoniwa-shell *::before,
 html.boot-playing #asunaDock,
-html.boot-playing #asunaDock * {
+html.boot-playing #asunaDock *,
+html.is-scrolling .sao-coord-bar,
+html.is-scrolling .sao-rail::before,
+html.is-scrolling .layer4-extension-drawer.open,
+html.is-scrolling #asunaDock.is-open .asuna-dock-panel {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+html.is-scrolling .hakoniwa-ambient-ring img {
+  animation-play-state: paused;
 }
 
 .entry-item,

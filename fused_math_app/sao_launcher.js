@@ -602,16 +602,27 @@
     };
 
     const finalize = async () => {
-      if (!alreadyReady && appBridge && typeof appBridge.enterFromPortal === "function") {
-        await appBridge.enterFromPortal(portalState.subject, portalState.mode);
+      try {
+        if (!alreadyReady && appBridge && typeof appBridge.enterFromPortal === "function") {
+          await appBridge.enterFromPortal(portalState.subject, portalState.mode);
+        }
+      } catch (err) {
+        if (typeof window.__cmReportFatalError === "function") {
+          window.__cmReportFatalError("进入工作台加载失败", err);
+        } else {
+          console.error("[SAO Portal] enterFromPortal failed:", err);
+        }
+      } finally {
+        hideOverlay();
       }
-      hideOverlay();
     };
 
     // 若目标内容已预渲染就绪，直接无阻塞纯透明度淡出；否则先完成高帧率退场动画再切内容
     if (alreadyReady) {
       if (appBridge && typeof appBridge.enterFromPortal === "function") {
-        appBridge.enterFromPortal(portalState.subject, portalState.mode);
+        Promise.resolve(appBridge.enterFromPortal(portalState.subject, portalState.mode)).catch((err) => {
+          console.error("[SAO Portal] enterFromPortal failed:", err);
+        });
       }
       document.body.classList.remove("sao-locked");
     }

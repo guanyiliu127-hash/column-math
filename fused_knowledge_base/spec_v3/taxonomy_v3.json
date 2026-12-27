@@ -1,0 +1,2474 @@
+{
+  "spec_version": "3.0.0-phase1",
+  "description": "Column math SSOT v3.0.0 双科三级考点树（模块 → 专题 → 细粒度考点）与正交解题手法词表",
+  "schema_v3_problem_fields": {
+    "primary_kp": "string — 唯一核心主考点 kp_id（打破原书章节硬归类，按破题核心知识点定）",
+    "secondary_kps": "string[] — 0~2 个副考点 kp_id（供综合题横向串联与可选并入）",
+    "method_tags": "string[] — 1~3 个正交解题手法标签（受控词表，不含知识点名）",
+    "related_knowledge_ids": "string[] — 全量补齐本题依赖的核心定理/定义/命题 ID 列表",
+    "semantic_title": "string — 无剧透数学对象语义标题（只描述数学结构，不泄露破题手法与原书号）",
+    "role": "enum('mother', 'variant') — 题族角色：代表母题 vs 同法平行变式（与难度正交解耦）",
+    "canonical_id": "string | null — 当 role='variant' 时指向其所属代表母题 ID",
+    "difficulty_level": "enum('L1', 'L2', 'L3', 'L4', 'L5') — 5 档纯难度（L1概念奠基 / L2常规巩固 / L3考研核心 / L4名校拔高 / L5压轴巅峰）",
+    "difficulty_rubric": {
+      "thinking_leap": "int 1..5 (权重 45%)",
+      "construction_depth": "int 1..5 (权重 35%)",
+      "synthesis_breadth": "int 1..5 (权重 20%)",
+      "computation_load": "enum('低', '中', '高') — 独立标注，不拔高主档位",
+      "rationale": "string — 一句话定级理由"
+    },
+    "kp_order": "int — 单考点内按 L1→L5 难度阶梯与思维递进跨书混排后的统一序号",
+    "merged_sources": "array<{sourceGroup, sourceLabel, origin, pdf_ref}> — 跨书完全同题合并后的全量出处列表",
+    "solution_provenance": "enum('book_extracted', 'multi_book_merged', 'standard_derived') — 解析来源标记"
+  },
+  "subjects": {
+    "math_analysis": {
+      "module_count": 9,
+      "stage_count": 28,
+      "kp_count": 92,
+      "method_tags": [
+        "放缩与经典不等式",
+        "辅助函数构造",
+        "变量替换与对称性",
+        "分段/分区域讨论",
+        "数学归纳法与递推",
+        "反证法与归谬",
+        "子列与聚点提取",
+        "Taylor与局部阶展开",
+        "分部积分与降阶",
+        "Cauchy-Schwarz/Hölder/Jensen",
+        "ε-N/ε-δ直接估计",
+        "有限覆盖与区间套构造",
+        "极限/积分/求导换序",
+        "离散和化定积分",
+        "引进参变量/参数化",
+        "构造反例与特例排除",
+        "极/柱/球与Jacobi换元",
+        "补线/补面/挖洞用三大公式",
+        "周期与奇偶延拓",
+        "不动点与压缩映射",
+        "Abel分部求和/积分变换",
+        "有理点稠密延拓",
+        "二阶能量/乘子构造",
+        "正交变换与矩阵降维"
+      ],
+      "modules": [
+        {
+          "order": 1,
+          "topic_id": "ma_limit",
+          "title": "实数完备性与极限论",
+          "subtitle": "Dedekind/Cantor 实数构造 → 完备性七大等价定理 → 数列与函数极限体系",
+          "stage_count": 4,
+          "kp_count": 14,
+          "stages": [
+            {
+              "stage_idx": 0,
+              "title": "实数构造与确界",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "ma.limit.real.ineq_order",
+                  "topic_id": "ma_limit",
+                  "stage_idx": 0,
+                  "code": "MA-1.1.1",
+                  "title": "实数序结构、绝对值与基本代数不等式",
+                  "scope": "Bernoulli、AM-GM、Cauchy-Schwarz、三角不等式、实数稠密性与 Archimedean 性；不含微分/凸函数法",
+                  "typical_theorems": [
+                    "实数公理",
+                    "Archimedean性",
+                    "Bernoulli不等式",
+                    "AM-GM不等式",
+                    "Cauchy-Schwarz不等式"
+                  ]
+                },
+                {
+                  "kp_id": "ma.limit.real.sup_inf",
+                  "topic_id": "ma_limit",
+                  "stage_idx": 0,
+                  "code": "MA-1.1.2",
+                  "title": "确界原理与上下确界运算性质",
+                  "scope": "有界集、确界 ε-刻画、集合和/积/函数上下确界估计",
+                  "typical_theorems": [
+                    "确界原理",
+                    "上确界",
+                    "下确界"
+                  ]
+                },
+                {
+                  "kp_id": "ma.limit.real.construction",
+                  "topic_id": "ma_limit",
+                  "stage_idx": 0,
+                  "code": "MA-1.1.3",
+                  "title": "实数公理化构造（Dedekind 分割与 Cantor 基本列）",
+                  "scope": "附录Ⅰ Dedekind 分割、Cantor 基本列等价类构造及实数不可数性",
+                  "typical_theorems": [
+                    "Dedekind分割",
+                    "Cantor构造",
+                    "实数不可数性"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 1,
+              "title": "完备性七大等价定理",
+              "kp_count": 2,
+              "kps": [
+                {
+                  "kp_id": "ma.limit.comp.equiv_theorems",
+                  "topic_id": "ma_limit",
+                  "stage_idx": 1,
+                  "code": "MA-1.2.1",
+                  "title": "区间套、聚点、有限覆盖与致密性定理",
+                  "scope": "实数完备性七大等价定理互推及在实直线/点集上的直接论证",
+                  "typical_theorems": [
+                    "闭区间套定理",
+                    "聚点定理",
+                    "Heine-Borel有限覆盖定理",
+                    "Bolzano-Weierstrass致密性定理"
+                  ]
+                },
+                {
+                  "kp_id": "ma.limit.comp.limsup_subseq",
+                  "topic_id": "ma_limit",
+                  "stage_idx": 1,
+                  "code": "MA-1.2.2",
+                  "title": "数列上下极限与子列聚点结构",
+                  "scope": "limsup/liminf 定义、运算性质、与极限关系、子列聚点集刻画",
+                  "typical_theorems": [
+                    "上极限",
+                    "下极限",
+                    "子列聚点"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 2,
+              "title": "数列极限与单调迭代",
+              "kp_count": 5,
+              "kps": [
+                {
+                  "kp_id": "ma.limit.seq.def_basic",
+                  "topic_id": "ma_limit",
+                  "stage_idx": 2,
+                  "code": "MA-1.3.1",
+                  "title": "数列极限 ε-N 定义、保号性与四则运算",
+                  "scope": "定义直接验证、有界性、局部保号/保不等式性、常规代数化简与发散判别",
+                  "typical_theorems": [
+                    "数列极限定义",
+                    "唯一性",
+                    "有界性",
+                    "保号性",
+                    "迫敛预备"
+                  ]
+                },
+                {
+                  "kp_id": "ma.limit.seq.squeeze_riemann",
+                  "topic_id": "ma_limit",
+                  "stage_idx": 2,
+                  "code": "MA-1.3.2",
+                  "title": "迫敛性夹逼与离散和极限",
+                  "scope": "夹逼准则、幂和开 n 次方极限、放缩求 n 项和极限（本质需定积分定义的归 ma.int.riem.def_sum）",
+                  "typical_theorems": [
+                    "迫敛性",
+                    "夹逼准则",
+                    "幂和开n次方极限"
+                  ]
+                },
+                {
+                  "kp_id": "ma.limit.seq.stolz_avg",
+                  "topic_id": "ma_limit",
+                  "stage_idx": 2,
+                  "code": "MA-1.3.3",
+                  "title": "Stolz 公式与 Cauchy 算术/几何平均极限",
+                  "scope": "*/∞ 与 0/0 型 Stolz 定理、Cesàro/Toeplitz 加权均值、比值与根值极限关系",
+                  "typical_theorems": [
+                    "Stolz公式",
+                    "Cauchy均值定理",
+                    "Toeplitz定理",
+                    "Kronecker引理"
+                  ]
+                },
+                {
+                  "kp_id": "ma.limit.seq.monotone_iter",
+                  "topic_id": "ma_limit",
+                  "stage_idx": 2,
+                  "code": "MA-1.3.4",
+                  "title": "单调有界原理与递推迭代数列",
+                  "scope": "递推数列单调性与有界性判定、交替迭代、Euler 常数型递推及渐近阶",
+                  "typical_theorems": [
+                    "单调有界原理",
+                    "e的极限定义",
+                    "Euler常数"
+                  ]
+                },
+                {
+                  "kp_id": "ma.limit.seq.cauchy_contract",
+                  "topic_id": "ma_limit",
+                  "stage_idx": 2,
+                  "code": "MA-1.3.5",
+                  "title": "数列 Cauchy 收敛准则与压缩映射迭代",
+                  "scope": "直接用 Cauchy 准则判敛散、|x_{n+1}-x_n|<=q|x_n-x_{n-1}| 压缩型迭代",
+                  "typical_theorems": [
+                    "数列Cauchy收敛准则",
+                    "压缩映射原理"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 3,
+              "title": "函数极限与局部阶估计",
+              "kp_count": 4,
+              "kps": [
+                {
+                  "kp_id": "ma.limit.func.def_heine",
+                  "topic_id": "ma_limit",
+                  "stage_idx": 3,
+                  "code": "MA-1.4.1",
+                  "title": "函数极限 ε-δ 定义、单侧极限与 Heine 归结原理",
+                  "scope": "ε-δ 直接验证、左右极限、用 Heine 归结原理证极限不存在或连接数列极限",
+                  "typical_theorems": [
+                    "函数极限定义",
+                    "单侧极限",
+                    "Heine归结原理"
+                  ]
+                },
+                {
+                  "kp_id": "ma.limit.func.exist_monotone",
+                  "topic_id": "ma_limit",
+                  "stage_idx": 3,
+                  "code": "MA-1.4.2",
+                  "title": "函数极限的 Cauchy 准则与单调有界存在性",
+                  "scope": "单调函数单侧极限必存在、函数极限 Cauchy 准则及抽象函数极限存在性",
+                  "typical_theorems": [
+                    "函数Cauchy准则",
+                    "单调函数极限存在定理"
+                  ]
+                },
+                {
+                  "kp_id": "ma.limit.func.important_asymp",
+                  "topic_id": "ma_limit",
+                  "stage_idx": 3,
+                  "code": "MA-1.4.3",
+                  "title": "重要极限、等价无穷小替换与阶估计",
+                  "scope": "两个重要极限及推广、无穷小/大阶比较（o/O/~）、非 L'Hôpital 的常规极限计算",
+                  "typical_theorems": [
+                    "两个重要极限",
+                    "等价无穷小替换",
+                    "Landau符号"
+                  ]
+                },
+                {
+                  "kp_id": "ma.limit.func.limit_props",
+                  "topic_id": "ma_limit",
+                  "stage_idx": 3,
+                  "code": "MA-1.4.4",
+                  "title": "函数极限的局部有界性、保号性与复合极限法则",
+                  "scope": "局部性质应用、复合函数极限成立条件与反例辨析",
+                  "typical_theorems": [
+                    "局部有界性",
+                    "局部保号性",
+                    "复合函数极限"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "order": 2,
+          "topic_id": "ma_cont",
+          "title": "函数特性与连续性理论",
+          "subtitle": "间断分类与局部保号 → 闭区间连续四大全局性质 → 一致连续与 Lipschitz 控制",
+          "stage_count": 3,
+          "kp_count": 8,
+          "stages": [
+            {
+              "stage_idx": 0,
+              "title": "函数特性与间断点",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "ma.cont.prop.func_features",
+                  "topic_id": "ma_cont",
+                  "stage_idx": 0,
+                  "code": "MA-2.1.1",
+                  "title": "函数的有界性、单调性、奇偶性与周期性",
+                  "scope": "基本函数特性判定、最小正周期存在性、Dirichlet/Riemann 等典型病态函数构造",
+                  "typical_theorems": [
+                    "周期函数",
+                    "单调函数",
+                    "Dirichlet函数",
+                    "Riemann函数"
+                  ]
+                },
+                {
+                  "kp_id": "ma.cont.prop.pointwise_disc",
+                  "topic_id": "ma_cont",
+                  "stage_idx": 0,
+                  "code": "MA-2.1.2",
+                  "title": "逐点连续性、间断点分类与单调函数间断点集",
+                  "scope": "左右连续、第一/二类间断点、单调函数间断点至多可数、初等函数连续性",
+                  "typical_theorems": [
+                    "连续性定义",
+                    "间断点分类",
+                    "单调函数间断点定理"
+                  ]
+                },
+                {
+                  "kp_id": "ma.cont.prop.func_eq",
+                  "topic_id": "ma_cont",
+                  "stage_idx": 0,
+                  "code": "MA-2.1.3",
+                  "title": "连续函数方程与 Cauchy 线性函数方程",
+                  "scope": "f(x+y)=f(x)+f(y) 及其乘/指数/Jensen 变式在连续、单调或有界条件下的通解",
+                  "typical_theorems": [
+                    "Cauchy函数方程",
+                    "有理点稠密延拓"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 1,
+              "title": "闭区间连续全局性质",
+              "kp_count": 2,
+              "kps": [
+                {
+                  "kp_id": "ma.cont.global.ivt_root",
+                  "topic_id": "ma_cont",
+                  "stage_idx": 1,
+                  "code": "MA-2.2.1",
+                  "title": "零点存在定理、介值定理与不动点存在性",
+                  "scope": "方程根的存在性、水平弦/等分弦定理、不动点存在性、连续双射必严格单调",
+                  "typical_theorems": [
+                    "零点存在定理",
+                    "介值定理",
+                    "Brouwer一维不动点"
+                  ]
+                },
+                {
+                  "kp_id": "ma.cont.global.bounded_ext",
+                  "topic_id": "ma_cont",
+                  "stage_idx": 1,
+                  "code": "MA-2.2.2",
+                  "title": "闭区间连续函数的有界性与最值定理",
+                  "scope": "闭区间最大最小值达成、无穷/开区间结合极限性态推最值存在、第一类间断点有界性",
+                  "typical_theorems": [
+                    "有界性定理",
+                    "Weierstrass最值定理"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 2,
+              "title": "一致连续性与紧致判定",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "ma.cont.unif.def_cantor",
+                  "topic_id": "ma_cont",
+                  "stage_idx": 2,
+                  "code": "MA-2.3.1",
+                  "title": "一致连续的定义、Cantor 定理与双数列非一致连续判别",
+                  "scope": "ε-δ 直接证一致连续、Cantor 定理、双数列 |x_n-y_n|->0 证不一致连续",
+                  "typical_theorems": [
+                    "一致连续定义",
+                    "Cantor一致连续定理",
+                    "双数列判别法"
+                  ]
+                },
+                {
+                  "kp_id": "ma.cont.unif.open_inf",
+                  "topic_id": "ma_cont",
+                  "stage_idx": 2,
+                  "code": "MA-2.3.2",
+                  "title": "开区间与无穷区间一致连续判别法",
+                  "scope": "开区间端点有限极限充要条件、斜渐近线/周期性/Lipschitz/导数有界推一致连续、区间拼接",
+                  "typical_theorems": [
+                    "开区间一致连续充要条件",
+                    "Lipschitz条件",
+                    "周期连续函数一致连续"
+                  ]
+                },
+                {
+                  "kp_id": "ma.cont.unif.growth_props",
+                  "topic_id": "ma_cont",
+                  "stage_idx": 2,
+                  "code": "MA-2.3.3",
+                  "title": "一致连续函数的增长控制与运算封闭性",
+                  "scope": "无穷区间线性控制 |f(x)|<=A|x|+B、和/积/复合保一致连续条件与反例、Cauchy 列保持性",
+                  "typical_theorems": [
+                    "线性增长控制",
+                    "一致连续运算封闭性"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "order": 3,
+          "topic_id": "ma_diff",
+          "title": "一元微分学、中值定理与凸性",
+          "subtitle": "导数微分几何意义 → Rolle-Lagrange-Cauchy 中值谱系 → Taylor 展开与凸分析",
+          "stage_count": 3,
+          "kp_count": 12,
+          "stages": [
+            {
+              "stage_idx": 0,
+              "title": "导数微分与高阶运算法则",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "ma.diff.basic.def_onesided",
+                  "topic_id": "ma_diff",
+                  "stage_idx": 0,
+                  "code": "MA-3.1.1",
+                  "title": "导数定义、单侧导数与可导/连续/微分关系",
+                  "scope": "定义求导、分段点/绝对值点可导性、微分近似与一阶微分形式不变性",
+                  "typical_theorems": [
+                    "导数定义",
+                    "单侧导数",
+                    "可微性与线性近似"
+                  ]
+                },
+                {
+                  "kp_id": "ma.diff.basic.rules_param",
+                  "topic_id": "ma_diff",
+                  "stage_idx": 0,
+                  "code": "MA-3.1.2",
+                  "title": "求导法则、反函数与参变量函数求导",
+                  "scope": "复合链式法则、反函数求导、对数求导法、参数方程一二阶导数",
+                  "typical_theorems": [
+                    "链式法则",
+                    "反函数求导法则",
+                    "参数方程求导"
+                  ]
+                },
+                {
+                  "kp_id": "ma.diff.basic.higher_leibniz",
+                  "topic_id": "ma_diff",
+                  "stage_idx": 0,
+                  "code": "MA-3.1.3",
+                  "title": "高阶导数与 Leibniz 公式",
+                  "scope": "n 阶导数递推/裂项/三角化简、Leibniz 乘积高阶导数公式",
+                  "typical_theorems": [
+                    "高阶导数",
+                    "Leibniz公式"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 1,
+              "title": "微分中值定理与 Darboux 性质",
+              "kp_count": 5,
+              "kps": [
+                {
+                  "kp_id": "ma.diff.mvt.rolle_aux",
+                  "topic_id": "ma_diff",
+                  "stage_idx": 1,
+                  "code": "MA-3.2.1",
+                  "title": "Rolle 定理与辅助函数构造（含高阶 Rolle）",
+                  "scope": "一阶与高阶 Rolle、积分因子/原函数法构造辅助函数证导数零点与等式",
+                  "typical_theorems": [
+                    "Fermat引理",
+                    "Rolle定理",
+                    "高阶Rolle定理"
+                  ]
+                },
+                {
+                  "kp_id": "ma.diff.mvt.lagrange_cauchy",
+                  "topic_id": "ma_diff",
+                  "stage_idx": 1,
+                  "code": "MA-3.2.2",
+                  "title": "Lagrange 与 Cauchy 中值定理及多点中值",
+                  "scope": "单/双中值存在性、中值点渐近位置、导数为零推常值证恒等式",
+                  "typical_theorems": [
+                    "Lagrange中值定理",
+                    "Cauchy中值定理"
+                  ]
+                },
+                {
+                  "kp_id": "ma.diff.mvt.monotone_ineq",
+                  "topic_id": "ma_diff",
+                  "stage_idx": 1,
+                  "code": "MA-3.2.3",
+                  "title": "单调性判定与一元微分不等式证明",
+                  "scope": "利用导数符号判单调、证明一元函数不等式、方程实根个数讨论",
+                  "typical_theorems": [
+                    "单调性判别法",
+                    "微分不等式"
+                  ]
+                },
+                {
+                  "kp_id": "ma.diff.mvt.darboux_deriv",
+                  "topic_id": "ma_diff",
+                  "stage_idx": 1,
+                  "code": "MA-3.2.4",
+                  "title": "Darboux 导数介值定理与导函数性态",
+                  "scope": "导函数无第一类间断点、导数极限存在与可导性、f'(x) 在无穷远处性态",
+                  "typical_theorems": [
+                    "Darboux定理",
+                    "导数极限定理"
+                  ]
+                },
+                {
+                  "kp_id": "ma.diff.mvt.lhospital",
+                  "topic_id": "ma_diff",
+                  "stage_idx": 1,
+                  "code": "MA-3.2.5",
+                  "title": "L'Hôpital 法则与不定式极限",
+                  "scope": "0/0、∞/∞、幂指型不定式极限、L'Hôpital 失效反例及 f(x)+f'(x)->A 推论",
+                  "typical_theorems": [
+                    "L'Hôpital法则",
+                    "不定式极限"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 2,
+              "title": "Taylor 展开与函数凸性极值",
+              "kp_count": 4,
+              "kps": [
+                {
+                  "kp_id": "ma.diff.taylor.peano_limit",
+                  "topic_id": "ma_diff",
+                  "stage_idx": 2,
+                  "code": "MA-3.3.1",
+                  "title": "Peano 余项 Taylor 展开与高阶极限计算",
+                  "scope": "常见 Maclaurin 展开、复合展开求精确阶与复杂极限、待定系数确定阶数",
+                  "typical_theorems": [
+                    "Peano余项Taylor公式",
+                    "Maclaurin展开"
+                  ]
+                },
+                {
+                  "kp_id": "ma.diff.taylor.lagrange_est",
+                  "topic_id": "ma_diff",
+                  "stage_idx": 2,
+                  "code": "MA-3.3.2",
+                  "title": "Lagrange/积分余项 Taylor 公式与高阶导数估值",
+                  "scope": "端点/中点 Taylor 展开证高阶导数等式与界估计（如 Landau-Kolmogorov 不等式）",
+                  "typical_theorems": [
+                    "Lagrange余项Taylor公式",
+                    "积分余项Taylor公式",
+                    "Landau-Kolmogorov不等式"
+                  ]
+                },
+                {
+                  "kp_id": "ma.diff.taylor.extrema_graph",
+                  "topic_id": "ma_diff",
+                  "stage_idx": 2,
+                  "code": "MA-3.3.3",
+                  "title": "极值判定、最值与函数性态/Newton 迭代",
+                  "scope": "一二高阶导数极值充要条件、渐近线、曲率、Newton 切线法收敛阶分析",
+                  "typical_theorems": [
+                    "极值充要条件",
+                    "渐近线",
+                    "Newton迭代法"
+                  ]
+                },
+                {
+                  "kp_id": "ma.diff.taylor.convex_jensen",
+                  "topic_id": "ma_diff",
+                  "stage_idx": 2,
+                  "code": "MA-3.3.4",
+                  "title": "凸函数等价刻画与 Jensen/Young/Hölder 不等式",
+                  "scope": "凸性定义、割线斜率单调性、f''>=0、支撑线与 Jensen/Young/Hölder 经典不等式",
+                  "typical_theorems": [
+                    "凸函数定义",
+                    "Jensen不等式",
+                    "Young不等式",
+                    "Hölder不等式"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "order": 4,
+          "topic_id": "ma_integral",
+          "title": "不定积分与定积分（Riemann 可积）",
+          "subtitle": "原函数封闭结构 → Darboux 和与 Lebesgue 可积充要刻画 → 微积分基本定理与不等式",
+          "stage_count": 3,
+          "kp_count": 10,
+          "stages": [
+            {
+              "stage_idx": 0,
+              "title": "原函数与不定积分算法",
+              "kp_count": 2,
+              "kps": [
+                {
+                  "kp_id": "ma.int.indef.exist_basic",
+                  "topic_id": "ma_integral",
+                  "stage_idx": 0,
+                  "code": "MA-4.1.1",
+                  "title": "原函数存在性、性质与基本换元/分部技巧",
+                  "scope": "原函数存在与 Darboux 辨析、一二类换元、分部积分与递推公式",
+                  "typical_theorems": [
+                    "原函数存在性",
+                    "换元积分法",
+                    "分部积分法"
+                  ]
+                },
+                {
+                  "kp_id": "ma.int.indef.rational_alg",
+                  "topic_id": "ma_integral",
+                  "stage_idx": 0,
+                  "code": "MA-4.1.2",
+                  "title": "有理函数、三角有理式与无理根式不定积分",
+                  "scope": "部分分式分解、万能代换、三角/Euler 代换化有理函数积分",
+                  "typical_theorems": [
+                    "部分分式分解",
+                    "万能代换",
+                    "Euler代换"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 1,
+              "title": "Darboux 和与 Riemann 可积理论",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "ma.int.riem.def_sum",
+                  "topic_id": "ma_integral",
+                  "stage_idx": 1,
+                  "code": "MA-4.2.1",
+                  "title": "定积分定义与 Riemann 和极限转化",
+                  "scope": "利用定积分定义求极限、等分/非等分分割黎曼和、双介点集与广义黎曼和",
+                  "typical_theorems": [
+                    "Riemann积分定义",
+                    "黎曼和极限"
+                  ]
+                },
+                {
+                  "kp_id": "ma.int.riem.darboux_crit",
+                  "topic_id": "ma_integral",
+                  "stage_idx": 1,
+                  "code": "MA-4.2.2",
+                  "title": "Darboux 上下和、振幅准则与可积函数类",
+                  "scope": "Darboux 定理、振幅和准则 sum ω_i Δx_i < ε、连续/单调/有限间断点可积性",
+                  "typical_theorems": [
+                    "Darboux上下和",
+                    "Riemann可积充要条件",
+                    "振幅准则"
+                  ]
+                },
+                {
+                  "kp_id": "ma.int.riem.lebesgue_ops",
+                  "topic_id": "ma_integral",
+                  "stage_idx": 1,
+                  "code": "MA-4.2.3",
+                  "title": "可积函数运算封闭性、复合可积与 Lebesgue 准则",
+                  "scope": "|f|, fg, φ(f) 可积性及反例、零测集与几乎处处连续 Lebesgue 可积准则",
+                  "typical_theorems": [
+                    "复合函数可积性",
+                    "Lebesgue零测集准则"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 2,
+              "title": "微积分基本定理、估值与几何应用",
+              "kp_count": 5,
+              "kps": [
+                {
+                  "kp_id": "ma.int.calc.var_limit_nl",
+                  "topic_id": "ma_integral",
+                  "stage_idx": 2,
+                  "code": "MA-4.3.1",
+                  "title": "变限积分求导与 Newton-Leibniz 公式",
+                  "scope": "变限积分连续性与可微性、含积分方程的微分转化、N-L 公式成立条件辨析",
+                  "typical_theorems": [
+                    "变限积分求导定理",
+                    "Newton-Leibniz公式"
+                  ]
+                },
+                {
+                  "kp_id": "ma.int.calc.sym_technique",
+                  "topic_id": "ma_integral",
+                  "stage_idx": 2,
+                  "code": "MA-4.3.2",
+                  "title": "定积分换元、分部、对称性与周期技巧",
+                  "scope": "区间再现、Wallis 公式、Euler 对数正弦积分、周期平移与奇偶对称计算",
+                  "typical_theorems": [
+                    "定积分换元",
+                    "区间再现公式",
+                    "Wallis公式"
+                  ]
+                },
+                {
+                  "kp_id": "ma.int.calc.mvt_asymp",
+                  "topic_id": "ma_integral",
+                  "stage_idx": 2,
+                  "code": "MA-4.3.3",
+                  "title": "积分第一/第二中值定理与渐近估计",
+                  "scope": "第一/推广/第二积分中值定理、积分中值点渐近行为、Riemann-Lebesgue 引理",
+                  "typical_theorems": [
+                    "积分第一中值定理",
+                    "积分第二中值定理",
+                    "Riemann-Lebesgue引理"
+                  ]
+                },
+                {
+                  "kp_id": "ma.int.calc.inequalities",
+                  "topic_id": "ma_integral",
+                  "stage_idx": 2,
+                  "code": "MA-4.3.4",
+                  "title": "定积分不等式证明（Cauchy-Schwarz/凸性/变限构造）",
+                  "scope": "积分 Cauchy-Schwarz/Hölder/Minkowski/Jensen、变限求导证积分不等式、Wirtinger/Poincaré 型不等式",
+                  "typical_theorems": [
+                    "积分Cauchy-Schwarz不等式",
+                    "积分Jensen不等式",
+                    "Wirtinger不等式"
+                  ]
+                },
+                {
+                  "kp_id": "ma.int.calc.geom_phys",
+                  "topic_id": "ma_integral",
+                  "stage_idx": 2,
+                  "code": "MA-4.3.5",
+                  "title": "微积分几何与物理应用（面积、体积、弧长、曲率）",
+                  "scope": "直角/极坐标/参数方程面积、旋转体体积与侧面积、曲线弧长与物理应用",
+                  "typical_theorems": [
+                    "微元法",
+                    "弧长公式",
+                    "旋转体体积与侧面积"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "order": 5,
+          "topic_id": "ma_series",
+          "title": "反常积分与数项级数",
+          "subtitle": "无穷与瑕积分 Cauchy 准则 → 正项级数阶链判别 → 一般项 Abel-Dirichlet 与重排乘法",
+          "stage_count": 3,
+          "kp_count": 9,
+          "stages": [
+            {
+              "stage_idx": 0,
+              "title": "反常积分敛散与对称判别",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "ma.ser.imp.def_calc",
+                  "topic_id": "ma_series",
+                  "stage_idx": 0,
+                  "code": "MA-5.1.1",
+                  "title": "反常积分（无穷与瑕积分）概念、计算与变量替换",
+                  "scope": "定义求值、倒数变换互化无穷与瑕积分、奇点拆分与 Cauchy 主值",
+                  "typical_theorems": [
+                    "无穷积分定义",
+                    "瑕积分定义",
+                    "Cauchy主值"
+                  ]
+                },
+                {
+                  "kp_id": "ma.ser.imp.nonneg_test",
+                  "topic_id": "ma_series",
+                  "stage_idx": 0,
+                  "code": "MA-5.1.2",
+                  "title": "非负反常积分的比较、阶判别与 Cauchy 准则",
+                  "scope": "p-基准比较、极限形式比较、被积函数趋于 0 的反例辨析",
+                  "typical_theorems": [
+                    "反常积分Cauchy准则",
+                    "比较判别法",
+                    "p-积分基准"
+                  ]
+                },
+                {
+                  "kp_id": "ma.ser.imp.cond_dirichlet",
+                  "topic_id": "ma_series",
+                  "stage_idx": 0,
+                  "code": "MA-5.1.3",
+                  "title": "振荡反常积分的绝对/条件收敛与 Dirichlet/Abel 判别",
+                  "scope": "sin(x)/x^p 谱系、Dirichlet/Abel 判别法、分部积分降阶判敛、离散化级数法",
+                  "typical_theorems": [
+                    "绝对收敛与条件收敛",
+                    "反常积分Dirichlet判别法",
+                    "反常积分Abel判别法"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 1,
+              "title": "正项级数与阶标尺判别体系",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "ma.ser.pos.basic_sum",
+                  "topic_id": "ma_series",
+                  "stage_idx": 1,
+                  "code": "MA-5.2.1",
+                  "title": "数项级数收敛定义、Cauchy 准则与直接求和",
+                  "scope": "几何/裂项/差比级数求和、必要条件、加括号与去括号准则、无穷乘积基础",
+                  "typical_theorems": [
+                    "级数Cauchy准则",
+                    "收敛必要条件",
+                    "加括号结合律",
+                    "无穷乘积"
+                  ]
+                },
+                {
+                  "kp_id": "ma.ser.pos.comp_ratio_root",
+                  "topic_id": "ma_series",
+                  "stage_idx": 1,
+                  "code": "MA-5.2.2",
+                  "title": "正项级数的比较、比式、根式与积分/凝聚判别",
+                  "scope": "p-级数与对数标尺比较、D'Alembert 比式、Cauchy 根式（含上下极限）、积分与 Cauchy 凝聚判别",
+                  "typical_theorems": [
+                    "比较判别法",
+                    "D'Alembert比式判别法",
+                    "Cauchy根式判别法",
+                    "积分判别法",
+                    "Cauchy凝聚判别法"
+                  ]
+                },
+                {
+                  "kp_id": "ma.ser.pos.raabe_refined",
+                  "topic_id": "ma_series",
+                  "stage_idx": 1,
+                  "code": "MA-5.2.3",
+                  "title": "Raabe/Gauss 精细判别法与正项级数通项/余项性质",
+                  "scope": "Raabe/Kummer/Gauss 精细判别、单调时 na_n->0、Abel-Dini 定理与通项/部分和放缩",
+                  "typical_theorems": [
+                    "Raabe判别法",
+                    "Gauss判别法",
+                    "Abel-Dini定理"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 2,
+              "title": "一般项级数、重排与 Cauchy 乘积",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "ma.ser.gen.leibniz_da",
+                  "topic_id": "ma_series",
+                  "stage_idx": 2,
+                  "code": "MA-5.3.1",
+                  "title": "交错级数（Leibniz）与一般项级数 Dirichlet/Abel 判别",
+                  "scope": "Leibniz 准则与余项估计、Abel 分部求和、Dirichlet/Abel 判别、泰勒展开拆项判敛",
+                  "typical_theorems": [
+                    "Leibniz判别法",
+                    "Abel分部求和",
+                    "Dirichlet判别法",
+                    "Abel判别法"
+                  ]
+                },
+                {
+                  "kp_id": "ma.ser.gen.abs_rearrange",
+                  "topic_id": "ma_series",
+                  "stage_idx": 2,
+                  "code": "MA-5.3.2",
+                  "title": "绝对/条件收敛性质与级数重排（Dirichlet/Riemann）",
+                  "scope": "正负部级数、Dirichlet 绝对收敛重排、有界偏移重排、Riemann 重排定理与重排求和",
+                  "typical_theorems": [
+                    "Dirichlet重排定理",
+                    "Riemann重排定理"
+                  ]
+                },
+                {
+                  "kp_id": "ma.ser.gen.cauchy_prod",
+                  "topic_id": "ma_series",
+                  "stage_idx": 2,
+                  "code": "MA-5.3.3",
+                  "title": "级数的 Cauchy 乘积与二重级数",
+                  "scope": "绝对收敛乘积定理、Mertens 定理、Abel 乘法定理及条件收敛乘积发散反例",
+                  "typical_theorems": [
+                    "Cauchy乘法定理",
+                    "Mertens定理",
+                    "Abel乘法定理"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "order": 6,
+          "topic_id": "ma_func_series",
+          "title": "一致收敛、幂级数与 Fourier 分析",
+          "subtitle": "一致收敛保分析性质 → 幂级数内闭一致收敛与解析性 → 三角正交与 Fourier 收敛",
+          "stage_count": 3,
+          "kp_count": 9,
+          "stages": [
+            {
+              "stage_idx": 0,
+              "title": "函数列/级数一致收敛与三换定理",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "ma.fser.unif.seq_test",
+                  "topic_id": "ma_func_series",
+                  "stage_idx": 0,
+                  "code": "MA-6.1.1",
+                  "title": "函数列一致收敛定义、上确界/Cauchy 准则与 Dini 定理",
+                  "scope": "sup|f_n-f|->0 计算、极值法证不一致收敛、Dini 单调定理、点态与一致收敛辨析",
+                  "typical_theorems": [
+                    "一致收敛定义",
+                    "上确界判别法",
+                    "函数列Cauchy准则",
+                    "Dini定理"
+                  ]
+                },
+                {
+                  "kp_id": "ma.fser.unif.ser_test",
+                  "topic_id": "ma_func_series",
+                  "stage_idx": 0,
+                  "code": "MA-6.1.2",
+                  "title": "函数项级数一致收敛判别（Weierstrass M/Dirichlet/Abel）",
+                  "scope": "Weierstrass M 判别、Dirichlet/Abel 判别、内闭一致收敛、绝对一致收敛辨析",
+                  "typical_theorems": [
+                    "Weierstrass M判别法",
+                    "函数项级数Dirichlet判别法",
+                    "函数项级数Abel判别法"
+                  ]
+                },
+                {
+                  "kp_id": "ma.fser.unif.exchange",
+                  "topic_id": "ma_func_series",
+                  "stage_idx": 0,
+                  "code": "MA-6.1.3",
+                  "title": "一致收敛分析性质（极限、连续、积分与求导交换）",
+                  "scope": "三换定理应用与反例辨析、Arzelà 控制收敛型积分交换、Weierstrass 逼近与 Arzelà-Ascoli 雏形",
+                  "typical_theorems": [
+                    "逐项取极限",
+                    "逐项积分",
+                    "逐项求导",
+                    "Weierstrass逼近定理"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 1,
+              "title": "幂级数收敛域、Abel 定理与幂展开",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "ma.fser.pow.radius_abel",
+                  "topic_id": "ma_func_series",
+                  "stage_idx": 1,
+                  "code": "MA-6.2.1",
+                  "title": "幂级数收敛半径、收敛域与 Abel 第一/第二定理",
+                  "scope": "Cauchy-Hadamard 公式、端点敛散判定、Abel 端点连续性定理及应用",
+                  "typical_theorems": [
+                    "Cauchy-Hadamard公式",
+                    "Abel第一定理",
+                    "Abel第二定理"
+                  ]
+                },
+                {
+                  "kp_id": "ma.fser.pow.sum_expand",
+                  "topic_id": "ma_func_series",
+                  "stage_idx": 1,
+                  "code": "MA-6.2.2",
+                  "title": "幂级数逐项微积求和与函数幂级数展开",
+                  "scope": "常见函数幂级数展开、逐项求导/积分求幂级数和函数与数项级数和、展开唯一性",
+                  "typical_theorems": [
+                    "幂级数逐项微积",
+                    "Taylor级数展开"
+                  ]
+                },
+                {
+                  "kp_id": "ma.fser.pow.tauber_complex",
+                  "topic_id": "ma_func_series",
+                  "stage_idx": 1,
+                  "code": "MA-6.2.3",
+                  "title": "幂级数渐近性态、Tauber 型逆定理与复指数欧拉公式",
+                  "scope": "Tauber 定理、端点渐近速率比较、Euler 公式与复变量指数函数初步",
+                  "typical_theorems": [
+                    "Tauber定理",
+                    "Euler公式"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 2,
+              "title": "正交系、Fourier 展开与 Parseval 等式",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "ma.fser.four.expand_calc",
+                  "topic_id": "ma_func_series",
+                  "stage_idx": 2,
+                  "code": "MA-6.3.1",
+                  "title": "三角正交系与 2π/2l 周期函数 Fourier 展开",
+                  "scope": "奇偶延拓正弦/余弦展开、Fourier 系数计算、利用展开式求数项级数和",
+                  "typical_theorems": [
+                    "三角正交系",
+                    "Fourier展开",
+                    "奇偶延拓"
+                  ]
+                },
+                {
+                  "kp_id": "ma.fser.four.conv_dirichlet",
+                  "topic_id": "ma_func_series",
+                  "stage_idx": 2,
+                  "code": "MA-6.3.2",
+                  "title": "Dirichlet 核、Riemann-Lebesgue 引理与逐点/一致收敛",
+                  "scope": "Dirichlet 收敛定理、Dini/Lipschitz 判别、一致收敛性、Fejér 核算术平均逼近",
+                  "typical_theorems": [
+                    "Dirichlet核",
+                    "Fourier收敛定理",
+                    "Fejér定理"
+                  ]
+                },
+                {
+                  "kp_id": "ma.fser.four.bessel_parseval",
+                  "topic_id": "ma_func_series",
+                  "stage_idx": 2,
+                  "code": "MA-6.3.3",
+                  "title": "Bessel 不等式、Parseval 等式与等周/Wirtinger 不等式",
+                  "scope": "均方逼近最优性、Parseval 等式求级数和、Fourier 级数证 Wirtinger/等周不等式",
+                  "typical_theorems": [
+                    "Bessel不等式",
+                    "Parseval等式",
+                    "Wirtinger不等式"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "order": 7,
+          "topic_id": "ma_param",
+          "title": "含参量积分与 Euler 积分",
+          "subtitle": "含参常义积分 Leibniz 微分 → 含参广义积分一致收敛与换序 → Gamma 与 Beta 特殊函数",
+          "stage_count": 3,
+          "kp_count": 7,
+          "stages": [
+            {
+              "stage_idx": 0,
+              "title": "含参常义积分连续/可微/可积性",
+              "kp_count": 2,
+              "kps": [
+                {
+                  "kp_id": "ma.param.prop.cont_diff_int",
+                  "topic_id": "ma_param",
+                  "stage_idx": 0,
+                  "code": "MA-7.1.1",
+                  "title": "含参常义积分的连续性、Leibniz 求导与积分交换",
+                  "scope": "常限与变限含参常义积分求导公式、Fubini 累次积分次序交换",
+                  "typical_theorems": [
+                    "含参常义积分连续性",
+                    "Leibniz积分号下求导",
+                    "累次积分交换"
+                  ]
+                },
+                {
+                  "kp_id": "ma.param.prop.eval_tech",
+                  "topic_id": "ma_param",
+                  "stage_idx": 0,
+                  "code": "MA-7.1.2",
+                  "title": "引进参变量计算定积分",
+                  "scope": "构造含参积分借助求导/微分方程计算经典定积分",
+                  "typical_theorems": [
+                    "参数化积分求值法"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 1,
+              "title": "含参反常积分一致收敛与分析性质",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "ma.param.imp.unif_test",
+                  "topic_id": "ma_param",
+                  "stage_idx": 1,
+                  "code": "MA-7.2.1",
+                  "title": "含参反常积分一致收敛判别（Weierstrass/Dirichlet/Abel）",
+                  "scope": "无穷与瑕含参反常积分一致收敛与不一致收敛证明",
+                  "typical_theorems": [
+                    "含参积分Weierstrass判别法",
+                    "含参积分Dirichlet/Abel判别法"
+                  ]
+                },
+                {
+                  "kp_id": "ma.param.imp.exchange_calc",
+                  "topic_id": "ma_param",
+                  "stage_idx": 1,
+                  "code": "MA-7.2.2",
+                  "title": "含参反常积分分析性质与经典积分计算",
+                  "scope": "三换定理应用、Dirichlet/Euler-Poisson/Frullani/Laplace 变换型经典积分求值",
+                  "typical_theorems": [
+                    "Dirichlet积分",
+                    "Euler-Poisson积分",
+                    "Frullani积分"
+                  ]
+                },
+                {
+                  "kp_id": "ma.param.imp.asymp_laplace",
+                  "topic_id": "ma_param",
+                  "stage_idx": 1,
+                  "code": "MA-7.2.3",
+                  "title": "含参积分极限渐近估计与不可交换反例",
+                  "scope": "参数趋于边界时的积分渐近阶估计、Laplace 渐近法与交换失效反例",
+                  "typical_theorems": [
+                    "含参积分渐近估计",
+                    "Laplace方法"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 2,
+              "title": "Gamma 与 Beta 函数（余元/倍元/Stirling）",
+              "kp_count": 2,
+              "kps": [
+                {
+                  "kp_id": "ma.param.euler.gamma_beta",
+                  "topic_id": "ma_param",
+                  "stage_idx": 2,
+                  "code": "MA-7.3.1",
+                  "title": "Γ 与 B 函数定义、递推性质及换元转化",
+                  "scope": "Γ(s+1)=sΓ(s)、B(p,q)=Γ(p)Γ(q)/Γ(p+q)、三角/幂函数积分化 Euler 积分",
+                  "typical_theorems": [
+                    "Gamma函数",
+                    "Beta函数",
+                    "Beta-Gamma关系"
+                  ]
+                },
+                {
+                  "kp_id": "ma.param.euler.reflection_stirling",
+                  "topic_id": "ma_param",
+                  "stage_idx": 2,
+                  "code": "MA-7.3.2",
+                  "title": "余元公式、倍元公式、Stirling 渐近与对数凸性",
+                  "scope": "余元公式、Legendre 倍元公式、Stirling 公式及 Bohr-Mollerup 性质",
+                  "typical_theorems": [
+                    "余元公式",
+                    "Legendre倍元公式",
+                    "Stirling公式"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "order": 8,
+          "topic_id": "ma_multivar_diff",
+          "title": "多元极限、微分与隐函数理论",
+          "subtitle": "欧氏空间紧致连通拓扑 → Fréchet 全微分与链式法则 → 隐/逆映射与流形条件极值",
+          "stage_count": 3,
+          "kp_count": 11,
+          "stages": [
+            {
+              "stage_idx": 0,
+              "title": "欧氏空间拓扑与多元极限连续",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "ma.mvdiff.top.rn_topology",
+                  "topic_id": "ma_multivar_diff",
+                  "stage_idx": 0,
+                  "code": "MA-8.1.1",
+                  "title": "R^n 点集拓扑（开闭集、紧致性、连通性与完备性）",
+                  "scope": "聚点/内点/边界、Heine-Borel 紧致等价刻画、连通与道路连通、紧集连续像",
+                  "typical_theorems": [
+                    "开集与闭集",
+                    "Heine-Borel紧致性定理",
+                    "连通性"
+                  ]
+                },
+                {
+                  "kp_id": "ma.mvdiff.top.limit_iter",
+                  "topic_id": "ma_multivar_diff",
+                  "stage_idx": 0,
+                  "code": "MA-8.1.2",
+                  "title": "多元重极限、累次极限与路径不存在判别",
+                  "scope": "极坐标/放缩求重极限、沿不同路径证极限不存在、重极限与累次极限关系",
+                  "typical_theorems": [
+                    "重极限",
+                    "累次极限"
+                  ]
+                },
+                {
+                  "kp_id": "ma.mvdiff.top.cont_unif",
+                  "topic_id": "ma_multivar_diff",
+                  "stage_idx": 0,
+                  "code": "MA-8.1.3",
+                  "title": "多元函数连续性、紧集最值与一致连续性",
+                  "scope": "多元连续判定、紧集上有界/最值/一致连续、连通集介值定理",
+                  "typical_theorems": [
+                    "多元连续性",
+                    "紧集最值与一致连续"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 1,
+              "title": "偏导、全微分、方向导数与无约束极值",
+              "kp_count": 4,
+              "kps": [
+                {
+                  "kp_id": "ma.mvdiff.diff.partial_total",
+                  "topic_id": "ma_multivar_diff",
+                  "stage_idx": 1,
+                  "code": "MA-8.2.1",
+                  "title": "偏导数、全微分定义与连续/偏导/可微辨析",
+                  "scope": "定义求偏导与判可微、连续/偏导存在/可微三者反例辨析、多元微分中值定理",
+                  "typical_theorems": [
+                    "偏导数",
+                    "全微分",
+                    "多元中值定理"
+                  ]
+                },
+                {
+                  "kp_id": "ma.mvdiff.diff.chain_higher",
+                  "topic_id": "ma_multivar_diff",
+                  "stage_idx": 1,
+                  "code": "MA-8.2.2",
+                  "title": "多元复合函数链式法则、高阶偏导与混合偏导换序",
+                  "scope": "抽象复合一二阶偏导、变量代换化简 PDE（如 Laplace 算子）、Schwarz 混合偏导相等",
+                  "typical_theorems": [
+                    "多元链式法则",
+                    "Schwarz混合偏导定理"
+                  ]
+                },
+                {
+                  "kp_id": "ma.mvdiff.diff.dir_grad",
+                  "topic_id": "ma_multivar_diff",
+                  "stage_idx": 1,
+                  "code": "MA-8.2.3",
+                  "title": "方向导数、梯度与向量函数 Jacobi 微分",
+                  "scope": "方向导数存在与可微辨析、梯度几何意义、R^n->R^m 向量函数微分与 Jacobi 矩阵",
+                  "typical_theorems": [
+                    "方向导数",
+                    "梯度",
+                    "Jacobi矩阵"
+                  ]
+                },
+                {
+                  "kp_id": "ma.mvdiff.diff.taylor_extrema",
+                  "topic_id": "ma_multivar_diff",
+                  "stage_idx": 1,
+                  "code": "MA-8.2.4",
+                  "title": "多元 Taylor 公式、Hesse 矩阵与无约束极值/最值",
+                  "scope": "多元 Taylor 展开、驻点与 Hesse 矩阵正定/不定判别、闭区域边界最值、多元凸函数",
+                  "typical_theorems": [
+                    "多元Taylor公式",
+                    "Hesse矩阵极值判别"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 2,
+              "title": "隐映射、逆映射、微分同胚与流形条件极值",
+              "kp_count": 4,
+              "kps": [
+                {
+                  "kp_id": "ma.mvdiff.imp.implicit_thm",
+                  "topic_id": "ma_multivar_diff",
+                  "stage_idx": 2,
+                  "code": "MA-8.3.1",
+                  "title": "隐函数与隐函数组存在定理及隐式求导",
+                  "scope": "单方程与方程组隐函数存在唯一性、Jacobi 行列式非零、高阶隐式偏导与函数相关性",
+                  "typical_theorems": [
+                    "隐函数存在定理",
+                    "隐函数组定理",
+                    "函数相关性"
+                  ]
+                },
+                {
+                  "kp_id": "ma.mvdiff.imp.inverse_diffeo",
+                  "topic_id": "ma_multivar_diff",
+                  "stage_idx": 2,
+                  "code": "MA-8.3.2",
+                  "title": "逆映射定理、微分同胚与空间变量替换",
+                  "scope": "局部逆映射存在性、全局单射/微分同胚讨论、正则坐标变换与映射性质",
+                  "typical_theorems": [
+                    "逆映射定理",
+                    "微分同胚"
+                  ]
+                },
+                {
+                  "kp_id": "ma.mvdiff.imp.geom_tangent",
+                  "topic_id": "ma_multivar_diff",
+                  "stage_idx": 2,
+                  "code": "MA-8.3.3",
+                  "title": "空间曲线切线法平面与曲面切平面法线",
+                  "scope": "参数式/一般式空间曲线与曲面切法方程、正交曲面与包络线",
+                  "typical_theorems": [
+                    "切线与法平面",
+                    "切平面与法线"
+                  ]
+                },
+                {
+                  "kp_id": "ma.mvdiff.imp.lagrange_mult",
+                  "topic_id": "ma_multivar_diff",
+                  "stage_idx": 2,
+                  "code": "MA-8.3.4",
+                  "title": "Lagrange 乘数法与条件极值（含不等式证明）",
+                  "scope": "等式约束条件极值、约束二阶充分条件、条件极值证多元经典不等式",
+                  "typical_theorems": [
+                    "Lagrange乘数法",
+                    "条件极值"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "order": 9,
+          "topic_id": "ma_multivar_int",
+          "title": "重积分、曲线曲面积分与场论",
+          "subtitle": "Jordan 测度与重积分变元替换 → 一/二型线面积分 → Green-Gauss-Stokes 与调和场论",
+          "stage_count": 3,
+          "kp_count": 12,
+          "stages": [
+            {
+              "stage_idx": 0,
+              "title": "Jordan 测度、二重/三重积分与 Jacobi 换元",
+              "kp_count": 4,
+              "kps": [
+                {
+                  "kp_id": "ma.mvint.mult.jordan_fubini",
+                  "topic_id": "ma_multivar_int",
+                  "stage_idx": 0,
+                  "code": "MA-9.1.1",
+                  "title": "Jordan 可测、重积分可积性与 Fubini 交换次序",
+                  "scope": "零测集与重积分可积理论、直角坐标化累次积分、交换积分次序与区域对称性",
+                  "typical_theorems": [
+                    "Jordan可测",
+                    "重积分可积准则",
+                    "Fubini定理"
+                  ]
+                },
+                {
+                  "kp_id": "ma.mvint.mult.jacobian_2d",
+                  "topic_id": "ma_multivar_int",
+                  "stage_idx": 0,
+                  "code": "MA-9.1.2",
+                  "title": "二重积分变量替换（极坐标与一般 Jacobi 换元）",
+                  "scope": "极坐标、广义极坐标、仿射与非线性 Jacobi 换元计算二重积分",
+                  "typical_theorems": [
+                    "二重积分变量替换公式",
+                    "极坐标变换"
+                  ]
+                },
+                {
+                  "kp_id": "ma.mvint.mult.triple_nd",
+                  "topic_id": "ma_multivar_int",
+                  "stage_idx": 0,
+                  "code": "MA-9.1.3",
+                  "title": "三重积分、n 重积分与 Dirichlet 积分",
+                  "scope": "先一后二/先二后一、柱球坐标、n 重积分降维与 Dirichlet 公式、重心与引力势",
+                  "typical_theorems": [
+                    "柱面坐标",
+                    "球面坐标",
+                    "Dirichlet n重积分公式"
+                  ]
+                },
+                {
+                  "kp_id": "ma.mvint.mult.improper_multi",
+                  "topic_id": "ma_multivar_int",
+                  "stage_idx": 0,
+                  "code": "MA-9.1.4",
+                  "title": "反常重积分敛散性与计算",
+                  "scope": "无界区域与无界被积函数重积分的绝对收敛判别、极/球坐标计算",
+                  "typical_theorems": [
+                    "反常重积分绝对收敛"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 1,
+              "title": "两类曲线积分与平面 Green 公式",
+              "kp_count": 4,
+              "kps": [
+                {
+                  "kp_id": "ma.mvint.line.type1",
+                  "topic_id": "ma_multivar_int",
+                  "stage_idx": 1,
+                  "code": "MA-9.2.1",
+                  "title": "第一型曲线积分（对弧长）计算与对称性",
+                  "scope": "平面/空间参数曲线弧长积分、轮换对称性及几何物理应用",
+                  "typical_theorems": [
+                    "第一型曲线积分"
+                  ]
+                },
+                {
+                  "kp_id": "ma.mvint.line.type2",
+                  "topic_id": "ma_multivar_int",
+                  "stage_idx": 1,
+                  "code": "MA-9.2.2",
+                  "title": "第二型曲线积分（对坐标）计算与两类联系",
+                  "scope": "有向曲线参数化直接计算、方向余弦与两类曲线积分转换",
+                  "typical_theorems": [
+                    "第二型曲线积分"
+                  ]
+                },
+                {
+                  "kp_id": "ma.mvint.line.green",
+                  "topic_id": "ma_multivar_int",
+                  "stage_idx": 1,
+                  "code": "MA-9.2.3",
+                  "title": "Green 公式、补线/挖洞奇点与平面面积计算",
+                  "scope": "单/复连通区域 Green 公式、挖去孤立奇点求环量、补线法与曲线积分求面积",
+                  "typical_theorems": [
+                    "Green公式",
+                    "复连通挖洞法"
+                  ]
+                },
+                {
+                  "kp_id": "ma.mvint.line.path_indep",
+                  "topic_id": "ma_multivar_int",
+                  "stage_idx": 1,
+                  "code": "MA-9.2.4",
+                  "title": "平面曲线积分路径无关、全微分原函数与积分因子",
+                  "scope": "单连通路径无关四大等价条件、求二元原函数与积分因子、复连通绕数反例",
+                  "typical_theorems": [
+                    "路径无关等价条件",
+                    "全微分原函数"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 2,
+              "title": "两类曲面积分、Gauss/Stokes 与调和函数",
+              "kp_count": 4,
+              "kps": [
+                {
+                  "kp_id": "ma.mvint.surf.type1",
+                  "topic_id": "ma_multivar_int",
+                  "stage_idx": 2,
+                  "code": "MA-9.3.1",
+                  "title": "第一型曲面积分（对面积）与曲面面积计算",
+                  "scope": "显式/参数式曲面面积元、对称性化简、球面/锥面/柱面第一型曲面积分",
+                  "typical_theorems": [
+                    "第一型曲面积分",
+                    "曲面面积公式"
+                  ]
+                },
+                {
+                  "kp_id": "ma.mvint.surf.type2",
+                  "topic_id": "ma_multivar_int",
+                  "stage_idx": 2,
+                  "code": "MA-9.3.2",
+                  "title": "第二型曲面积分（对坐标）直接投影与转换公式",
+                  "scope": "双侧曲面定向、三面投影与合一投影法、两类曲面积分转换",
+                  "typical_theorems": [
+                    "第二型曲面积分",
+                    "合一投影法"
+                  ]
+                },
+                {
+                  "kp_id": "ma.mvint.surf.gauss_div",
+                  "topic_id": "ma_multivar_int",
+                  "stage_idx": 2,
+                  "code": "MA-9.3.3",
+                  "title": "Gauss 散度公式、补面/挖洞与 Green 恒等式/调和函数",
+                  "scope": "封闭/补面 Gauss 公式、挖去奇点（点源通量）、第一/二 Green 恒等式与调和函数均值性",
+                  "typical_theorems": [
+                    "Gauss散度公式",
+                    "Green第一/二恒等式",
+                    "调和函数"
+                  ]
+                },
+                {
+                  "kp_id": "ma.mvint.surf.stokes_field",
+                  "topic_id": "ma_multivar_int",
+                  "stage_idx": 2,
+                  "code": "MA-9.3.4",
+                  "title": "Stokes 旋度公式、空间路径无关与向量场论",
+                  "scope": "Stokes 公式化空间曲线为曲面或换曲面计算、散度/旋度/无旋势场与空间原函数",
+                  "typical_theorems": [
+                    "Stokes旋度公式",
+                    "空间无旋场与势函数"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "advanced_algebra": {
+      "module_count": 6,
+      "stage_count": 18,
+      "kp_count": 59,
+      "method_tags": [
+        "数学归纳法与递推",
+        "分块初等变换与打洞",
+        "加边法与降阶",
+        "拆行拆列与展开求和",
+        "满秩分解与等价标准形",
+        "反证法与维数计数",
+        "构造线性方程组/核空间",
+        "摄动法(A+εI)与连续性",
+        "基变换与选取特殊基",
+        "特征/最小多项式降次",
+        "相似/合同/正交归约",
+        "迹/行列式/秩不变量",
+        "Bézout等式与互素构造",
+        "形式求导与重根转化",
+        "复化与扩域技巧",
+        "特征值/奇异值不等式放缩",
+        "利用对称/反称/幂等/幂零结构",
+        "同时对角化与交换阵",
+        "归纳降维(不变子空间/正交补)",
+        "对偶/线性函数构造",
+        "反例构造与低阶试探",
+        "多项式根与插值构造"
+      ],
+      "modules": [
+        {
+          "order": 1,
+          "topic_id": "aa_poly",
+          "title": "多项式代数与因式分解理论",
+          "subtitle": "带余除法与 Bézout 理想 → 唯一析因分解与重因式 → 复/实/有理域分解与对称恒等式",
+          "stage_count": 3,
+          "kp_count": 10,
+          "stages": [
+            {
+              "stage_idx": 0,
+              "title": "带余除法、最大公因式与 Bézout 等式",
+              "kp_count": 2,
+              "kps": [
+                {
+                  "kp_id": "aa.poly.div.field_div",
+                  "topic_id": "aa_poly",
+                  "stage_idx": 0,
+                  "code": "AA-1.1.1",
+                  "title": "数域判定、一元多项式整除与带余除法",
+                  "scope": "数域定义与最小数域 Q、次数性质、带余除法及整除的扩域不变性",
+                  "typical_theorems": [
+                    "数域定义",
+                    "带余除法定理",
+                    "整除扩域不变性"
+                  ]
+                },
+                {
+                  "kp_id": "aa.poly.div.gcd_bezout",
+                  "topic_id": "aa_poly",
+                  "stage_idx": 0,
+                  "code": "AA-1.1.2",
+                  "title": "最大公因式、互素与 Bézout 等式",
+                  "scope": "辗转相除法、GCD 与 LCM 性质、互素充要条件 uf+vg=1、多多项式互素与同余（中国剩余定理）",
+                  "typical_theorems": [
+                    "最大公因式",
+                    "Bézout等式",
+                    "中国剩余定理"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 1,
+              "title": "不可约多项式、唯一分解与微商重因式",
+              "kp_count": 2,
+              "kps": [
+                {
+                  "kp_id": "aa.poly.fac.irred_ufd",
+                  "topic_id": "aa_poly",
+                  "stage_idx": 1,
+                  "code": "AA-1.2.1",
+                  "title": "不可约多项式性质与唯一因式分解定理",
+                  "scope": "不可约素性 p|fg => p|f 或 p|g、唯一分解定理、利用素因式幂次证明整除/互素",
+                  "typical_theorems": [
+                    "不可约多项式",
+                    "唯一因式分解定理"
+                  ]
+                },
+                {
+                  "kp_id": "aa.poly.fac.multi_deriv",
+                  "topic_id": "aa_poly",
+                  "stage_idx": 1,
+                  "code": "AA-1.2.2",
+                  "title": "重因式、形式微商判别与重根转化",
+                  "scope": "k 重因式与 (f, f') 的关系、无重因式充要条件、多项式 Taylor 公式与重根估计",
+                  "typical_theorems": [
+                    "重因式微商判别法",
+                    "多项式Taylor公式"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 2,
+              "title": "数域特化（代数基本定理/Eisenstein/Lagrange/Newton）",
+              "kp_count": 6,
+              "kps": [
+                {
+                  "kp_id": "aa.poly.spec.root_vieta",
+                  "topic_id": "aa_poly",
+                  "stage_idx": 2,
+                  "code": "AA-1.3.1",
+                  "title": "多项式根、Vieta 定理、Lagrange 插值与复/实分解",
+                  "scope": "余数定理、代数基本定理、实系数共轭虚根成对、根与系数关系、Lagrange 插值公式",
+                  "typical_theorems": [
+                    "代数基本定理",
+                    "Vieta定理",
+                    "Lagrange插值公式"
+                  ]
+                },
+                {
+                  "kp_id": "aa.poly.spec.rational_roots",
+                  "topic_id": "aa_poly",
+                  "stage_idx": 2,
+                  "code": "AA-1.3.2",
+                  "title": "有理根检验与 Gauss 引理（本原多项式）",
+                  "scope": "有理根定理、Gauss 引理、Q[x] 与 Z[x] 可约等价、整系数多项式整值性与奇偶判别",
+                  "typical_theorems": [
+                    "有理根定理",
+                    "Gauss引理"
+                  ]
+                },
+                {
+                  "kp_id": "aa.poly.spec.eisenstein_irred",
+                  "topic_id": "aa_poly",
+                  "stage_idx": 2,
+                  "code": "AA-1.3.3",
+                  "title": "有理数域不可约性判别（Eisenstein/平移/模 p）",
+                  "scope": "Eisenstein 及广义判别法、平移/倒序变换、分圆多项式、Schur/Pólya 整点不可约证明",
+                  "typical_theorems": [
+                    "Eisenstein判别法",
+                    "分圆多项式"
+                  ]
+                },
+                {
+                  "kp_id": "aa.poly.spec.multivar_sym",
+                  "topic_id": "aa_poly",
+                  "stage_idx": 2,
+                  "code": "AA-1.3.4",
+                  "title": "多元多项式字典序与对称多项式基本定理",
+                  "scope": "初等对称多项式表出算法、Newton 幂和公式、三次/四次方程判别式",
+                  "typical_theorems": [
+                    "对称多项式基本定理",
+                    "Newton幂和公式"
+                  ]
+                },
+                {
+                  "kp_id": "aa.poly.spec.resultant",
+                  "topic_id": "aa_poly",
+                  "stage_idx": 2,
+                  "code": "AA-1.3.5",
+                  "title": "结式（Sylvester 行列式）与公共根/消元",
+                  "scope": "结式与公共根充要条件、判别式与结式联系、二元高次方程组消元",
+                  "typical_theorems": [
+                    "Sylvester结式",
+                    "判别式"
+                  ]
+                },
+                {
+                  "kp_id": "aa.poly.spec.poly_eq",
+                  "topic_id": "aa_poly",
+                  "stage_idx": 2,
+                  "code": "AA-1.3.6",
+                  "title": "多项式恒等式与函数方程（含根的模长分布）",
+                  "scope": "f(x^2)=f(x)f(x+1) 等多项式方程求解、多项式零点分布与系数构造",
+                  "typical_theorems": [
+                    "多项式函数方程",
+                    "无限多根推零多项式"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "order": 2,
+          "topic_id": "aa_det_sys",
+          "title": "行列式、线性相关性与线性方程组",
+          "subtitle": "排列逆序与 Laplace 展开 → 线性相关性替换定理 → Gauss 消元与解空间结构",
+          "stage_count": 3,
+          "kp_count": 9,
+          "stages": [
+            {
+              "stage_idx": 0,
+              "title": "行列式公理化定义、性质与降阶计算技巧",
+              "kp_count": 4,
+              "kps": [
+                {
+                  "kp_id": "aa.det.calc.def_perm",
+                  "topic_id": "aa_det_sys",
+                  "stage_idx": 0,
+                  "code": "AA-2.1.1",
+                  "title": "排列逆序数、行列式公理化定义与基本性质",
+                  "scope": "定义展开与逆序数、行/列多重线性与交替性、爪形/行和相等化三角基本计算",
+                  "typical_theorems": [
+                    "行列式定义",
+                    "行初等变换性质"
+                  ]
+                },
+                {
+                  "kp_id": "aa.det.calc.recur_tri",
+                  "topic_id": "aa_det_sys",
+                  "stage_idx": 0,
+                  "code": "AA-2.1.2",
+                  "title": "三对角/递推型行列式与数学归纳法",
+                  "scope": "按行/列展开建一阶/二阶线性递推关系、特征方程求解、拆行拆列法",
+                  "typical_theorems": [
+                    "行列式递推法",
+                    "拆行拆列法"
+                  ]
+                },
+                {
+                  "kp_id": "aa.det.calc.vandermonde_spec",
+                  "topic_id": "aa_det_sys",
+                  "stage_idx": 0,
+                  "code": "AA-2.1.3",
+                  "title": "Vandermonde、循环阵、Cauchy 与特殊构造行列式",
+                  "scope": "Vandermonde 及其缺行/加边变式、循环行列式、多项式根法与反对称行列式",
+                  "typical_theorems": [
+                    "Vandermonde行列式",
+                    "循环行列式",
+                    "Cauchy行列式"
+                  ]
+                },
+                {
+                  "kp_id": "aa.det.calc.laplace_border",
+                  "topic_id": "aa_det_sys",
+                  "stage_idx": 0,
+                  "code": "AA-2.1.4",
+                  "title": "Laplace 展开、代数余子式求和与加边升阶法",
+                  "scope": "代数余子式线性组合求和、加边升阶法、Laplace 按多行展开与行列式求导",
+                  "typical_theorems": [
+                    "Laplace展开定理",
+                    "加边升阶法"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 1,
+              "title": "向量线性相关性、替换定理与极大无关组秩",
+              "kp_count": 2,
+              "kps": [
+                {
+                  "kp_id": "aa.det.vec.lin_dep",
+                  "topic_id": "aa_det_sys",
+                  "stage_idx": 1,
+                  "code": "AA-2.2.1",
+                  "title": "向量组线性相关/无关判定与线性表出",
+                  "scope": "定义判定、部分与整体相关性、抽象向量/函数组线性无关性证明",
+                  "typical_theorems": [
+                    "线性相关性定义",
+                    "线性表出唯一性"
+                  ]
+                },
+                {
+                  "kp_id": "aa.det.vec.replace_rank",
+                  "topic_id": "aa_det_sys",
+                  "stage_idx": 1,
+                  "code": "AA-2.2.2",
+                  "title": "替换定理、向量组等价与极大线性无关组/秩",
+                  "scope": "Steinitz 替换定理、向量组秩与矩阵子式秩等价、求极大无关组与向量组并的秩",
+                  "typical_theorems": [
+                    "Steinitz替换定理",
+                    "向量组秩",
+                    "矩阵子式秩"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 2,
+              "title": "Cramer 法则与线性方程组解空间结构",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "aa.det.sys.cramer_exist",
+                  "topic_id": "aa_det_sys",
+                  "stage_idx": 2,
+                  "code": "AA-2.3.1",
+                  "title": "Cramer 法则与线性方程组有解判别",
+                  "scope": "Cramer 法则、Rouché-Capelli 增广矩阵秩判别、含参数方程组讨论",
+                  "typical_theorems": [
+                    "Cramer法则",
+                    "线性方程组有解判别定理"
+                  ]
+                },
+                {
+                  "kp_id": "aa.det.sys.sol_space",
+                  "topic_id": "aa_det_sys",
+                  "stage_idx": 2,
+                  "code": "AA-2.3.2",
+                  "title": "齐次/非齐次解空间结构、基础解系与同解问题",
+                  "scope": "解空间维数 n-r(A)、基础解系与通解、同解方程组充要条件与公共解",
+                  "typical_theorems": [
+                    "基础解系",
+                    "解空间维数定理",
+                    "同解方程组"
+                  ]
+                },
+                {
+                  "kp_id": "aa.det.sys.homog_app",
+                  "topic_id": "aa_det_sys",
+                  "stage_idx": 2,
+                  "code": "AA-2.3.3",
+                  "title": "利用线性方程组理论反证矩阵/向量命题",
+                  "scope": "齐次有非零解判奇异、Ax=0 与 A^TAx=0 同解推秩与正定性质、对角占优阵可逆",
+                  "typical_theorems": [
+                    "齐次非零解判别法",
+                    "严格对角占优定理"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "order": 3,
+          "topic_id": "aa_matrix",
+          "title": "矩阵代数、秩理论与分块初等变换",
+          "subtitle": "初等矩阵与逆/伴随代数 → 满秩分解与 Sylvester 秩不等式 → 分块打洞与 Schur 补",
+          "stage_count": 3,
+          "kp_count": 9,
+          "stages": [
+            {
+              "stage_idx": 0,
+              "title": "矩阵代数、特殊阵族与可逆/伴随阵",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "aa.mat.alg.ops_power",
+                  "topic_id": "aa_matrix",
+                  "stage_idx": 0,
+                  "code": "AA-3.1.1",
+                  "title": "矩阵乘法、幂次计算与可交换矩阵",
+                  "scope": "秩 1 矩阵幂、二项式拆分、上三角/幂零阵幂次、与对角阵或特定阵族可交换的矩阵刻画",
+                  "typical_theorems": [
+                    "矩阵乘法",
+                    "秩1矩阵幂",
+                    "可交换矩阵"
+                  ]
+                },
+                {
+                  "kp_id": "aa.mat.alg.trace_comm",
+                  "topic_id": "aa_matrix",
+                  "stage_idx": 0,
+                  "code": "AA-3.1.2",
+                  "title": "矩阵的迹、换位子 AB-BA 与特殊阵族代数结构",
+                  "scope": "tr(AB)=tr(BA)、AB-BA=I 不可解性、幂等/对合/幂零/对称/反对称矩阵的纯代数性质",
+                  "typical_theorems": [
+                    "矩阵的迹",
+                    "换位子",
+                    "幂等与幂零矩阵"
+                  ]
+                },
+                {
+                  "kp_id": "aa.mat.alg.inv_adj",
+                  "topic_id": "aa_matrix",
+                  "stage_idx": 0,
+                  "code": "AA-3.1.3",
+                  "title": "可逆矩阵判定、逆矩阵求法与伴随矩阵 A*",
+                  "scope": "初等变换求逆、Sherman-Morrison 秩 1 修正逆、伴随矩阵行列式/秩/逆/特征值与矩阵方程",
+                  "typical_theorems": [
+                    "逆矩阵",
+                    "伴随矩阵",
+                    "Sherman-Morrison公式"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 1,
+              "title": "矩阵秩不等式、满秩分解与等价标准形",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "aa.mat.rank.basic_ineq",
+                  "topic_id": "aa_matrix",
+                  "stage_idx": 1,
+                  "code": "AA-3.2.1",
+                  "title": "经典矩阵秩不等式（Sylvester/Frobenius/和差秩）",
+                  "scope": "r(A+B)<=r(A)+r(B)、r(AB)<=min、Sylvester 与 Frobenius 不等式、幂等阵 r(A)=tr(A)",
+                  "typical_theorems": [
+                    "Sylvester秩不等式",
+                    "Frobenius秩不等式",
+                    "和差秩不等式"
+                  ]
+                },
+                {
+                  "kp_id": "aa.mat.rank.full_rank_decomp",
+                  "topic_id": "aa_matrix",
+                  "stage_idx": 1,
+                  "code": "AA-3.2.2",
+                  "title": "满秩分解、秩 1 分解与矩阵相抵（等价）标准形",
+                  "scope": "A=PQ 满秩分解、PAQ=diag(I_r,0) 等价标准形、相抵不变量、分解为可逆×幂等矩阵",
+                  "typical_theorems": [
+                    "满秩分解",
+                    "相抵标准形"
+                  ]
+                },
+                {
+                  "kp_id": "aa.mat.rank.rank_eq",
+                  "topic_id": "aa_matrix",
+                  "stage_idx": 1,
+                  "code": "AA-3.2.3",
+                  "title": "深层秩等式与核/像维数联动证明",
+                  "scope": "r(A^2)=r(A)、r(A)+r(I-A)=n、r(AB)=r(B) 及互素多项式秩和等式",
+                  "typical_theorems": [
+                    "秩等式刻画",
+                    "互素多项式秩和定理"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 2,
+              "title": "分块矩阵初等变换、打洞原理与 Schur 补",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "aa.mat.blk.elem_hole",
+                  "topic_id": "aa_matrix",
+                  "stage_idx": 2,
+                  "code": "AA-3.3.1",
+                  "title": "分块初等变换、打洞原理与降阶公式",
+                  "scope": "分块消元求行列式/逆矩阵、Sylvester 行列式恒等式 det(I+AB)=det(I+BA)",
+                  "typical_theorems": [
+                    "分块初等变换",
+                    "打洞降阶公式",
+                    "Sylvester行列式恒等式"
+                  ]
+                },
+                {
+                  "kp_id": "aa.mat.blk.schur_rank",
+                  "topic_id": "aa_matrix",
+                  "stage_idx": 2,
+                  "code": "AA-3.3.2",
+                  "title": "Schur 补公式与分块矩阵秩/可逆性定理",
+                  "scope": "Schur 补行列式与秩公式、三角分块矩阵秩估计、加边对称矩阵可逆/秩条件",
+                  "typical_theorems": [
+                    "Schur补公式",
+                    "分块矩阵秩公式"
+                  ]
+                },
+                {
+                  "kp_id": "aa.mat.blk.kronecker_spec",
+                  "topic_id": "aa_matrix",
+                  "stage_idx": 2,
+                  "code": "AA-3.3.3",
+                  "title": "Kronecker 积、摄动法（A+εI）与 Binet-Cauchy 公式",
+                  "scope": "Kronecker 积行列式/秩/特征值、利用 A+εI 连续摄动推广矩阵恒等式、Binet-Cauchy 应用",
+                  "typical_theorems": [
+                    "Kronecker积",
+                    "矩阵摄动法",
+                    "Binet-Cauchy公式"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "order": 4,
+          "topic_id": "aa_space_map",
+          "title": "线性空间、直和同构与线性变换结构",
+          "subtitle": "基/维数/坐标同构 → 子空间和交与直和分解 → 线性映射核值域与对偶空间",
+          "stage_count": 3,
+          "kp_count": 9,
+          "stages": [
+            {
+              "stage_idx": 0,
+              "title": "线性空间公理、基变换与同构",
+              "kp_count": 2,
+              "kps": [
+                {
+                  "kp_id": "aa.spc.base.axiom_dim",
+                  "topic_id": "aa_space_map",
+                  "stage_idx": 0,
+                  "code": "AA-4.1.1",
+                  "title": "线性空间公理验证、基、维数与坐标",
+                  "scope": "抽象空间（多项式/矩阵/域扩张/函数空间）基与维数求法、基扩充定理",
+                  "typical_theorems": [
+                    "线性空间公理",
+                    "基与维数",
+                    "基扩充定理"
+                  ]
+                },
+                {
+                  "kp_id": "aa.spc.base.trans_isom",
+                  "topic_id": "aa_space_map",
+                  "stage_idx": 0,
+                  "code": "AA-4.1.2",
+                  "title": "基变换过渡矩阵、坐标变换与线性空间同构",
+                  "scope": "过渡矩阵与坐标变换公式、同维有限维空间同构及其转化应用",
+                  "typical_theorems": [
+                    "过渡矩阵",
+                    "线性空间同构定理"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 1,
+              "title": "子空间和交维数公式与直和分解",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "aa.spc.sub.sum_inter",
+                  "topic_id": "aa_space_map",
+                  "stage_idx": 1,
+                  "code": "AA-4.2.1",
+                  "title": "子空间判定、生成子空间与 Grassmann 维数公式",
+                  "scope": "子空间交与和的基/维数求法、Grassmann 维数公式及三子空间维数恒等式、真子空间不覆盖全空间",
+                  "typical_theorems": [
+                    "子空间判定",
+                    "Grassmann维数公式",
+                    "子空间覆盖引理"
+                  ]
+                },
+                {
+                  "kp_id": "aa.spc.sub.direct_sum",
+                  "topic_id": "aa_space_map",
+                  "stage_idx": 1,
+                  "code": "AA-4.2.2",
+                  "title": "多子空间直和等价刻画与公共补子空间",
+                  "scope": "直和五种等价条件、补子空间与等维子空间公共补子空间存在性",
+                  "typical_theorems": [
+                    "直和等价条件",
+                    "补子空间"
+                  ]
+                },
+                {
+                  "kp_id": "aa.spc.sub.quotient_cover",
+                  "topic_id": "aa_space_map",
+                  "stage_idx": 1,
+                  "code": "AA-4.2.3",
+                  "title": "商空间与子空间链结构",
+                  "scope": "商空间定义与维数公式 dim(V/W)=dim V-dim W、商空间诱导变换与子空间链计数",
+                  "typical_theorems": [
+                    "商空间",
+                    "商空间维数公式"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 2,
+              "title": "线性映射矩阵表示、核值域与对偶空间",
+              "kp_count": 4,
+              "kps": [
+                {
+                  "kp_id": "aa.spc.map.matrix_rep",
+                  "topic_id": "aa_space_map",
+                  "stage_idx": 2,
+                  "code": "AA-4.3.1",
+                  "title": "线性变换/映射定义、运算与基下矩阵表示",
+                  "scope": "线性变换判定、不同基下相似关系、Hom(U,V) 维数与左右乘线性变换",
+                  "typical_theorems": [
+                    "线性变换矩阵表示",
+                    "基下相似变换"
+                  ]
+                },
+                {
+                  "kp_id": "aa.spc.map.ker_im_rank",
+                  "topic_id": "aa_space_map",
+                  "stage_idx": 2,
+                  "code": "AA-4.3.2",
+                  "title": "核空间、值域、Rank-Nullity 维数定理与 Fitting 分解",
+                  "scope": "dim ker A + dim im A = dim V、复合映射核维数公式、ker A^k / im A^k 稳定链与 Fitting 分解",
+                  "typical_theorems": [
+                    "Rank-Nullity维数定理",
+                    "Fitting分解"
+                  ]
+                },
+                {
+                  "kp_id": "aa.spc.map.proj_idemp",
+                  "topic_id": "aa_space_map",
+                  "stage_idx": 2,
+                  "code": "AA-4.3.3",
+                  "title": "投影变换（幂等算子）与直和分解对应",
+                  "scope": "P^2=P <=> V=ker P ⊕ im P、多投影分解与对合算子",
+                  "typical_theorems": [
+                    "投影算子",
+                    "幂等直和分解"
+                  ]
+                },
+                {
+                  "kp_id": "aa.spc.map.dual_space",
+                  "topic_id": "aa_space_map",
+                  "stage_idx": 2,
+                  "code": "AA-4.3.4",
+                  "title": "线性函数、对偶空间、对偶基与零化子",
+                  "scope": "对偶基及过渡关系、二次对偶自然同构、零化子维数公式 dim W^0 = n - dim W、对偶映射 A*",
+                  "typical_theorems": [
+                    "对偶空间",
+                    "对偶基",
+                    "零化子维数公式"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "order": 5,
+          "topic_id": "aa_jordan_spec",
+          "title": "特征值、最小多项式、λ-矩阵与标准形",
+          "subtitle": "特征谱与可对角化 → 不变子空间与最小多项式 → λ-矩阵 Smith/Jordan/有理标准形统一",
+          "stage_count": 3,
+          "kp_count": 11,
+          "stages": [
+            {
+              "stage_idx": 0,
+              "title": "特征值、特征向量与相似对角化判别",
+              "kp_count": 4,
+              "kps": [
+                {
+                  "kp_id": "aa.jord.eig.char_poly",
+                  "topic_id": "aa_jordan_spec",
+                  "stage_idx": 0,
+                  "code": "AA-5.1.1",
+                  "title": "特征多项式、特征值/向量计算与相似不变量",
+                  "scope": "特征值/向量求法、tr/det 与特征值关系、f(A) 特征值、AB 与 BA 特征多项式关系、互异特征值向量无关",
+                  "typical_theorems": [
+                    "特征多项式",
+                    "相似不变量",
+                    "AB与BA特征多项式"
+                  ]
+                },
+                {
+                  "kp_id": "aa.jord.eig.diag_crit",
+                  "topic_id": "aa_jordan_spec",
+                  "stage_idx": 0,
+                  "code": "AA-5.1.2",
+                  "title": "相似对角化充要条件与对角化计算",
+                  "scope": "几何重数=代数重数、最小多项式无重根、具体求 P 使 P^{-1}AP=Λ、含参可对角化条件",
+                  "typical_theorems": [
+                    "相似对角化充要条件",
+                    "特征子空间"
+                  ]
+                },
+                {
+                  "kp_id": "aa.jord.eig.sim_diag_comm",
+                  "topic_id": "aa_jordan_spec",
+                  "stage_idx": 0,
+                  "code": "AA-5.1.3",
+                  "title": "同时相似对角化、同时上三角化与 Schur 三角化",
+                  "scope": "可交换可对角化族的同时对角化、复空间可交换矩阵公共特征向量与同时上三角化",
+                  "typical_theorems": [
+                    "同时对角化定理",
+                    "同时上三角化",
+                    "Schur三角化"
+                  ]
+                },
+                {
+                  "kp_id": "aa.jord.eig.special_eig",
+                  "topic_id": "aa_jordan_spec",
+                  "stage_idx": 0,
+                  "code": "AA-5.1.4",
+                  "title": "特殊阵族与 Sylvester 算子（AX-XB）的谱结构",
+                  "scope": "幂零/幂等/周期/整矩阵/伴随阵特征值、Sylvester 算子 X->AX-XB 的特征值与可逆/解秩",
+                  "typical_theorems": [
+                    "Sylvester算子谱",
+                    "周期与整矩阵特征值"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 1,
+              "title": "不变子空间、核空间分解与最小多项式",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "aa.jord.min.cayley_minpoly",
+                  "topic_id": "aa_jordan_spec",
+                  "stage_idx": 1,
+                  "code": "AA-5.2.1",
+                  "title": "Cayley-Hamilton 定理与最小多项式性质/计算",
+                  "scope": "C-H 降次求逆/幂、最小多项式整除化零多项式、与特征多项式同素因式、扩域不变性",
+                  "typical_theorems": [
+                    "Cayley-Hamilton定理",
+                    "最小多项式"
+                  ]
+                },
+                {
+                  "kp_id": "aa.jord.min.inv_subspace",
+                  "topic_id": "aa_jordan_spec",
+                  "stage_idx": 1,
+                  "code": "AA-5.2.2",
+                  "title": "不变子空间、根子空间（准素）分解与限制算子",
+                  "scope": "核/像构造不变子空间、互素多项式核分解 V=⊕ker p_i(A)^{e_i}、实空间必有 1/2 维不变子空间",
+                  "typical_theorems": [
+                    "不变子空间",
+                    "准素分解定理",
+                    "实空间1或2维不变子空间"
+                  ]
+                },
+                {
+                  "kp_id": "aa.jord.min.cyclic_sub",
+                  "topic_id": "aa_jordan_spec",
+                  "stage_idx": 1,
+                  "code": "AA-5.2.3",
+                  "title": "循环子空间、循环变换与极小不变子空间",
+                  "scope": "循环向量与最小多项式=特征多项式充要条件、循环变换中心化子为多项式、极小不变子空间",
+                  "typical_theorems": [
+                    "循环子空间",
+                    "循环变换定理"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 2,
+              "title": "λ-矩阵 Smith 标准形、循环分解与中心化子",
+              "kp_count": 4,
+              "kps": [
+                {
+                  "kp_id": "aa.jord.lam.smith_inv",
+                  "topic_id": "aa_jordan_spec",
+                  "stage_idx": 2,
+                  "code": "AA-5.3.1",
+                  "title": "λ-矩阵初等变换、Smith 标准形与不变因子",
+                  "scope": "求 Smith 标准形、行列式因子与不变因子互推、λI-A 等价与矩阵相似充要条件（含扩域相似不变性）",
+                  "typical_theorems": [
+                    "Smith标准形",
+                    "不变因子",
+                    "矩阵相似充要条件"
+                  ]
+                },
+                {
+                  "kp_id": "aa.jord.lam.elem_jordan",
+                  "topic_id": "aa_jordan_spec",
+                  "stage_idx": 2,
+                  "code": "AA-5.3.2",
+                  "title": "初等因子与 Jordan 标准形计算及相似判定",
+                  "scope": "由初等因子或 rank(A-λI)^k 定 Jordan 块结构、求 Jordan 过渡矩阵、复矩阵相似判定",
+                  "typical_theorems": [
+                    "初等因子",
+                    "Jordan标准形定理",
+                    "秩差定Jordan块"
+                  ]
+                },
+                {
+                  "kp_id": "aa.jord.lam.jordan_app",
+                  "topic_id": "aa_jordan_spec",
+                  "stage_idx": 2,
+                  "code": "AA-5.3.3",
+                  "title": "Jordan 标准形的理论应用（矩阵幂、开方、转置相似）",
+                  "scope": "A~A^T、矩阵幂次极限与谱半径、矩阵开方/平方根充要条件、幂零阵 Jordan 块结构分析",
+                  "typical_theorems": [
+                    "矩阵与转置相似",
+                    "矩阵开方定理",
+                    "谱半径"
+                  ]
+                },
+                {
+                  "kp_id": "aa.jord.lam.rational_central",
+                  "topic_id": "aa_jordan_spec",
+                  "stage_idx": 2,
+                  "code": "AA-5.3.4",
+                  "title": "有理标准形（Frobenius）、几何循环分解与中心化子",
+                  "scope": "一般数域有理标准形与友矩阵、附录四循环分解、中心化子空间 C(A) 的维数公式与下界 >=n",
+                  "typical_theorems": [
+                    "有理标准形",
+                    "Frobenius友矩阵",
+                    "中心化子维数定理"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "order": 6,
+          "topic_id": "aa_euclid_quad",
+          "title": "内积空间、二次型与双线性辛空间",
+          "subtitle": "二次型合同惯性与正定 → 内积度量与正交镜像分解 → 实对称/酉正规谱定理与辛空间",
+          "stage_count": 3,
+          "kp_count": 11,
+          "stages": [
+            {
+              "stage_idx": 0,
+              "title": "二次型合同标准形、惯性定理与正定判定",
+              "kp_count": 4,
+              "kps": [
+                {
+                  "kp_id": "aa.euq.quad.congruence_std",
+                  "topic_id": "aa_euclid_quad",
+                  "stage_idx": 0,
+                  "code": "AA-6.1.1",
+                  "title": "二次型矩阵表示、配方法与合同标准形",
+                  "scope": "Lagrange 配方法、初等合同变换化对角、复/实对称矩阵合同判定与反对称阵合同标准形",
+                  "typical_theorems": [
+                    "二次型矩阵",
+                    "Lagrange配方法",
+                    "合同标准形"
+                  ]
+                },
+                {
+                  "kp_id": "aa.euq.quad.inertia",
+                  "topic_id": "aa_euclid_quad",
+                  "stage_idx": 0,
+                  "code": "AA-6.1.2",
+                  "title": "规范形与 Sylvester 惯性定理",
+                  "scope": "正负惯性指数与符号差不变量、维数反证惯性指数、最大各向同性/零化子空间维数",
+                  "typical_theorems": [
+                    "Sylvester惯性定理",
+                    "正负惯性指数"
+                  ]
+                },
+                {
+                  "kp_id": "aa.euq.quad.pos_def_crit",
+                  "topic_id": "aa_euclid_quad",
+                  "stage_idx": 0,
+                  "code": "AA-6.1.3",
+                  "title": "正定与半正定二次型/矩阵的等价刻画",
+                  "scope": "Sylvester 顺序主子式、合同于 I、Cholesky 分解 A=C^TC、特征值全正、半正定一切主子式>=0 与 A=B^TB",
+                  "typical_theorems": [
+                    "Sylvester正定判别法",
+                    "Cholesky分解",
+                    "半正定主子式准则"
+                  ]
+                },
+                {
+                  "kp_id": "aa.euq.quad.pos_def_ineq",
+                  "topic_id": "aa_euclid_quad",
+                  "stage_idx": 0,
+                  "code": "AA-6.1.4",
+                  "title": "正定矩阵不等式与同时合同对角化",
+                  "scope": "Hadamard/Fischer/Oppenheim 行列式不等式、正定阵平方根、一正定一对称同时合同对角化、Hilbert 阵正定",
+                  "typical_theorems": [
+                    "Hadamard不等式",
+                    "Fischer不等式",
+                    "同时合同对角化"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 1,
+              "title": "欧氏内积、Schmidt 正交与 Cartan 反射分解",
+              "kp_count": 3,
+              "kps": [
+                {
+                  "kp_id": "aa.euq.euc.inner_schmidt",
+                  "topic_id": "aa_euclid_quad",
+                  "stage_idx": 1,
+                  "code": "AA-6.2.1",
+                  "title": "欧氏内积公理、Cauchy-Schwarz、Gram 矩阵与 Schmidt 正交化",
+                  "scope": "内积验证与度量矩阵正定、Cauchy-Schwarz 与三角不等式、Gram 行列式、Schmidt 正交化与 QR 分解",
+                  "typical_theorems": [
+                    "Cauchy-Schwarz不等式",
+                    "Gram矩阵",
+                    "Gram-Schmidt正交化",
+                    "QR分解"
+                  ]
+                },
+                {
+                  "kp_id": "aa.euq.euc.orth_comp_dist",
+                  "topic_id": "aa_euclid_quad",
+                  "stage_idx": 1,
+                  "code": "AA-6.2.2",
+                  "title": "正交补空间、正交投影、距离与最小二乘法",
+                  "scope": "V=W⊕W^⊥、点到子空间最短距离、超定方程组最小二乘解 A^TAx=A^Tb",
+                  "typical_theorems": [
+                    "正交补分解",
+                    "最佳逼近定理",
+                    "最小二乘法"
+                  ]
+                },
+                {
+                  "kp_id": "aa.euq.euc.orth_trans",
+                  "topic_id": "aa_euclid_quad",
+                  "stage_idx": 1,
+                  "code": "AA-6.2.3",
+                  "title": "正交变换、正交矩阵、Householder 反射与 Cartan 分解",
+                  "scope": "保内积/保长等价刻画、正交阵标准形（旋转+反射）、Householder 镜像反射与 Cartan 反射分解",
+                  "typical_theorems": [
+                    "正交变换等价刻画",
+                    "正交阵标准形",
+                    "Householder反射",
+                    "Cartan分解"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage_idx": 2,
+              "title": "实对称谱定理、酉正规算子与双线性辛空间",
+              "kp_count": 4,
+              "kps": [
+                {
+                  "kp_id": "aa.euq.spec.sym_spectral",
+                  "topic_id": "aa_euclid_quad",
+                  "stage_idx": 2,
+                  "code": "AA-6.3.1",
+                  "title": "实对称矩阵/对称变换的正交对角化与谱定理",
+                  "scope": "实对称阵实特征值与不同特征空间正交、正交对角化求法、Rayleigh 商、Weyl/Courant-Fischer 特征值不等式",
+                  "typical_theorems": [
+                    "实对称谱定理",
+                    "Rayleigh商",
+                    "Courant-Fischer极小极大定理",
+                    "Weyl不等式"
+                  ]
+                },
+                {
+                  "kp_id": "aa.euq.spec.svd_polar_skew",
+                  "topic_id": "aa_euclid_quad",
+                  "stage_idx": 2,
+                  "code": "AA-6.3.2",
+                  "title": "奇异值分解（SVD）、极分解与实反对称阵正交标准形",
+                  "scope": "任意矩阵 SVD、极分解 A=QP 及其唯一性、实反对称阵偶数秩与 2×2 块正交标准形",
+                  "typical_theorems": [
+                    "奇异值分解SVD",
+                    "极分解定理",
+                    "实反对称阵正交标准形"
+                  ]
+                },
+                {
+                  "kp_id": "aa.euq.spec.unitary_normal",
+                  "topic_id": "aa_euclid_quad",
+                  "stage_idx": 2,
+                  "code": "AA-6.3.3",
+                  "title": "酉空间与 Hermite/酉/正规变换谱定理",
+                  "scope": "酉内积与伴随变换、Hermite/反 Hermite/酉/正规算子的酉对角化充要条件与谱分解",
+                  "typical_theorems": [
+                    "Hermite矩阵谱定理",
+                    "正规变换谱定理",
+                    "酉对角化"
+                  ]
+                },
+                {
+                  "kp_id": "aa.euq.spec.bilinear_symplectic",
+                  "topic_id": "aa_euclid_quad",
+                  "stage_idx": 2,
+                  "code": "AA-6.3.4",
+                  "title": "双线性函数、相合矩阵与辛空间标准形",
+                  "scope": "一般双线性函数矩阵表示与相合、非退化双线性函数、反对称双线性函数与辛基标准形",
+                  "typical_theorems": [
+                    "双线性函数矩阵",
+                    "辛空间标准形"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

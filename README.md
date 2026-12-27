@@ -6,13 +6,13 @@
 
 | 目录 / 文件 | 说明 | 详细文档 |
 | :--- | :--- | :--- |
-| `fused_math_app/` | 100% 离线交互式学习与刷题工作台（Apple Liquid Glass 液态玻璃视觉层与磨砂强度调节、纯 Web Audio 水晶音效、本地 KaTeX 0.16.9、统一 Store 与模块化 UI/CSS、SRS 间隔重复、全局等级与六维雷达、全文检索、A4 打印、桌面启动器与亚丝娜攻略搭档/错因档案） | [fused_math_app/README.md](fused_math_app/README.md) |
-| `fused_knowledge_base/` | 双科 35 篇（112 小节、已固化为 SSOT `schema v2.0.0` 共 3,863 条规范化条目：数分 2,746 条 + 高代 1,117 条）融合知识库 Markdown 与 JSON 单一数据源 | [fused_knowledge_base/README.md](fused_knowledge_base/README.md) |
-| `study_derivatives/` | 衍生学习资料：Anki 速记卡包（`.apkg` / `.txt`）、定理证明依赖图谱、高频反例速查与全库勘误报告 | [全库核对与勘误报告.md](study_derivatives/全库核对与勘误报告.md) |
+| `fused_math_app/` | 100% 离线交互式学习与刷题工作台（Apple Liquid Glass 液态玻璃视觉层、双尺度原子因果图谱、多证法胶囊切换、三级考点树与 `L1–L5` 母题/变式阶梯刷题、多书符号速查、本地 KaTeX 0.16.9、SRS 间隔重复、六维战力雷达、桌面只读 `/api/kb/*` Agent 接口与亚丝娜攻略搭档/错因档案） | [fused_math_app/README.md](fused_math_app/README.md) |
+| `fused_knowledge_base/` | 双科 35 篇（112 小节、SSOT 共 3,897 个原子节点：954 条理论节点 + 2,943 道题目节点，含 2,691 条无环依赖边、32 条反例证伪边、`spec_v3/` 三级考点树与统一符号注册表及 `llms.txt`）融合知识库 Markdown 与 JSON 单一数据源 | [fused_knowledge_base/README.md](fused_knowledge_base/README.md) |
+| `study_derivatives/` | 衍生学习资料：Anki 速记卡包（`.apkg` / `.txt`）、定理证明依赖图谱、高频反例速查、题库分层/跨书融合审阅报告与全库勘误报告 | [全库核对与勘误报告.md](study_derivatives/全库核对与勘误报告.md) |
 | `规划与目录索引/` | `Column plan 2028` 离线 184 天规划工作台（`2028.html`）、原书 PDF 目录索引与按需切页渲染脚本 | [PDF_目录总索引.md](规划与目录索引/PDF_目录总索引.md) |
 | `演示视频与壁纸素材/` | 最新 `v4.2` 全功能演示视频（`Column_math_v4.2_全功能演示.mp4`） | [Column_math_v4.2_全功能演示.mp4](演示视频与壁纸素材/演示视频/Column_math_v4.2_全功能演示.mp4) |
 | `启动 Column math.vbs` | Windows 一键静默启动 `fused_math_app/launcher.py` 原生桌面窗口 | — |
-| `CHANGELOG.md` | 版本迭代与更新日志（最新：`v4.6.0` Apple Liquid Glass 液态玻璃视觉层、亚丝娜攻略搭档与纯 Web Audio 水晶音效） | [CHANGELOG.md](CHANGELOG.md) |
+| `CHANGELOG.md` | 版本迭代与更新日志（最新：`v4.7.0` Math 2.0 原子级因果图谱、多证法胶囊解耦、SSOT v3.0.0 三级考点题库架构、多书符号注册表与 Agent 检索层） | [CHANGELOG.md](CHANGELOG.md) |
 
 > 注：原书版权 PDF（`原书PDF资料/`）、讲义 OCR 全文（`讲义Markdown全文/`）、早期单科应用（`早期单科应用/`）以及个人进度、AI 接口密钥与浏览器缓存（`fused_math_app/user_data/`）已通过 `.gitignore` 排除，不纳入 Git 版本控制；前端全部离线静态资源（KaTeX 0.16.9 与字体、`data_ma.js`、`data_aa.js`、`data_graph.js`、SAO 字体/壁纸/开机音画，界面交互采用纯 Web Audio 实时合成水晶音效）均已随仓库提供，克隆后即可直接开箱复现。
 
@@ -44,6 +44,8 @@
 当上游 `fused_knowledge_base/` 更新后，可在项目根目录运行标准库构建与验收脚本完整重建前端包与衍生资料：
 
 ```powershell
+python fused_math_app/tools/enrich_math2_ssot.py
+python fused_math_app/tools/sync_kb_markdown.py
 python fused_math_app/build_app_data.py
 python study_derivatives/build_derivatives.py
 python study_derivatives/verify_derivatives.py

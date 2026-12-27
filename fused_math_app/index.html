@@ -13,13 +13,144 @@
   <!-- 100% 本地离线 KaTeX 0.16.9 -->
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
   <script src="vendor/katex/katex.min.js"></script>
-  <link rel="stylesheet" href="css/base.css?v=1">
-  <link rel="stylesheet" href="css/layout.css?v=1">
-  <link rel="stylesheet" href="css/components.css?v=2">
-  <link rel="stylesheet" href="css/sao.css?v=1">
+  <link rel="stylesheet" href="css/base.css?v=2">
+  <link rel="stylesheet" href="css/layout.css?v=3">
+  <link rel="stylesheet" href="css/components.css?v=4">
+  <link rel="stylesheet" href="css/sao.css?v=3">
   <link rel="stylesheet" href="tutor_panel.css?v=2">
-  <link rel="stylesheet" href="css/glass_theme.css?v=4">
-  <link rel="stylesheet" href="css/print.css?v=1">
+  <link rel="stylesheet" href="css/glass_theme.css?v=6">
+  <link rel="stylesheet" href="css/print.css?v=2">
+  <script>
+    /* 全局心跳保活与防白屏崩溃兜底 */
+    (function () {
+      var isLocalHttp = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(window.location.origin || "");
+      function sendHeartbeat() {
+        if (!isLocalHttp) return;
+        try {
+          fetch("/api/heartbeat", { method: "GET", cache: "no-store" }).catch(function () {});
+        } catch (e) {}
+      }
+      if (isLocalHttp) {
+        sendHeartbeat();
+        setInterval(sendHeartbeat, 4000);
+        document.addEventListener("visibilitychange", function () {
+          if (!document.hidden) sendHeartbeat();
+        });
+      }
+
+      function unlockStuckOverlays() {
+        try {
+          document.documentElement.classList.remove("boot-playing");
+          if (document.body) document.body.classList.remove("sao-locked");
+          var bootOv = document.getElementById("bootOverlay");
+          if (bootOv) { bootOv.classList.add("is-hidden"); bootOv.setAttribute("aria-hidden", "true"); }
+          var portalOv = document.getElementById("saoPortalOverlay");
+          if (portalOv && (portalOv.classList.contains("is-leaving") || portalOv.classList.contains("is-teleporting"))) {
+            portalOv.classList.add("is-hidden");
+            portalOv.classList.remove("is-open", "is-leaving", "is-teleporting");
+            portalOv.setAttribute("aria-hidden", "true");
+          }
+        } catch (e) {}
+      }
+
+      function postClientLog(type, message, stack) {
+        if (!isLocalHttp) return;
+        try {
+          fetch("/api/client_log", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ type: type, message: String(message || ""), stack: String(stack || "").slice(0, 2000) })
+          }).catch(function () {});
+        } catch (e) {}
+      }
+
+      var fatalShown = false;
+      function showRecoveryBanner(title, detail) {
+        unlockStuckOverlays();
+        if (fatalShown || !document.body) return;
+        fatalShown = true;
+        var bar = document.createElement("div");
+        bar.id = "cmFatalRecoveryBar";
+        bar.style.cssText = "position:fixed;left:16px;right:16px;bottom:16px;z-index:2147483647;background:#1f2937;color:#f9fafb;border:1px solid #ef4444;border-radius:10px;padding:12px 16px;font:13px/1.5 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:space-between;gap:12px;";
+        var txt = document.createElement("div");
+        txt.style.cssText = "min-width:0;overflow:hidden;text-overflow:ellipsis;";
+        txt.textContent = "Column math 检测到异常（已自动解除遮罩防止白屏）：" + title + (detail ? " — " + detail : "");
+        var actions = document.createElement("div");
+        actions.style.cssText = "display:flex;gap:8px;flex-shrink:0;";
+        var reloadBtn = document.createElement("button");
+        reloadBtn.type = "button";
+        reloadBtn.textContent = "跳过动画刷新";
+        reloadBtn.style.cssText = "background:#3b82f6;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:12px;";
+        reloadBtn.onclick = function () { window.location.search = "?noboot=1&noportal=1"; };
+        var closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.textContent = "关闭";
+        closeBtn.style.cssText = "background:transparent;color:#d1d5db;border:1px solid #4b5563;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:12px;";
+        closeBtn.onclick = function () { bar.remove(); fatalShown = false; };
+        actions.appendChild(reloadBtn);
+        actions.appendChild(closeBtn);
+        bar.appendChild(txt);
+        bar.appendChild(actions);
+        document.body.appendChild(bar);
+      }
+
+      window.__cmReportFatalError = function (title, err) {
+        var msg = err && err.message ? err.message : String(err || "");
+        var stk = err && err.stack ? err.stack : "";
+        postClientLog("fatal", title + ": " + msg, stk);
+        showRecoveryBanner(title, msg);
+      };
+
+      window.addEventListener("error", function (ev) {
+        var msg = (ev && ev.message) || "脚本加载或运行异常";
+        var stk = ev && ev.error && ev.error.stack ? ev.error.stack : (ev && ev.filename ? ev.filename + ":" + ev.lineno : "");
+        postClientLog("error", msg, stk);
+        if (document.body && (document.body.classList.contains("sao-locked") || document.documentElement.classList.contains("boot-playing"))) {
+          showRecoveryBanner("启动异常", msg);
+        }
+      });
+
+      window.addEventListener("unhandledrejection", function (ev) {
+        var reason = ev && ev.reason;
+        var msg = reason && reason.message ? reason.message : String(reason || "Promise 异常");
+        var stk = reason && reason.stack ? reason.stack : "";
+        postClientLog("unhandledrejection", msg, stk);
+        if (document.body && (document.body.classList.contains("sao-locked") || document.documentElement.classList.contains("boot-playing"))) {
+          showRecoveryBanner("异步加载异常", msg);
+        }
+      });
+
+      /* 快滑防白屏护盾：滚动期间临时冻结浮动毛玻璃，避免 Edge GPU 瓦片光栅化饥饿 */
+      var scrollGuardTimer = 0;
+      document.addEventListener("scroll", function (ev) {
+        var tgt = ev && ev.target;
+        if (!tgt || !tgt.classList) return;
+        if (!tgt.classList.contains("content-scroll") && !tgt.classList.contains("hub-spire-scroll")) return;
+        if (!document.documentElement.classList.contains("is-scrolling")) {
+          document.documentElement.classList.add("is-scrolling");
+        }
+        if (scrollGuardTimer) clearTimeout(scrollGuardTimer);
+        scrollGuardTimer = setTimeout(function () {
+          scrollGuardTimer = 0;
+          document.documentElement.classList.remove("is-scrolling");
+        }, 150);
+      }, { capture: true, passive: true });
+
+      /* 死锁自愈：若 10 秒后既无开机动画也无过场门户可见，但 body 仍被 sao-locked 锁死，自动解锁 */
+      setTimeout(function () {
+        try {
+          if (!document.body || !document.body.classList.contains("sao-locked")) return;
+          var bootOv = document.getElementById("bootOverlay");
+          var portalOv = document.getElementById("saoPortalOverlay");
+          var bootHidden = !bootOv || bootOv.classList.contains("is-hidden");
+          var portalHidden = !portalOv || portalOv.classList.contains("is-hidden") || !portalOv.classList.contains("is-open");
+          if (bootHidden && portalHidden) {
+            unlockStuckOverlays();
+          }
+        } catch (e) {}
+      }, 10000);
+    })();
+  </script>
 </head>
 <body class="has-wallpaper sao-locked">
   <!-- ==================== Column math 沉浸式开机动画遮罩 ==================== -->
@@ -249,7 +380,7 @@
           <span class="sao-orb-dot" id="railQueueDot" style="display:none;"></span>
         </button>
 
-        <button type="button" class="sao-orb-btn" id="railFilterBtn" data-rail-panel="railPanelFilter" data-rail-label="FLT // 检索筛选 (/)" title="检索与多维筛选 (/)">
+        <button type="button" class="sao-orb-btn" id="railFilterBtn" data-rail-panel="railPanelFilter" data-rail-label="FLT // 搜索筛选 (/)" title="搜索与筛选 (/)">
           <span class="sao-orb-ring"></span>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
             <circle cx="10.5" cy="10.5" r="5.5"/>
@@ -363,12 +494,12 @@
           </div>
         </section>
 
-        <!-- 级联板 3：检索与多维筛选 -->
-        <section class="sao-cascade-panel sao-cascade-wide" id="railPanelFilter" aria-label="检索与多维筛选">
+        <!-- 级联板 3：搜索与筛选 -->
+        <section class="sao-cascade-panel sao-cascade-wide" id="railPanelFilter" aria-label="搜索与筛选">
           <div class="sao-win-head">
             <span class="sao-win-tag">MENU // 03</span>
-            <span class="sao-win-title">检索与多维筛选</span>
-            <button type="button" class="sao-win-mini-btn" id="resetPopoverFiltersBtn">RESET</button>
+            <span class="sao-win-title">搜索与筛选</span>
+            <button type="button" class="sao-win-mini-btn" id="resetPopoverFiltersBtn">重置</button>
           </div>
           <div class="sao-win-body">
             <div class="search-box">
@@ -377,7 +508,7 @@
                 type="text"
                 id="searchInput"
                 class="search-input"
-                placeholder="检索定理、题号、公式 (/)"
+                placeholder="搜索定理、题号、公式 (/)"
                 autocomplete="off"
               >
               <button type="button" class="search-clear-btn" id="searchClearBtn" title="清空搜索">×</button>
@@ -391,7 +522,7 @@
               <div class="popover-pills" id="typePillsContainer"></div>
             </div>
             <div class="popover-group" id="tierFilterSection">
-              <div class="popover-label">精刷范围</div>
+              <div class="popover-label">题库范围</div>
               <div class="popover-pills" id="tierPillsContainer"></div>
             </div>
             <div class="popover-group" id="diffFilterSection">
@@ -399,7 +530,7 @@
               <div class="popover-pills" id="diffPillsContainer"></div>
             </div>
             <div class="sao-cascade-foot">
-              <button type="button" class="sao-confirm-btn" id="applyFilterJumpDeskBtn">CONFIRM // 查看匹配条目</button>
+              <button type="button" class="sao-confirm-btn" id="applyFilterJumpDeskBtn">查看匹配条目</button>
             </div>
           </div>
         </section>
@@ -412,6 +543,7 @@
           </div>
           <div class="sao-win-body sao-sys-list">
             <button type="button" class="menu-item" id="openDashboardBtn">学习进度统计</button>
+            <button type="button" class="menu-item" id="openNotationModalBtn">多书符号与约定对照</button>
             <button type="button" class="menu-item" id="printCurrentBtn">打印或存为 PDF</button>
             <button type="button" class="menu-item" id="exportAnkiCurrentBtn">导出 Anki 词库</button>
             <button type="button" class="menu-item" id="openPdfSettingBtn">PDF 原书路径</button>
@@ -439,8 +571,8 @@
       <header class="sao-coord-bar">
         <div class="sao-coord-left">
           <button type="button" class="sao-mobile-rail-btn" id="mobileRailToggleBtn" title="展开主控轨" aria-label="展开主控轨">MENU</button>
-          <nav class="spatial-breadcrumb" id="spatialBreadcrumb" aria-label="空间层级导航">
-            <button type="button" class="crumb-node is-current" data-crumb-depth="hub">LAYER 01 // FLOOR HUB</button>
+          <nav class="spatial-breadcrumb" id="spatialBreadcrumb" aria-label="位置导航">
+            <button type="button" class="crumb-node is-current" data-crumb-depth="hub">目录总览</button>
           </nav>
           <span class="result-stats-text" id="resultStatsBadge"></span>
         </div>
@@ -449,11 +581,11 @@
           <div class="desk-only-controls" id="deskToolbarControls">
             <div class="practice-layout-toggle" id="practiceLayoutToggle" style="display:none;">
               <button type="button" class="layout-pill-btn active" data-playout="list">列表</button>
-              <button type="button" class="layout-pill-btn" data-playout="single">单题流</button>
+              <button type="button" class="layout-pill-btn" data-playout="single">单题</button>
             </div>
-            <button type="button" class="sao-cmd-btn" id="toggleStructureBtn" title="展开/收起 Layer 02 结构浮板">L2 结构</button>
-            <button type="button" class="sao-cmd-btn" id="toggleExpandAllBtn" title="展开或收起当前页全部证明/解答">展开</button>
-            <button type="button" class="sao-cmd-btn" id="toggleLayer4Btn" title="打开/收起 Layer 04 侧挂延伸窗">L4 侧窗</button>
+            <button type="button" class="sao-cmd-btn" id="toggleStructureBtn" title="展开/收起章节导览与筛选">导览</button>
+            <button type="button" class="sao-cmd-btn" id="toggleExpandAllBtn" title="展开或收起当前页全部证明与解答">全部展开</button>
+            <button type="button" class="sao-cmd-btn" id="toggleLayer4Btn" title="打开/收起右侧详情栏">侧栏</button>
           </div>
 
           <button type="button" class="sao-player-hud" id="workbenchLevelPill" title="点击打开角色战力与六维雷达档案">
@@ -493,33 +625,25 @@
       <main class="hakoniwa-stage" id="hakoniwaStage" aria-label="阶梯叠层工作舞台">
         <!-- LAYER 03 + LAYER 04 全高并排工作区（Layer 02 置入阅读流顶部，向下滑动自动让出 100% 阅读高度） -->
         <div class="layer34-workspace" id="layer34Workspace">
-          <!-- LAYER 03：专注阅读 / 刷题书桌窗 -->
-          <section class="layer3-desk-window" id="layer3DeskWindow" aria-label="Layer 03 阅读与试炼书桌">
+          <!-- 主阅读 / 刷题书桌窗 -->
+          <section class="layer3-desk-window" id="layer3DeskWindow" aria-label="阅读与练习区">
             <div class="sao-win-head layer3-head">
               <div class="layer3-head-left">
-                <span class="sao-win-tag" id="layer3ModeTag">LAYER 03 // READING DESK</span>
+                <button type="button" class="desk-back-btn" id="returnToHubBtn" title="返回目录 (Esc)">← 返回目录</button>
+                <span class="desk-head-sep" aria-hidden="true">/</span>
                 <span class="active-breadcrumb" id="activeBreadcrumb">数学分析 · 全部条目</span>
               </div>
               <div class="layer3-head-right">
                 <span class="desk-hit-badge" id="deskHitBadge">0 条</span>
-                <button type="button" class="sao-win-mini-btn is-accent" id="returnToHubBtn" title="返回 Layer 01 楼层沙盘 (Esc)">FL.HUB</button>
+                <button type="button" class="sao-win-mini-btn" id="collapseLayer2Btn" title="收起或展开章节导览与筛选">收起导览</button>
               </div>
             </div>
 
             <div class="print-sheet-header" id="printSheetHeader"></div>
 
             <div class="content-scroll" id="contentScroll">
-              <!-- LAYER 02：流首结构层（向下浏览正文时自然上滑让出全屏阅读高度；点击顶栏 L2 结构可随时回到/折叠） -->
-              <section class="layer2-structure-panel" id="layer2StructurePanel" aria-label="Layer 02 楼层结构浮板">
-                <div class="sao-win-head layer2-head">
-                  <div class="layer2-head-left">
-                    <span class="sao-win-tag" id="layer2FloorCode">LAYER 02 // STRUCTURE</span>
-                    <span class="layer2-head-title" id="layer2FloorTitle">当前楼层结构</span>
-                  </div>
-                  <div class="layer2-head-actions">
-                    <button type="button" class="sao-win-mini-btn" id="collapseLayer2Btn">FOLD</button>
-                  </div>
-                </div>
+              <!-- 流首章节导览与筛选区（向下阅读自然上滑让出阅读空间；顶栏「导览」可随时唤出或收起） -->
+              <section class="layer2-structure-panel" id="layer2StructurePanel" aria-label="章节导览与筛选">
                 <div class="layer2-body" id="layer2Body">
                   <section class="chapter-overview-wrap" id="chapterOverviewContainer"></section>
                   <nav class="subfilter-bar" id="subfilterBar"></nav>
@@ -547,24 +671,23 @@
             </div>
           </section>
 
-          <!-- LAYER 04：侧挂延伸层（证明详情 / 笔记与附图 / 依赖图谱快速对接） -->
-          <aside class="layer4-extension-drawer" id="layer4ExtensionDrawer" aria-label="Layer 04 侧挂延伸窗" aria-hidden="true">
+          <!-- 右侧详情侧栏（证明详情 / 笔记与附图 / 依赖图谱） -->
+          <aside class="layer4-extension-drawer" id="layer4ExtensionDrawer" aria-label="详情侧栏" aria-hidden="true">
             <div class="sao-win-head layer4-head">
               <div class="layer4-head-left">
-                <span class="sao-win-tag">LAYER 04 // INSPECTOR</span>
-                <span class="layer4-head-title" id="layer4Title">条目延伸视窗</span>
+                <span class="layer4-head-title" id="layer4Title">条目详情</span>
               </div>
-              <button type="button" class="sao-win-mini-btn" id="closeLayer4Btn">CLOSE</button>
+              <button type="button" class="sao-win-mini-btn" id="closeLayer4Btn">关闭</button>
             </div>
             <div class="layer4-tab-bar" role="tablist">
-              <button type="button" class="layer4-tab active" data-l4-tab="inspector" role="tab">条目详览与笔记</button>
-              <button type="button" class="layer4-tab" data-l4-tab="graph" role="tab">逻辑图谱速查</button>
-              <button type="button" class="layer4-tab" data-l4-tab="memory" role="tab">错因档案</button>
+              <button type="button" class="layer4-tab active" data-l4-tab="inspector" role="tab">详情与笔记</button>
+              <button type="button" class="layer4-tab" data-l4-tab="graph" role="tab">逻辑图谱</button>
+              <button type="button" class="layer4-tab" data-l4-tab="memory" role="tab">错题记录</button>
             </div>
             <div class="layer4-body" id="layer4Body">
               <div class="layer4-empty">
-                <div class="layer4-empty-code">STANDBY // LAYER 04</div>
-                <p>在 Layer 03 点击任意条目的 <code>◫ 侧窗</code>、<code>✎ 笔记</code>，或在 Layer 02 骨架节点点击详情，即可在此并排对照证明、编辑笔记附图或速查逻辑依赖。</p>
+                <div class="layer4-empty-code">未选择条目</div>
+                <p>点击任意条目的 <code>◫</code> 或 <code>✎</code> 按钮，即可在侧栏并排对照证明、编辑笔记附图或查看关联定理。</p>
               </div>
             </div>
           </aside>
@@ -749,11 +872,26 @@
           <div class="graph-legend">
             <span>实线箭头 → 推导依赖</span>
             <span>虚线双箭头 ⇔ 逻辑等价</span>
-            <span>滚轮缩放 · 拖拽平移 · 点击节点查看关联定理</span>
+            <span>绯红虚线 ✕ 反例证伪</span>
+            <span>滚轮缩放 · 拖拽平移 · 点击节点查看关联定理或漫游子图</span>
           </div>
         </div>
         <aside class="graph-detail-pane" id="graphDetailPane"></aside>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== 模态窗 6：多书统一符号与术语注册表 (Math 3.0) ==================== -->
+  <div class="modal-backdrop" id="notationModal">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <span class="modal-title">多书融合符号与定义约定对照表</span>
+          <span class="graph-head-hint">华东师大 · 谢惠民 · 程艺 · 王萼芳 · 李扬双科跨教材消歧速查</span>
+        </div>
+        <button type="button" class="ghost-btn" data-close-modal="notationModal">关闭</button>
+      </div>
+      <div class="modal-body" id="notationModalBody"></div>
     </div>
   </div>
 
@@ -782,17 +920,17 @@
   <script src="boot_intro.js?v=7"></script>
   <script src="sao_launcher.js?v=8"></script>
   <script src="js/core_config.js?v=7"></script>
-  <script src="js/store.js?v=2"></script>
+  <script src="js/store.js?v=3"></script>
   <script src="js/progression_engine.js?v=3"></script>
   <script src="js/storage_sync.js?v=8"></script>
   <script src="js/math_render.js?v=2"></script>
-  <script src="js/filter_engine.js?v=4"></script>
-  <script src="js/graph_engine.js?v=3"></script>
-  <script src="js/tutor_engine.js?v=2"></script>
+  <script src="js/filter_engine.js?v=5"></script>
+  <script src="js/graph_engine.js?v=4"></script>
+  <script src="js/tutor_engine.js?v=3"></script>
   <script src="js/ui_hub.js?v=2"></script>
-  <script src="js/ui_desk.js?v=2"></script>
-  <script src="js/ui_drawer.js?v=3"></script>
-  <script src="js/ui_modals.js?v=2"></script>
-  <script src="app.js?v=21"></script>
+  <script src="js/ui_desk.js?v=3"></script>
+  <script src="js/ui_drawer.js?v=4"></script>
+  <script src="js/ui_modals.js?v=3"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>

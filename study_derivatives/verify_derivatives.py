@@ -190,25 +190,28 @@ assert len(stem_leak_bugs) == 0, f"Problem stem leak (分析./解答:) found: {s
 assert len(aa_placeholder_probs) == 0, f"AA placeholder problem solutions remain: {aa_placeholder_probs[:5]}"
 assert len(short_prob_secondaries) == 0, f"Problem secondary < {MIN_PROBLEM_SECONDARY_LEN} chars: {short_prob_secondaries[:5]}"
 assert len(omitted_proof_markers) == 0, f"Omitted proof markers remain: {omitted_proof_markers[:5]}"
-assert "注：取反对角置换阵" not in all_entries["AA-P-0252"]["primary"] and "注：取反对角置换阵" in all_entries["AA-P-0252"]["secondary"], "AA-P-0252 note leak remains"
-assert "分析." not in all_entries["AA-P-0416"]["primary"] and "**分析.**" in all_entries["AA-P-0416"]["secondary"], "AA-P-0416 analysis leak remains"
-assert "分析." not in all_entries["AA-P-0303"]["primary"] and "**分析.**" in all_entries["AA-P-0303"]["secondary"], "AA-P-0303 analysis leak remains"
+def _entry_or_redirect(eid: str) -> dict:
+    return all_entries[all_redirects.get(eid, eid)]
+
+assert "注：取反对角置换阵" not in _entry_or_redirect("AA-P-0252")["primary"] and "注：取反对角置换阵" in _entry_or_redirect("AA-P-0252")["secondary"], "AA-P-0252 note leak remains"
+assert "分析." not in _entry_or_redirect("AA-P-0416")["primary"] and "**分析.**" in _entry_or_redirect("AA-P-0416")["secondary"], "AA-P-0416 analysis leak remains"
+assert "分析." not in _entry_or_redirect("AA-P-0303")["primary"] and "**分析.**" in _entry_or_redirect("AA-P-0303")["secondary"], "AA-P-0303 analysis leak remains"
 for pid in ("XIE-P-2.4.3-7to10-Q3", "XIE-P-2.5.5-Q4", "MA-P-0121", "MA-P-0250", "MA-P-0574"):
-    sec_p = (all_entries[pid].get("secondary") or "").strip()
+    sec_p = (_entry_or_redirect(pid).get("secondary") or "").strip()
     assert len(sec_p) >= 120 and "见程一" not in sec_p, f"{pid} Stage 2 expansion missing"
 for pid in ("AA-P-0166", "AA-P-0507"):
-    sec_p = (all_entries[pid].get("secondary") or "").strip()
+    sec_p = (_entry_or_redirect(pid).get("secondary") or "").strip()
     assert AA_PROBLEM_PLACEHOLDER not in sec_p and "【另解" not in sec_p, f"{pid} alt-solution promotion incomplete"
-assert "切线:" in (all_entries["MA-K-0321"].get("primary", "")) and "\\nabla F(P_0)" in (all_entries["MA-K-0321"].get("primary", "")), "MA-K-0321 truncated"
+assert "切线:" in (_entry_or_redirect("MA-K-0321").get("primary", "")) and "\\nabla F(P_0)" in (_entry_or_redirect("MA-K-0321").get("primary", "")), "MA-K-0321 truncated"
 for pid in ("MA-P-0733", "MA-P-0734", "MA-P-0735", "MA-P-0737"):
-    assert len(all_entries[pid]["primary"]) > 100 and "**解答.**" in all_entries[pid]["secondary"], f"{pid} errata missing"
-assert "-k\\varliminf" in all_entries["MA-K-0030"]["secondary"], "MA-K-0030 limsup/liminf swap missing"
-assert "Dirichlet 判别法" in all_entries["MA-K-0220"]["primary"], "MA-K-0220 truncated"
-assert "第 13 竃" not in all_entries["MA-K-0351"]["secondary"], "MA-K-0351 OCR garbage remains"
-assert "fx,gx" not in all_entries["WANG-1.4-BEZOUT"]["secondary"], "WANG-1.4-BEZOUT pre-merge AA_ENTRY_FIXES failed"
-assert "(2)" in all_entries["AA-P-0276"]["primary"], "AA-P-0276 missing subpart (2)"
-assert "\\neq 1" in all_entries["AA-P-0614"]["secondary"], "AA-P-0614 negation error remains"
-assert "\\overline{(\\beta ,\\alpha )}" in all_entries["AA-K-0295"]["secondary"], "AA-K-0295 missing conjugate"
+    assert len(_entry_or_redirect(pid)["primary"]) > 100 and "**解答.**" in _entry_or_redirect(pid)["secondary"], f"{pid} errata missing"
+assert "-k\\varliminf" in _entry_or_redirect("MA-K-0030")["secondary"], "MA-K-0030 limsup/liminf swap missing"
+assert "Dirichlet 判别法" in _entry_or_redirect("MA-K-0220")["primary"], "MA-K-0220 truncated"
+assert "第 13 竃" not in _entry_or_redirect("MA-K-0351")["secondary"], "MA-K-0351 OCR garbage remains"
+assert "fx,gx" not in _entry_or_redirect("WANG-1.4-BEZOUT")["secondary"], "WANG-1.4-BEZOUT pre-merge AA_ENTRY_FIXES failed"
+assert "(2)" in _entry_or_redirect("AA-P-0276")["primary"], "AA-P-0276 missing subpart (2)"
+assert "\\neq 1" in _entry_or_redirect("AA-P-0614")["secondary"], "AA-P-0614 negation error remains"
+assert "\\overline{(\\beta ,\\alpha )}" in _entry_or_redirect("AA-K-0295")["secondary"], "AA-K-0295 missing conjugate"
 assert not any("$CTC$" in (e.get("title") or "") for e in all_entries.values()), "$CTC$ title typo remains"
 split_goal_bugs = [
     eid for eid, e in all_entries.items()
@@ -288,5 +291,88 @@ print(
     f"STAGE 3 GATES OK: total={len(all_entries)} (MA={ma_cnt}, AA={aa_cnt}) | "
     f"redirects={len(all_redirects)} (0 broken) | 8-enum types=100% | "
     "AI-cliche hits=0 | full-width '！'=0 | tutor prompts OK"
+)
+
+# 6. Stage 4 Strict Gates: Math 2.0 Atomic DAG, 100% Problem-Theorem Links, Multi-Proofs, Math 3.0 Notation Registry & CSS 0 !important
+reg_path = ROOT / "fused_knowledge_base" / "spec_v3" / "notation_registry.json"
+assert reg_path.is_file(), "Missing notation_registry.json"
+reg_data = json.loads(reg_path.read_text(encoding="utf-8"))
+forbidden_res = [(m["id"], re.compile(m["forbidden_regex"])) for m in reg_data.get("enforced_macros", [])]
+assert len(reg_data.get("conventions", [])) >= 12, "Too few cross-book notation conventions"
+
+k_ids = {eid for eid, e in all_entries.items() if e.get("category") == "knowledge"}
+p_ids = {eid for eid, e in all_entries.items() if e.get("category") == "problem"}
+
+# 6a. Forbidden macro zero-hit assertion
+macro_violations = []
+for eid, e in all_entries.items():
+    blob = "\n".join(str(e.get(f) or "") for f in ("title", "primary", "secondary", "hint"))
+    for mid, fre in forbidden_res:
+        m_hit = fre.search(blob)
+        if m_hit:
+            macro_violations.append((eid, mid, m_hit.group(0)))
+assert len(macro_violations) == 0, f"Math 3.0 notation macro violations: {macro_violations[:5]}"
+
+# 6b. Strict DAG acyclicity on uses_ids + symmetric equiv_ids + counterexample refutes + 100% problem links
+uses_adj = {kid: list(all_entries[kid].get("uses_ids") or []) for kid in k_ids}
+visit_state = {}
+def _check_dag_dfs(u: str, path: list[str]) -> None:
+    visit_state[u] = 1
+    for v in uses_adj.get(u, []):
+        assert v in k_ids and v != u, f"Invalid uses_ids target {v} from {u}"
+        assert all_entries[v]["subject"] == all_entries[u]["subject"], f"Cross-subject uses_ids: {u} -> {v}"
+        st = visit_state.get(v, 0)
+        assert st != 1, f"Directed cycle detected in uses_ids: {' -> '.join(path + [u, v])}"
+        if st == 0:
+            _check_dag_dfs(v, path + [u])
+    visit_state[u] = 2
+
+for kid in k_ids:
+    if visit_state.get(kid, 0) == 0:
+        _check_dag_dfs(kid, [])
+
+for kid in k_ids:
+    for eq in all_entries[kid].get("equiv_ids") or []:
+        assert eq in k_ids, f"Invalid equiv_ids {eq} on {kid}"
+        assert kid in (all_entries[eq].get("equiv_ids") or []), f"Asymmetric equiv_ids between {kid} and {eq}"
+
+ce_entries = [e for e in all_entries.values() if e.get("type") == "反例"]
+unlinked_ces = [e["id"] for e in ce_entries if not e.get("refutes")]
+assert len(unlinked_ces) == 0, f"Counterexample entries missing refutes edges: {unlinked_ces}"
+
+unlinked_probs = [
+    pid for pid in p_ids
+    if not all_entries[pid].get("related_knowledge_ids")
+    or any(k not in k_ids for k in all_entries[pid]["related_knowledge_ids"])
+]
+assert len(unlinked_probs) == 0, f"Problems missing valid related_knowledge_ids: {unlinked_probs[:10]}"
+
+# 6c. Multi-proof structure & math delimiter balance assertion
+multi_proof_entries = [e for e in all_entries.values() if e.get("proofs")]
+assert len(multi_proof_entries) >= 60, f"Expected >= 60 decoupled multi-proof entries, got {len(multi_proof_entries)}"
+for e in multi_proof_entries:
+    assert len(e["proofs"]) >= 2 and e.get("secondary"), f"Invalid proofs structure on {e['id']}"
+    for p in e["proofs"]:
+        c_clean = p["content"].replace(r"\$", "")
+        assert c_clean.count("$$") % 2 == 0, f"Unbalanced $$ in {e['id']} proof {p['id']}"
+        assert c_clean.replace("$$", "").count("$") % 2 == 0, f"Unbalanced $ in {e['id']} proof {p['id']}"
+
+# 6d. llms.txt & CSS 0 !important assertion
+llms_kb = ROOT / "fused_knowledge_base" / "llms.txt"
+llms_app = ROOT / "fused_math_app" / "llms.txt"
+assert llms_kb.is_file() and llms_app.is_file(), "Missing llms.txt"
+assert llms_kb.read_text(encoding="utf-8") == llms_app.read_text(encoding="utf-8") and llms_kb.stat().st_size > 30000
+
+for css_name in ("base.css", "layout.css", "components.css", "sao.css", "print.css"):
+    css_txt = re.sub(r"/\*[\s\S]*?\*/", "", (ROOT / "fused_math_app" / "css" / css_name).read_text(encoding="utf-8"))
+    assert "!important" not in css_txt, f"Forbidden !important found in {css_name}"
+
+total_uses_edges = sum(len(v) for v in uses_adj.values())
+total_refutes = sum(len(all_entries[k].get("refutes") or []) for k in k_ids)
+print(
+    f"STAGE 4 MATH 2.0/3.0 GATES OK: DAG acyclic ({len(k_ids)} knowledge nodes, {total_uses_edges} uses_edges, "
+    f"{total_refutes} refutes_edges) | problem_links={len(p_ids)}/{len(p_ids)} (100%) | "
+    f"multi_proofs={len(multi_proof_entries)} | notation_conventions={len(reg_data['conventions'])} | "
+    f"llms.txt={round(llms_kb.stat().st_size / 1024, 1)} KB | CSS !important=0"
 )
 print("ALL DERIVATIVES VERIFIED PASS!")

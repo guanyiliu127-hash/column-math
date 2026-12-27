@@ -664,6 +664,158 @@
   }
 
 
+  const notationModalState = {
+    subject: "all",
+    query: "",
+    focusedConvId: ""
+  };
+
+  function getActiveNotationRegistry() {
+    const ds = (CM.getActiveDataset && CM.getActiveDataset()) ||
+      CM.state.datasets.math_analysis ||
+      CM.state.datasets.advanced_algebra;
+    return (ds && ds.notationRegistry) || { enforced_macros: [], conventions: [] };
+  }
+
+  function renderNotationModalBody() {
+    const bodyEl = document.getElementById("notationModalBody");
+    if (!bodyEl) return;
+    const reg = getActiveNotationRegistry();
+    const macros = Array.isArray(reg.enforced_macros) ? reg.enforced_macros : [];
+    const convs = Array.isArray(reg.conventions) ? reg.conventions : [];
+    const q = String(notationModalState.query || "").trim().toLowerCase();
+
+    const filtered = convs.filter(function (c) {
+      if (notationModalState.subject !== "all" && c.subject !== notationModalState.subject) return false;
+      if (!q) return true;
+      const blob = [
+        c.concept,
+        c.canonical_latex,
+        c.pitfall,
+        (c.book_variants || []).map(function (b) { return b.book + " " + b.notation + " " + b.note; }).join(" ")
+      ].join(" ").toLowerCase();
+      return blob.indexOf(q) !== -1;
+    });
+
+    const macrosStripHtml = macros.length
+      ? '<div class="notation-enforced-box">' +
+        '<div class="notation-enforced-title">MATH 3.0 // 构建期全库强制统一排版规范（已通过自动化断言 0 违例）</div>' +
+        '<div class="notation-enforced-grid">' +
+        macros.map(function (m) {
+          return (
+            '<div class="notation-macro-item">' +
+            '<strong>' + CM.utils.escapeHtml(m.name) + "</strong>" +
+            '<code>' + CM.utils.escapeHtml(m.canonical) + "</code>" +
+            '<span>' + CM.utils.escapeHtml(m.rationale) + "</span>" +
+            "</div>"
+          );
+        }).join("") +
+        "</div></div>"
+      : "";
+
+    const cardsHtml = filtered.length
+      ? '<div class="notation-cards-list">' +
+        filtered.map(function (c) {
+          const isFocused = notationModalState.focusedConvId === c.id;
+          const subjLabel = c.subject === "advanced_algebra" ? "高等代数" : "数学分析";
+          const variantsRows = (c.book_variants || []).map(function (bv) {
+            return (
+              '<div class="notation-book-row">' +
+              '<span class="notation-book-name">' + CM.utils.escapeHtml(bv.book) + "</span>" +
+              '<span class="notation-book-sym">' + CM.render.renderInlineMathText(bv.notation || "", "") + "</span>" +
+              '<span class="notation-book-note">' + CM.render.renderInlineMathText(bv.note || "", "") + "</span>" +
+              "</div>"
+            );
+          }).join("");
+          return (
+            '<article class="notation-conv-card' + (isFocused ? " is-focused" : "") + '" id="notation-card-' + CM.utils.escapeHtml(c.id) + '">' +
+            '<div class="notation-conv-head">' +
+            '<div class="notation-conv-title-wrap">' +
+            '<span class="notation-subj-pill is-' + CM.utils.escapeHtml(c.subject) + '">' + subjLabel + "</span>" +
+            '<h4 class="notation-conv-title">' + CM.render.renderInlineMathText(c.concept, "") + "</h4>" +
+            "</div>" +
+            '<div class="notation-canonical">' + CM.render.renderInlineMathText("主记号：" + (c.canonical_latex || ""), "") + "</div>" +
+            "</div>" +
+            '<div class="notation-books-table">' + variantsRows + "</div>" +
+            (c.pitfall
+              ? '<div class="notation-pitfall-row"><span class="notation-pitfall-tag">审题陷阱</span><div>' +
+                CM.render.renderInlineMathText(c.pitfall, "") +
+                "</div></div>"
+              : "") +
+            "</article>"
+          );
+        }).join("") +
+        "</div>"
+      : '<div class="empty-state"><p>未找到匹配的符号或术语约定</p></div>';
+
+    bodyEl.innerHTML =
+      '<div class="notation-toolbar">' +
+      '<div class="notation-filter-tabs">' +
+      [
+        { key: "all", label: "全部双科 (" + convs.length + ")" },
+        { key: "math_analysis", label: "数学分析" },
+        { key: "advanced_algebra", label: "高等代数" }
+      ].map(function (t) {
+        return (
+          '<button type="button" class="status-pill' +
+          (notationModalState.subject === t.key ? " active" : "") +
+          '" data-notation-subj="' + t.key + '">' +
+          CM.utils.escapeHtml(t.label) +
+          "</button>"
+        );
+      }).join("") +
+      "</div>" +
+      '<input type="search" id="notationSearchInput" class="setting-input notation-search-input" placeholder="搜索记号（如 转置、伴随、凸函数、内积、上下极限）..." value="' +
+      CM.utils.escapeHtml(notationModalState.query) +
+      '">' +
+      "</div>" +
+      macrosStripHtml +
+      cardsHtml;
+
+    const sInput = document.getElementById("notationSearchInput");
+    if (sInput) {
+      sInput.addEventListener("input", function () {
+        notationModalState.query = sInput.value;
+        const pos = sInput.selectionStart;
+        renderNotationModalBody();
+        const nextInput = document.getElementById("notationSearchInput");
+        if (nextInput) {
+          nextInput.focus();
+          try { nextInput.setSelectionRange(pos, pos); } catch (e) {}
+        }
+      });
+    }
+  }
+
+  async function openNotationModal(focusConvId) {
+    await CM.filter.ensureSubjectLoaded(CM.state.activeSubject);
+    notationModalState.focusedConvId = focusConvId || "";
+    if (focusConvId) {
+      notationModalState.subject = "all";
+      notationModalState.query = "";
+    }
+    const modal = document.getElementById("notationModal");
+    if (!modal) return;
+    renderNotationModalBody();
+    modal.classList.add("open");
+    if (focusConvId) {
+      setTimeout(function () {
+        const card = document.getElementById("notation-card-" + focusConvId);
+        if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 40);
+    }
+  }
+
+  function handleNotationModalClick(e) {
+    const subjBtn = e.target.closest("[data-notation-subj]");
+    if (subjBtn) {
+      notationModalState.subject = subjBtn.getAttribute("data-notation-subj") || "all";
+      notationModalState.focusedConvId = "";
+      CM.utils.playSaoSfx("select");
+      renderNotationModalBody();
+    }
+  }
+
   Object.assign(CM.ui, {
     showLevelUpBanner,
     formatRelativeTs,
@@ -675,6 +827,9 @@
     jumpFromDiagnosis,
     handleDashboardModalClick,
     openPdfSettingModal,
+    openNotationModal,
+    renderNotationModalBody,
+    handleNotationModalClick,
     toAnkiMathJaxHtml,
     exportCurrentToAnkiTsv
   });

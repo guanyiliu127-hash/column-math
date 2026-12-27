@@ -84,29 +84,62 @@
     (parsed.topics || []).forEach(function (tp) {
       parsed.topicMap.set(tp.id, tp);
     });
+    parsed.kpMap = new Map();
+    (parsed.kps || []).forEach(function (kp) {
+      parsed.kpMap.set(kp.kp_id, kp);
+    });
 
+    const savedOverrides = CM.state.v3Overrides || {};
     for (let i = 0; i < entries.length; i++) {
       const item = entries[i];
       const ch = parsed.chapterMap.get(item.chapterSlug);
       item.chapterPdfFile = ch ? ch.pdf_file || "" : "";
 
+      const ov = savedOverrides[item.id];
+      if (ov && typeof ov === "object") {
+        if (ov.difficulty_level) {
+          item.difficulty_level = ov.difficulty_level;
+          item.difficulty = ov.difficulty_level === "L1" || ov.difficulty_level === "L2" ? "基础" : (ov.difficulty_level === "L3" ? "强化" : "压轴");
+        }
+        if (ov.primary_kp && parsed.kpMap.has(ov.primary_kp)) {
+          const kpi = parsed.kpMap.get(ov.primary_kp);
+          item.primary_kp = kpi.kp_id;
+          item.kpCode = kpi.code;
+          item.kpTitle = kpi.title;
+          item.topicId = kpi.topic_id;
+          item.topicStageIdx = kpi.stage_idx;
+          const tpObj = parsed.topicMap.get(kpi.topic_id);
+          if (tpObj) {
+            item.topicTitle = tpObj.title;
+            if (tpObj.subchains && tpObj.subchains[kpi.stage_idx]) {
+              item.topicStage = tpObj.subchains[kpi.stage_idx];
+            }
+          }
+        }
+      }
+
       item.searchHigh = [
         item.id,
         item.code,
         item.title,
+        item.semantic_title,
         item.frameworkTitle,
         item.topicTitle,
         item.topicStage,
+        item.kpCode,
+        item.kpTitle,
         item.type,
         item.typeGroup,
         item.sourceLabel,
         item.difficulty,
+        item.difficulty_level,
         item.tier,
         item.tier && CM.cfg.PROBLEM_TIER_LABELS ? CM.cfg.PROBLEM_TIER_LABELS[item.tier] : "",
         item.chapterTitle,
         item.sectionTitle,
         item.origin,
-        (item.tags || []).join(" ")
+        (item.tags || []).join(" "),
+        (item.method_tags || []).join(" ")
       ]
         .join(" ")
         .toLowerCase();
@@ -115,20 +148,57 @@
       CM.state.entryIndex.set(item.id, item);
     }
 
-    // 重建反向关联索引（母题 -> 同源变式，定理/知识点 -> 代表题目）
+    // 重建反向关联索引（母题 -> 同源变式，定理/知识点 -> 代表题目 / 下游定理 / 证伪反例）
     const subjectIds = new Set(entries.map(function (x) { return x.id; }));
     subjectIds.forEach(function (eid) {
       CM.state.variantsByCoreId.delete(eid);
       CM.state.problemsByKnowledgeId.delete(eid);
+      CM.state.dependentsByKnowledgeId.delete(eid);
+      CM.state.refutersByKnowledgeId.delete(eid);
     });
+    if (parsed.notationRegistry && Array.isArray(parsed.notationRegistry.conventions)) {
+      parsed.notationRegistry.conventions.forEach(function (conv) {
+        if (conv && conv.id) {
+          CM.state.notationMap.set(conv.id, conv);
+        }
+      });
+    }
     for (let i = 0; i < entries.length; i++) {
       const item = entries[i];
+      if (item.category === "knowledge") {
+        if (Array.isArray(item.uses_ids)) {
+          for (let u = 0; u < item.uses_ids.length; u++) {
+            const preId = item.uses_ids[u];
+            if (!CM.state.entryIndex.has(preId)) continue;
+            let depList = CM.state.dependentsByKnowledgeId.get(preId);
+            if (!depList) {
+              depList = [];
+              CM.state.dependentsByKnowledgeId.set(preId, depList);
+            }
+            depList.push(item);
+          }
+        }
+        if (Array.isArray(item.refutes)) {
+          for (let r = 0; r < item.refutes.length; r++) {
+            const refObj = item.refutes[r];
+            if (!refObj || !refObj.target_id || !CM.state.entryIndex.has(refObj.target_id)) continue;
+            let refList = CM.state.refutersByKnowledgeId.get(refObj.target_id);
+            if (!refList) {
+              refList = [];
+              CM.state.refutersByKnowledgeId.set(refObj.target_id, refList);
+            }
+            refList.push({ entry: item, condition: refObj.condition || "" });
+          }
+        }
+        continue;
+      }
       if (item.category !== "problem") continue;
-      if (item.duplicate_of && CM.state.entryIndex.has(item.duplicate_of)) {
-        let vList = CM.state.variantsByCoreId.get(item.duplicate_of);
+      const motherRef = item.canonical_id || item.duplicate_of;
+      if (motherRef && CM.state.entryIndex.has(motherRef)) {
+        let vList = CM.state.variantsByCoreId.get(motherRef);
         if (!vList) {
           vList = [];
-          CM.state.variantsByCoreId.set(item.duplicate_of, vList);
+          CM.state.variantsByCoreId.set(motherRef, vList);
         }
         vList.push(item);
       }
@@ -199,14 +269,27 @@
     if (opts.statusFilter === "notes" && !CM.storage.hasEntryNote(item.id)) return false;
 
     if (isTopicNavActive(opts)) {
-      if (opts.selectedTopic !== "all" && item.topicId !== opts.selectedTopic) return false;
-      if (opts.selectedStage !== "all" && String(item.topicStageIdx) !== String(opts.selectedStage)) return false;
+      if (opts.selectedKp && opts.selectedKp !== "all") {
+        const isPrimary = item.primary_kp === opts.selectedKp;
+        const isSecondary = Boolean(
+          opts.includeSecondaryKp &&
+          Array.isArray(item.secondary_kps) &&
+          item.secondary_kps.indexOf(opts.selectedKp) !== -1
+        );
+        if (!isPrimary && !isSecondary) return false;
+      } else {
+        if (opts.selectedTopic !== "all" && item.topicId !== opts.selectedTopic) return false;
+        if (opts.selectedStage !== "all" && String(item.topicStageIdx) !== String(opts.selectedStage)) return false;
+      }
     } else {
       if (opts.selectedVol !== "all" && item.volGroup !== opts.selectedVol) return false;
       if (opts.selectedChap !== "all" && item.chapterSlug !== opts.selectedChap) return false;
       if (opts.selectedSec !== "all" && item.sectionId !== opts.selectedSec) return false;
     }
     if (opts.selectedTag !== "all" && (!item.tags || item.tags.indexOf(opts.selectedTag) === -1)) return false;
+    if (opts.selectedMethodTag && opts.selectedMethodTag !== "all") {
+      if (!item.method_tags || item.method_tags.indexOf(opts.selectedMethodTag) === -1) return false;
+    }
 
     if (opts.keywords.length > 0) {
       for (let i = 0; i < opts.keywords.length; i++) {
@@ -229,7 +312,17 @@
   }
 
   function matchesDiffFilter(item, opts) {
-    if (opts.appMode === "framework" || opts.selectedDiff === "all") return true;
+    if (opts.appMode === "framework") return true;
+    if (Array.isArray(opts.selectedDiffLevels) && opts.selectedDiffLevels.length > 0) {
+      if (item.category !== "problem") return false;
+      if (item.difficulty_level) {
+        return opts.selectedDiffLevels.indexOf(item.difficulty_level) !== -1;
+      }
+      // 非试点遗留模块温和兼容映射
+      const legacyLv = item.difficulty === "基础" ? "L1" : (item.difficulty === "强化" ? "L3" : "L4");
+      return opts.selectedDiffLevels.indexOf(legacyLv) !== -1;
+    }
+    if (opts.selectedDiff === "all") return true;
     return item.category === "problem" && item.difficulty === opts.selectedDiff;
   }
 
@@ -238,8 +331,9 @@
     if (item.hint && item.hint.trim()) {
       return { text: item.hint.trim(), inheritedFrom: null };
     }
-    if (item.duplicate_of) {
-      const mother = CM.state.entryIndex.get(item.duplicate_of);
+    const motherId = item.canonical_id || item.duplicate_of;
+    if (motherId) {
+      const mother = CM.state.entryIndex.get(motherId);
       if (mother && mother.hint && mother.hint.trim()) {
         return { text: mother.hint.trim(), inheritedFrom: mother };
       }
@@ -250,6 +344,11 @@
   function matchProblemTierScope(item, scope, opts) {
     if (item.category !== "problem") return true; // 知识条目永远不受隐藏
     if (opts && (opts.isSearching || opts.isReviewQueueWithHistory)) return true; // 搜索必达 & 已刷保护
+    // SSOT v3.0.0 题目：彻底解耦难度与题族角色，默认展示全档位 L1-L5 代表母题，变式组可折叠展开或切换平铺
+    if (item.difficulty_level && item.role) {
+      if (opts && opts.showVariantsInList) return true;
+      return item.role !== "variant";
+    }
     const sc = scope === "core_challenge" || scope === "all" ? scope : "core";
     if (sc === "all") return true;
     if (!item.tier) return true; // 无 tier 降级放行
@@ -290,6 +389,11 @@
       practiceNavBy: CM.state.practiceNavBy,
       selectedTopic: CM.state.selectedTopic,
       selectedStage: CM.state.selectedStage,
+      selectedKp: CM.state.selectedKp || "all",
+      includeSecondaryKp: Boolean(CM.state.includeSecondaryKp),
+      selectedDiffLevels: Array.isArray(CM.state.selectedDiffLevels) ? CM.state.selectedDiffLevels.slice() : [],
+      showVariantsInList: Boolean(CM.state.showVariantsInList),
+      selectedMethodTag: CM.state.selectedMethodTag || "all",
       selectedSource: CM.state.selectedSource,
       selectedType: CM.state.selectedType,
       selectedDiff: CM.state.selectedDiff,
@@ -381,6 +485,11 @@
     const sourceCounts = { all: 0 };
     const typeCounts = { all: 0 };
     const diffCounts = { all: 0, 基础: 0, 强化: 0, 压轴: 0 };
+    const levelCounts = { L1: 0, L2: 0, L3: 0, L4: 0, L5: 0 };
+    const methodTagCounts = {};
+    let v3Count = 0;
+    let motherCount = 0;
+    let variantCount = 0;
     const tierCounts = { all: 0, core: 0, core_challenge: 0, challenge: 0, archive: 0 };
 
     for (let i = 0; i < entries.length; i++) {
@@ -392,6 +501,26 @@
       const okDiff = snap.focusedEntryId ? true : matchesDiffFilter(item, snap);
       const okTier = snap.focusedEntryId ? true : matchProblemTierScope(item, snap.problemTierScope || "core", snap);
 
+      if (okSource && okType && okTier) {
+        diffCounts.all++;
+        if (item.category === "problem" && item.difficulty) {
+          diffCounts[item.difficulty] = (diffCounts[item.difficulty] || 0) + 1;
+        }
+        if (item.category === "problem" && item.difficulty_level && levelCounts[item.difficulty_level] != null) {
+          levelCounts[item.difficulty_level]++;
+          v3Count++;
+        }
+      }
+      if (okSource && okType && okDiff && item.category === "problem" && item.difficulty_level && item.role) {
+        if (item.role === "variant") variantCount++;
+        else motherCount++;
+      }
+      if (okSource && okType && okDiff && okTier && Array.isArray(item.method_tags)) {
+        for (let m = 0; m < item.method_tags.length; m++) {
+          const mt = item.method_tags[m];
+          methodTagCounts[mt] = (methodTagCounts[mt] || 0) + 1;
+        }
+      }
       if (okType && okDiff && okTier) {
         sourceCounts.all++;
         const sgs = item.sourceGroups || [];
@@ -407,12 +536,6 @@
           typeCounts["定理+命题+推论"] = (typeCounts["定理+命题+推论"] || 0) + 1;
         }
       }
-      if (okSource && okType && okTier) {
-        diffCounts.all++;
-        if (item.category === "problem" && item.difficulty) {
-          diffCounts[item.difficulty] = (diffCounts[item.difficulty] || 0) + 1;
-        }
-      }
       if (okSource && okType && okDiff) {
         tierCounts.all++;
         if (item.category === "problem" && item.tier) {
@@ -424,7 +547,15 @@
       }
     }
 
-    return { sourceCounts: sourceCounts, typeCounts: typeCounts, diffCounts: diffCounts, tierCounts: tierCounts };
+    return {
+      sourceCounts: sourceCounts,
+      typeCounts: typeCounts,
+      diffCounts: diffCounts,
+      levelCounts: levelCounts,
+      methodTagCounts: methodTagCounts,
+      v3Stats: { v3Count: v3Count, motherCount: motherCount, variantCount: variantCount },
+      tierCounts: tierCounts
+    };
   }
 
   const _rawGetFilteredEntries = getFilteredEntries;

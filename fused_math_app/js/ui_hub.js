@@ -136,11 +136,11 @@
     const volRow = document.getElementById("volTabsRow");
 
     if (headingEl) {
-      if (CM.state.appMode === "framework") headingEl.textContent = "FLOOR INDEX // 专题楼层";
+      if (CM.state.appMode === "framework") headingEl.textContent = "专题目录";
       else if (CM.state.appMode === "practice") {
-        headingEl.textContent = CM.state.practiceNavBy === "topic" ? "FLOOR INDEX // 专题刷题" : "CHAPTER INDEX // 章节刷题";
+        headingEl.textContent = CM.state.practiceNavBy === "topic" ? "按专题刷题" : "按章节刷题";
       } else {
-        headingEl.textContent = "CHAPTER INDEX // 主线目录";
+        headingEl.textContent = "教材章节目录";
       }
     }
 
@@ -508,6 +508,29 @@
           " ×</button>"
       );
     }
+    if (CM.state.selectedKp && CM.state.selectedKp !== "all") {
+      const dsCur = CM.getActiveDataset();
+      const kpi = dsCur && dsCur.kpMap ? dsCur.kpMap.get(CM.state.selectedKp) : null;
+      chips.push(
+        '<button type="button" class="active-filter-chip" data-clear-filter="kp">考点：' +
+          CM.utils.escapeHtml(kpi ? kpi.code + " " + kpi.title : CM.state.selectedKp) +
+          " ×</button>"
+      );
+    }
+    if (Array.isArray(CM.state.selectedDiffLevels) && CM.state.selectedDiffLevels.length > 0) {
+      chips.push(
+        '<button type="button" class="active-filter-chip" data-clear-filter="v3levels">难度：' +
+          CM.utils.escapeHtml(CM.state.selectedDiffLevels.join("/")) +
+          " ×</button>"
+      );
+    }
+    if (CM.state.selectedMethodTag && CM.state.selectedMethodTag !== "all") {
+      chips.push(
+        '<button type="button" class="active-filter-chip" data-clear-filter="method">方法：' +
+          CM.utils.escapeHtml(CM.state.selectedMethodTag) +
+          " ×</button>"
+      );
+    }
 
     if (chips.length === 0) {
       bar.innerHTML = "";
@@ -534,12 +557,12 @@
         bar.innerHTML = "";
         return;
       }
-      let html =
+      let stageHtml =
         '<button type="button" class="sec-link-btn' +
         (CM.state.selectedStage === "all" ? " active" : "") +
-        '" data-stage-filter="all">全部逻辑阶段</button>';
+        '" data-stage-filter="all">全部阶段</button>';
 
-      html += tp.subchains
+      stageHtml += tp.subchains
         .map(function (stLabel, idx) {
           const act = String(CM.state.selectedStage) === String(idx) ? " active" : "";
           return (
@@ -556,6 +579,78 @@
         })
         .join("");
 
+      let html = '<div class="stage-tabs-row" role="tablist" aria-label="阶段筛选">' + stageHtml + "</div>";
+
+      // 考点导航条：展示当前专题/阶段下的考点（超过 8 个时支持一键展开/收起，避免挤压首屏阅读空间）
+      const stageKps = Array.isArray(tp.stageKps) ? tp.stageKps : [];
+      let visibleKps = [];
+      if (CM.state.selectedStage !== "all") {
+        const sIdx = Number(CM.state.selectedStage);
+        visibleKps = Array.isArray(stageKps[sIdx]) ? stageKps[sIdx] : [];
+      } else {
+        for (let i = 0; i < stageKps.length; i++) {
+          const arr = stageKps[i] || [];
+          for (let j = 0; j < arr.length; j++) {
+            if (arr[j].problemCount > 0 || (CM.state.appMode === "framework" && (arr[j].knowledgeIds || []).length > 0)) {
+              visibleKps.push(arr[j]);
+            }
+          }
+        }
+      }
+      const populatedKps = visibleKps.filter(function (k) {
+        return CM.state.appMode === "framework"
+          ? (k.knowledgeIds || []).length > 0
+          : k.problemCount > 0 || k.secondaryCount > 0;
+      });
+      if (populatedKps.length > 0) {
+        const KP_COLLAPSE_LIMIT = 7;
+        const activeIdx = populatedKps.findIndex(function (k) { return k.kp_id === CM.state.selectedKp; });
+        const needCollapse = populatedKps.length > KP_COLLAPSE_LIMIT;
+        const isExpanded = Boolean(CM.state.kpBarExpanded) || activeIdx >= KP_COLLAPSE_LIMIT;
+        const shownKps = needCollapse && !isExpanded ? populatedKps.slice(0, KP_COLLAPSE_LIMIT) : populatedKps;
+
+        const kpBtns =
+          '<button type="button" class="kp-chip' +
+          (CM.state.selectedKp === "all" ? " active" : "") +
+          '" data-kp-filter="all">全部考点</button>' +
+          shownKps
+            .map(function (k) {
+              const isAct = CM.state.selectedKp === k.kp_id ? " active" : "";
+              const cntTxt =
+                CM.state.appMode === "framework"
+                  ? String((k.knowledgeIds || []).length)
+                  : String(k.motherCount || k.problemCount);
+              return (
+                '<button type="button" class="kp-chip' +
+                isAct +
+                '" data-kp-filter="' +
+                CM.utils.escapeHtml(k.kp_id) +
+                '" title="' +
+                CM.utils.escapeHtml((k.code ? k.code + " " : "") + (k.title || "") + (k.scope ? " — " + k.scope : "")) +
+                '">' +
+                '<span class="kp-chip-title">' +
+                CM.utils.escapeHtml(k.title) +
+                "</span>" +
+                '<span class="kp-chip-cnt">' +
+                cntTxt +
+                "</span>" +
+                "</button>"
+              );
+            })
+            .join("") +
+          (needCollapse
+            ? '<button type="button" class="kp-more-btn" data-toggle-kp-more="1">' +
+              (isExpanded ? "收起" : "展开其余 " + (populatedKps.length - KP_COLLAPSE_LIMIT) + " 项") +
+              "</button>"
+            : "");
+        html +=
+          '<div class="kp-subbar" aria-label="考点筛选">' +
+          '<span class="subbar-row-label">考点</span>' +
+          '<div class="kp-chip-list">' +
+          kpBtns +
+          "</div></div>";
+      }
+
       bar.innerHTML = html;
       return;
     }
@@ -571,14 +666,14 @@
       return;
     }
 
-    let html =
+    let secHtml =
       '<button type="button" class="sec-link-btn' +
       (CM.state.selectedSec === "all" ? " active" : "") +
       '" data-sec-filter="all">全部小节 (' +
       ch.totalCount +
       ")</button>";
 
-    html += ch.sections
+    secHtml += ch.sections
       .map(function (sec) {
         const act = CM.state.selectedSec === sec.id ? " active" : "";
         return (
@@ -595,7 +690,7 @@
       })
       .join("");
 
-    bar.innerHTML = html;
+    bar.innerHTML = '<div class="stage-tabs-row" role="tablist" aria-label="小节筛选">' + secHtml + "</div>";
   }
 
   /* ==========================================================================
@@ -645,57 +740,167 @@
 
       const bridgesHtml =
         tp.bridges && tp.bridges.length > 0
-          ? '<div class="skel-bridges"><span>相关专题：</span>' +
+          ? '<div class="skel-bridges"><span class="subbar-row-label">相关专题</span><div class="skel-bridge-list">' +
             tp.bridges
               .map(function (b) {
-                const arrow = b.direction === "in" ? "← 前置：" : "→ 延伸：";
+                const arrow = b.direction === "in" ? "前置 · " : "延伸 · ";
                 return (
                   '<button type="button" class="bridge-pill" data-jump-topic="' +
                   CM.utils.escapeHtml(b.targetTopicId) +
                   '" title="' +
                   CM.utils.escapeHtml(b.label || "") +
                   '">' +
-                  arrow +
+                  '<span class="bridge-dir">' + arrow + "</span>" +
                   CM.utils.escapeHtml(b.targetTitle) +
-                  "（" +
-                  CM.render.renderInlineMathText(b.label || "", "") +
-                  "）</button>"
+                  "</button>"
                 );
               })
               .join("") +
-            "</div>"
+            "</div></div>"
           : "";
 
       container.innerHTML =
         '<div class="framework-skeleton-card">' +
         '<div class="skel-top-row">' +
-        '<div class="skel-subtitle" style="margin-top:0;">' +
+        '<div class="skel-head-copy">' +
+        '<h2 class="skel-title">' +
+        CM.utils.escapeHtml(tp.title) +
+        "</h2>" +
+        '<div class="skel-subtitle">' +
         CM.render.renderInlineMathText(tp.subtitle || "", "") +
         " · 共 " +
         tp.knowledgeCount +
-        " 条（按推导顺序排列）</div>" +
+        " 条</div>" +
+        "</div>" +
         '<button type="button" class="skel-cta-btn" data-practice-topic="' +
         CM.utils.escapeHtml(tp.id) +
-        '">去刷题 (' +
+        '">去做习题 · ' +
         tp.problemCount +
-        ")</button>" +
+        "</button>" +
         "</div>" +
-        '<div class="skel-chain">' +
-        nodesHtml +
-        "</div>" +
+        (nodesHtml ? '<div class="skel-chain">' + nodesHtml + "</div>" : "") +
         bridgesHtml +
         "</div>";
       return;
     }
 
-    // 2. 模式一（刷题模式）：紧凑提示条 + 分层速筛条 + 返回对应知识专题框架
+    // 2. 模式一（刷题模式）：简洁阶梯难度与常用方法筛选栏
     if (CM.state.appMode === "practice") {
       const facets = CM.filter.computeFacetCounts();
       const tc = facets.tierCounts || {};
+      const lc = facets.levelCounts || {};
+      const v3s = facets.v3Stats || { v3Count: 0, motherCount: 0, variantCount: 0 };
+      const hasV3 = v3s.v3Count > 0 || (CM.state.selectedKp && CM.state.selectedKp !== "all");
       const hasTiers = Boolean(tc.core || tc.challenge || tc.archive);
-      const tierStripHtml = hasTiers && CM.cfg.PROBLEM_TIER_SCOPE_OPTIONS
-        ? '<div class="practice-tier-strip" aria-label="精刷范围切换">' +
-          '<span class="practice-tier-label">精刷范围</span>' +
+
+      let controlBarHtml = "";
+      if (hasV3) {
+        const selLvs = Array.isArray(CM.state.selectedDiffLevels) ? CM.state.selectedDiffLevels : [];
+        const selKey = selLvs.slice().sort().join(",");
+        const presetBtns = (CM.cfg.V3_STAGE_PRESETS || [])
+          .map(function (pr) {
+            const pKey = pr.levels.slice().sort().join(",");
+            const act = selKey === pKey ? " active" : "";
+            return (
+              '<button type="button" class="preset-seg-btn' +
+              act +
+              '" data-v3-preset="' +
+              CM.utils.escapeHtml(pr.key) +
+              '">' +
+              CM.utils.escapeHtml(pr.label) +
+              "</button>"
+            );
+          })
+          .join("");
+
+        const levelBtns = (CM.cfg.V3_DIFF_LEVELS || [])
+          .map(function (lv) {
+            const meta = CM.cfg.V3_DIFF_META[lv] || { short: lv, label: lv, cls: "" };
+            const isAct = selLvs.indexOf(lv) !== -1;
+            const cnt = lc[lv] || 0;
+            return (
+              '<button type="button" class="v3-lv-pill ' +
+              meta.cls +
+              (isAct ? " active" : "") +
+              (cnt === 0 && !isAct ? " is-zero" : "") +
+              '" data-v3-level="' +
+              lv +
+              '" title="' +
+              CM.utils.escapeHtml(meta.label) +
+              '">' +
+              '<span class="v3-lv-dot" aria-hidden="true"></span>' +
+              lv +
+              '<span class="pill-cnt">' +
+              cnt +
+              "</span></button>"
+            );
+          })
+          .join("");
+
+        const totalWithVariants = (v3s.motherCount || 0) + (v3s.variantCount || 0);
+        const varToggleBtn =
+          '<button type="button" class="pill-btn subtle-toggle-pill' +
+          (CM.state.showVariantsInList ? " active" : "") +
+          '" data-v3-toggle-variants="1" title="默认仅显示各题型代表题（可在卡片内展开变式）；开启后列出全部变式">' +
+          (CM.state.showVariantsInList ? "全部变式 (" + totalWithVariants + ")" : "仅代表题 (" + (v3s.motherCount || 0) + ")") +
+          "</button>";
+
+        const secToggleBtn =
+          CM.state.selectedKp && CM.state.selectedKp !== "all"
+            ? '<button type="button" class="pill-btn subtle-toggle-pill' +
+              (CM.state.includeSecondaryKp ? " active" : "") +
+              '" data-v3-toggle-secondary="1" title="同时包含涉及该考点的跨章综合题">含相关综合题</button>'
+            : "";
+
+        const mCounts = facets.methodTagCounts || {};
+        const topMethods = Object.keys(mCounts)
+          .sort(function (a, b) { return mCounts[b] - mCounts[a]; })
+          .slice(0, 8);
+        const methodBarHtml =
+          topMethods.length > 0
+            ? '<div class="practice-v3-row practice-v3-methods">' +
+              '<span class="practice-tier-label">常用方法</span>' +
+              '<div class="practice-row-items">' +
+              '<button type="button" class="method-chip' +
+              (CM.state.selectedMethodTag === "all" ? " active" : "") +
+              '" data-method-tag="all">全部</button>' +
+              topMethods
+                .map(function (mt) {
+                  const act = CM.state.selectedMethodTag === mt ? " active" : "";
+                  return (
+                    '<button type="button" class="method-chip' +
+                    act +
+                    '" data-method-tag="' +
+                    CM.utils.escapeHtml(mt) +
+                    '">' +
+                    CM.utils.escapeHtml(mt) +
+                    '<span class="pill-cnt">' +
+                    mCounts[mt] +
+                    "</span></button>"
+                  );
+                })
+                .join("") +
+              "</div></div>"
+            : "";
+
+        controlBarHtml =
+          '<div class="practice-v3-controls">' +
+          '<div class="practice-v3-row">' +
+          '<span class="practice-tier-label">难度</span>' +
+          '<div class="practice-row-items">' +
+          '<div class="preset-seg-group">' + presetBtns + "</div>" +
+          '<span class="practice-v3-sep" aria-hidden="true"></span>' +
+          '<div class="v3-lv-group">' + levelBtns + "</div>" +
+          '<span class="practice-v3-sep" aria-hidden="true"></span>' +
+          varToggleBtn +
+          secToggleBtn +
+          "</div></div>" +
+          methodBarHtml +
+          "</div>";
+      } else if (hasTiers && CM.cfg.PROBLEM_TIER_SCOPE_OPTIONS) {
+        controlBarHtml =
+          '<div class="practice-tier-strip" aria-label="题库范围切换">' +
+          '<span class="practice-tier-label">题库范围</span>' +
           CM.cfg.PROBLEM_TIER_SCOPE_OPTIONS.map(function (opt) {
             const cnt = tc[opt.key] || 0;
             const act = (CM.state.problemTierScope || "core") === opt.key ? " active" : "";
@@ -712,8 +917,54 @@
               "</span></button>"
             );
           }).join("") +
-          "</div>"
-        : "";
+          "</div>";
+      }
+
+      // 选中考点时，展示该考点关联的核心定理
+      let kpTheoremStripHtml = "";
+      if (CM.state.selectedKp && CM.state.selectedKp !== "all" && ds.topics) {
+        let kpObj = null;
+        for (let ti = 0; ti < ds.topics.length && !kpObj; ti++) {
+          const sks = ds.topics[ti].stageKps || [];
+          for (let si = 0; si < sks.length && !kpObj; si++) {
+            const arr = sks[si] || [];
+            for (let ki = 0; ki < arr.length; ki++) {
+              if (arr[ki].kp_id === CM.state.selectedKp) {
+                kpObj = arr[ki];
+                break;
+              }
+            }
+          }
+        }
+        if (kpObj && Array.isArray(kpObj.knowledgeIds) && kpObj.knowledgeIds.length > 0) {
+          const kChips = kpObj.knowledgeIds
+            .map(function (kid) { return CM.state.entryIndex.get(kid); })
+            .filter(Boolean)
+            .slice(0, 8)
+            .map(function (kItem) {
+              return (
+                '<button type="button" class="kp-thm-chip" data-skel-jump="' +
+                CM.utils.escapeHtml(kItem.id) +
+                '" title="点击在右侧栏查看该定理">' +
+                '<span class="kp-thm-type">' +
+                CM.utils.escapeHtml(kItem.type) +
+                "</span>" +
+                CM.render.renderInlineMathText(kItem.frameworkTitle || kItem.title, "") +
+                "</button>"
+              );
+            })
+            .join("");
+          if (kChips) {
+            kpTheoremStripHtml =
+              '<div class="kp-theorem-strip">' +
+              '<span class="practice-tier-label">关联定理</span>' +
+              '<div class="kp-thm-list">' +
+              kChips +
+              "</div></div>";
+          }
+        }
+      }
+      const tierStripHtml = kpTheoremStripHtml + controlBarHtml;
 
       if (CM.state.practiceNavBy === "topic" && CM.state.selectedTopic !== "all") {
         const tp = ds.topicMap ? ds.topicMap.get(CM.state.selectedTopic) : null;
@@ -721,17 +972,17 @@
           container.innerHTML =
             '<div class="practice-banner-card">' +
             '<div class="skel-top-row">' +
-            "<div>" +
-            '<div class="skel-title">' +
+            '<div class="skel-head-copy">' +
+            '<h2 class="skel-title">' +
             CM.utils.escapeHtml(tp.title) +
-            " · 习题</div>" +
+            "</h2>" +
             '<div class="skel-subtitle">' +
             CM.render.renderInlineMathText(tp.subtitle || "", "") +
             " · 共 " +
             tp.problemCount +
-            " 题（解答与出处默认折叠）</div>" +
+            " 题</div>" +
             "</div>" +
-            '<button type="button" class="jump-knowledge-btn" data-framework-topic="' +
+            '<button type="button" class="skel-cta-btn is-secondary" data-framework-topic="' +
             CM.utils.escapeHtml(tp.id) +
             '">查看本专题知识</button>' +
             "</div>" +
@@ -746,13 +997,13 @@
           container.innerHTML =
             '<div class="practice-banner-card">' +
             '<div class="skel-top-row">' +
-            "<div>" +
-            '<div class="skel-title">' +
+            '<div class="skel-head-copy">' +
+            '<h2 class="skel-title">' +
             CM.utils.escapeHtml(ch.title) +
-            " · 习题</div>" +
+            "</h2>" +
             '<div class="skel-subtitle">共 ' +
             ch.problemCount +
-            " 题 · 解答与出处默认折叠</div>" +
+            " 题</div>" +
             "</div></div>" +
             tierStripHtml +
             "</div>";
@@ -1130,7 +1381,8 @@
 
     const collapseBtn = document.getElementById("collapseLayer2Btn");
     if (collapseBtn) {
-      collapseBtn.textContent = CM.state.layer2Floating ? "UNPIN" : CM.state.layer2Collapsed ? "EXPAND" : "FOLD";
+      collapseBtn.style.display = isEmpty ? "none" : "";
+      collapseBtn.textContent = CM.state.layer2Floating ? "取消固定" : CM.state.layer2Collapsed ? "展开导览" : "收起导览";
     }
 
     const scrollEl = document.getElementById("contentScroll");
@@ -1141,98 +1393,59 @@
       const isActive = isScrolledDown ? Boolean(CM.state.layer2Floating) : !CM.state.layer2Collapsed;
       toggleStructBtn.classList.toggle("is-active", isActive);
     }
-
-    const ds = CM.getActiveDataset();
-    const codeEl = document.getElementById("layer2FloorCode");
-    const titleEl = document.getElementById("layer2FloorTitle");
-    const modeTagEl = document.getElementById("layer3ModeTag");
-
-    if (modeTagEl) {
-      const mTagMap = {
-        framework: "LAYER 03 // READING DESK",
-        practice: CM.state.practiceLayout === "single" ? "LAYER 03 // TRIAL ARENA" : "LAYER 03 // PRACTICE DESK",
-        book: "LAYER 03 // TEXTBOOK DESK"
-      };
-      modeTagEl.textContent = mTagMap[CM.state.appMode] || "LAYER 03 // READING DESK";
-    }
-
-    if (CM.state.focusedEntryId) {
-      if (codeEl) codeEl.textContent = "LAYER 02 // FOCUS TARGET";
-      if (titleEl) titleEl.textContent = "图谱定向追踪";
-      return;
-    }
-
-    if (CM.filter.isTopicNavActive(CM.state) && CM.state.selectedTopic !== "all") {
-      const tp = ds.topicMap ? ds.topicMap.get(CM.state.selectedTopic) : null;
-      if (codeEl) codeEl.textContent = tp ? "LAYER 02 // FL." + (tp.order < 10 ? "0" + tp.order : tp.order) : "LAYER 02 // STRUCTURE";
-      if (titleEl) titleEl.textContent = tp ? tp.title + " · 逻辑骨架与桥梁" : "当前楼层结构";
-    } else if (!CM.filter.isTopicNavActive(CM.state) && CM.state.selectedChap !== "all") {
-      const ch = ds.chapterMap ? ds.chapterMap.get(CM.state.selectedChap) : null;
-      if (codeEl) codeEl.textContent = "LAYER 02 // CHAPTER";
-      if (titleEl) titleEl.textContent = ch ? ch.title + " · 章节导览与页码" : "章节结构";
-    } else {
-      if (codeEl) codeEl.textContent = "LAYER 02 // ACTIVE FILTERS";
-      if (titleEl) titleEl.textContent = "跨楼层筛选与检索状态";
-    }
   }
 
   function renderSpatialBreadcrumb() {
     const nav = document.getElementById("spatialBreadcrumb");
     if (!nav) return;
     const ds = CM.getActiveDataset();
-    const subjCode = CM.state.activeSubject === "advanced_algebra" ? "AA" : "MA";
-    const modCode = CM.state.appMode === "practice" ? "PRAC" : CM.state.appMode === "book" ? "BOOK" : "KB";
+    const cfg = CM.cfg.SUBJECT_CONFIG[CM.state.activeSubject];
+    const subjName = cfg ? cfg.shortName : "数学分析";
+    const modName = CM.state.appMode === "practice" ? "刷题" : CM.state.appMode === "book" ? "教材" : "知识库";
 
     const nodes = [];
     nodes.push(
       '<button type="button" class="crumb-node' +
         (CM.state.layerDepth === "hub" ? " is-current" : "") +
         '" data-crumb-depth="hub">' +
-        subjCode +
-        " · " +
-        modCode +
-        " // LAYER 01 HUB</button>"
+        CM.utils.escapeHtml(subjName + " · " + modName) +
+        "</button>"
     );
 
     if (CM.state.layerDepth === "desk") {
-      let flLabel = "ALL FLOORS";
+      let flLabel = "全部内容";
       if (CM.state.focusedEntryId) {
-        flLabel = "TARGET LOCATOR";
+        flLabel = "定位条目";
       } else if (CM.filter.isTopicNavActive(CM.state) && CM.state.selectedTopic !== "all") {
         const tp = ds.topicMap ? ds.topicMap.get(CM.state.selectedTopic) : null;
-        if (tp) flLabel = "FL." + (tp.order < 10 ? "0" + tp.order : tp.order) + " " + tp.title;
+        if (tp) flLabel = tp.title;
       } else if (!CM.filter.isTopicNavActive(CM.state) && CM.state.selectedChap !== "all") {
         const ch = ds.chapterMap ? ds.chapterMap.get(CM.state.selectedChap) : null;
         if (ch) flLabel = ch.title;
       } else if (CM.state.statusFilter !== "all") {
         const qNames = {
           unmastered: "未掌握",
-          review: "待复盘队列",
+          review: "待复盘",
           starred: "重点收藏",
           mastered: "已掌握",
           notes: "个人笔记"
         };
-        flLabel = qNames[CM.state.statusFilter] || "队列视图";
+        flLabel = qNames[CM.state.statusFilter] || "学习队列";
       }
 
       nodes.push('<span class="crumb-sep">/</span>');
       nodes.push(
-        '<button type="button" class="crumb-node" data-crumb-action="toggle-l2" title="展开或折叠 Layer 02 结构">' +
-          "L2 · " +
-          CM.utils.escapeHtml(flLabel) +
-          "</button>"
-      );
-      nodes.push('<span class="crumb-sep">/</span>');
-      nodes.push(
         '<button type="button" class="crumb-node' +
           (!CM.state.layer4Open ? " is-current" : "") +
-          '" data-crumb-action="focus-l3">L3 · DESK</button>'
+          '" data-crumb-action="focus-l3" title="回到顶部">' +
+          CM.utils.escapeHtml(flLabel) +
+          "</button>"
       );
 
       if (CM.state.layer4Open) {
         nodes.push('<span class="crumb-sep">/</span>');
         nodes.push(
-          '<button type="button" class="crumb-node is-current" data-crumb-action="focus-l4">L4 · INSPECTOR</button>'
+          '<button type="button" class="crumb-node is-current" data-crumb-action="focus-l4">详情侧栏</button>'
         );
       }
     }
@@ -1425,11 +1638,12 @@
       return;
     }
 
-    // 书本 / 按章节视角：分卷塔层架
+    // 书本 / 按章节视角：分卷章节目录
     const chapters = ds.chapters || [];
     const volGroups = cfg.volTabs.filter(function (v) {
       return v.key !== "all";
     });
+    let runningChapIdx = 0;
     const volHtml = volGroups
       .map(function (vg, vIdx) {
         const chapsInVol = chapters.filter(function (c) {
@@ -1437,11 +1651,11 @@
         });
         if (!chapsInVol.length) return "";
         const tilesHtml = chapsInVol
-          .map(function (c, cIdx) {
+          .map(function (c) {
+            runningChapIdx++;
             const st = chapStats[c.slug] || { total: 0, mastered: 0 };
             const pct = st.total > 0 ? Math.round((st.mastered / st.total) * 100) : 0;
-            const codeNum = vIdx * 15 + cIdx + 1;
-            const chCode = "CH." + (codeNum < 10 ? "0" + codeNum : codeNum);
+            const chCode = "CH." + (runningChapIdx < 10 ? "0" + runningChapIdx : runningChapIdx);
             const cntTxt =
               CM.state.appMode === "practice"
                 ? (c.problemCount || 0) + " 题"

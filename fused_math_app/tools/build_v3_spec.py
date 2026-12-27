@@ -1,0 +1,915 @@
+# -*- coding: utf-8 -*-
+"""Generate and validate SSOT v3.0.0 Phase 1 specs:
+  1. fused_knowledge_base/spec_v3/taxonomy_v3.json
+  2. fused_knowledge_base/spec_v3/difficulty_anchors_v3.json
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(r"c:\Users\Administor\Desktop\考研数学")
+sys.path.insert(0, str(ROOT / "fused_math_app"))
+import knowledge_framework as kf  # noqa: E402
+
+SPEC_DIR = ROOT / "fused_knowledge_base" / "spec_v3"
+SPEC_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def kp(kp_id: str, topic_id: str, stage_idx: int, code: str, title: str, scope: str, theorems: list[str]):
+    return {
+        "kp_id": kp_id,
+        "topic_id": topic_id,
+        "stage_idx": stage_idx,
+        "code": code,
+        "title": title,
+        "scope": scope,
+        "typical_theorems": theorems,
+    }
+
+
+MA_KPS = [
+    # 模块 1: ma_limit (14 KPs)
+    kp("ma.limit.real.ineq_order", "ma_limit", 0, "MA-1.1.1", "实数序结构、绝对值与基本代数不等式",
+       "Bernoulli、AM-GM、Cauchy-Schwarz、三角不等式、实数稠密性与 Archimedean 性；不含微分/凸函数法",
+       ["实数公理", "Archimedean性", "Bernoulli不等式", "AM-GM不等式", "Cauchy-Schwarz不等式"]),
+    kp("ma.limit.real.sup_inf", "ma_limit", 0, "MA-1.1.2", "确界原理与上下确界运算性质",
+       "有界集、确界 ε-刻画、集合和/积/函数上下确界估计",
+       ["确界原理", "上确界", "下确界"]),
+    kp("ma.limit.real.construction", "ma_limit", 0, "MA-1.1.3", "实数公理化构造（Dedekind 分割与 Cantor 基本列）",
+       "附录Ⅰ Dedekind 分割、Cantor 基本列等价类构造及实数不可数性",
+       ["Dedekind分割", "Cantor构造", "实数不可数性"]),
+    kp("ma.limit.comp.equiv_theorems", "ma_limit", 1, "MA-1.2.1", "区间套、聚点、有限覆盖与致密性定理",
+       "实数完备性七大等价定理互推及在实直线/点集上的直接论证",
+       ["闭区间套定理", "聚点定理", "Heine-Borel有限覆盖定理", "Bolzano-Weierstrass致密性定理"]),
+    kp("ma.limit.comp.limsup_subseq", "ma_limit", 1, "MA-1.2.2", "数列上下极限与子列聚点结构",
+       "limsup/liminf 定义、运算性质、与极限关系、子列聚点集刻画",
+       ["上极限", "下极限", "子列聚点"]),
+    kp("ma.limit.seq.def_basic", "ma_limit", 2, "MA-1.3.1", "数列极限 ε-N 定义、保号性与四则运算",
+       "定义直接验证、有界性、局部保号/保不等式性、常规代数化简与发散判别",
+       ["数列极限定义", "唯一性", "有界性", "保号性", "迫敛预备"]),
+    kp("ma.limit.seq.squeeze_riemann", "ma_limit", 2, "MA-1.3.2", "迫敛性夹逼与离散和极限",
+       "夹逼准则、幂和开 n 次方极限、放缩求 n 项和极限（本质需定积分定义的归 ma.int.riem.def_sum）",
+       ["迫敛性", "夹逼准则", "幂和开n次方极限"]),
+    kp("ma.limit.seq.stolz_avg", "ma_limit", 2, "MA-1.3.3", "Stolz 公式与 Cauchy 算术/几何平均极限",
+       "*/∞ 与 0/0 型 Stolz 定理、Cesàro/Toeplitz 加权均值、比值与根值极限关系",
+       ["Stolz公式", "Cauchy均值定理", "Toeplitz定理", "Kronecker引理"]),
+    kp("ma.limit.seq.monotone_iter", "ma_limit", 2, "MA-1.3.4", "单调有界原理与递推迭代数列",
+       "递推数列单调性与有界性判定、交替迭代、Euler 常数型递推及渐近阶",
+       ["单调有界原理", "e的极限定义", "Euler常数"]),
+    kp("ma.limit.seq.cauchy_contract", "ma_limit", 2, "MA-1.3.5", "数列 Cauchy 收敛准则与压缩映射迭代",
+       "直接用 Cauchy 准则判敛散、|x_{n+1}-x_n|<=q|x_n-x_{n-1}| 压缩型迭代",
+       ["数列Cauchy收敛准则", "压缩映射原理"]),
+    kp("ma.limit.func.def_heine", "ma_limit", 3, "MA-1.4.1", "函数极限 ε-δ 定义、单侧极限与 Heine 归结原理",
+       "ε-δ 直接验证、左右极限、用 Heine 归结原理证极限不存在或连接数列极限",
+       ["函数极限定义", "单侧极限", "Heine归结原理"]),
+    kp("ma.limit.func.exist_monotone", "ma_limit", 3, "MA-1.4.2", "函数极限的 Cauchy 准则与单调有界存在性",
+       "单调函数单侧极限必存在、函数极限 Cauchy 准则及抽象函数极限存在性",
+       ["函数Cauchy准则", "单调函数极限存在定理"]),
+    kp("ma.limit.func.important_asymp", "ma_limit", 3, "MA-1.4.3", "重要极限、等价无穷小替换与阶估计",
+       "两个重要极限及推广、无穷小/大阶比较（o/O/~）、非 L'Hôpital 的常规极限计算",
+       ["两个重要极限", "等价无穷小替换", "Landau符号"]),
+    kp("ma.limit.func.limit_props", "ma_limit", 3, "MA-1.4.4", "函数极限的局部有界性、保号性与复合极限法则",
+       "局部性质应用、复合函数极限成立条件与反例辨析",
+       ["局部有界性", "局部保号性", "复合函数极限"]),
+
+    # 模块 2: ma_cont (8 KPs)
+    kp("ma.cont.prop.func_features", "ma_cont", 0, "MA-2.1.1", "函数的有界性、单调性、奇偶性与周期性",
+       "基本函数特性判定、最小正周期存在性、Dirichlet/Riemann 等典型病态函数构造",
+       ["周期函数", "单调函数", "Dirichlet函数", "Riemann函数"]),
+    kp("ma.cont.prop.pointwise_disc", "ma_cont", 0, "MA-2.1.2", "逐点连续性、间断点分类与单调函数间断点集",
+       "左右连续、第一/二类间断点、单调函数间断点至多可数、初等函数连续性",
+       ["连续性定义", "间断点分类", "单调函数间断点定理"]),
+    kp("ma.cont.prop.func_eq", "ma_cont", 0, "MA-2.1.3", "连续函数方程与 Cauchy 线性函数方程",
+       "f(x+y)=f(x)+f(y) 及其乘/指数/Jensen 变式在连续、单调或有界条件下的通解",
+       ["Cauchy函数方程", "有理点稠密延拓"]),
+    kp("ma.cont.global.ivt_root", "ma_cont", 1, "MA-2.2.1", "零点存在定理、介值定理与不动点存在性",
+       "方程根的存在性、水平弦/等分弦定理、不动点存在性、连续双射必严格单调",
+       ["零点存在定理", "介值定理", "Brouwer一维不动点"]),
+    kp("ma.cont.global.bounded_ext", "ma_cont", 1, "MA-2.2.2", "闭区间连续函数的有界性与最值定理",
+       "闭区间最大最小值达成、无穷/开区间结合极限性态推最值存在、第一类间断点有界性",
+       ["有界性定理", "Weierstrass最值定理"]),
+    kp("ma.cont.unif.def_cantor", "ma_cont", 2, "MA-2.3.1", "一致连续的定义、Cantor 定理与双数列非一致连续判别",
+       "ε-δ 直接证一致连续、Cantor 定理、双数列 |x_n-y_n|->0 证不一致连续",
+       ["一致连续定义", "Cantor一致连续定理", "双数列判别法"]),
+    kp("ma.cont.unif.open_inf", "ma_cont", 2, "MA-2.3.2", "开区间与无穷区间一致连续判别法",
+       "开区间端点有限极限充要条件、斜渐近线/周期性/Lipschitz/导数有界推一致连续、区间拼接",
+       ["开区间一致连续充要条件", "Lipschitz条件", "周期连续函数一致连续"]),
+    kp("ma.cont.unif.growth_props", "ma_cont", 2, "MA-2.3.3", "一致连续函数的增长控制与运算封闭性",
+       "无穷区间线性控制 |f(x)|<=A|x|+B、和/积/复合保一致连续条件与反例、Cauchy 列保持性",
+       ["线性增长控制", "一致连续运算封闭性"]),
+
+    # 模块 3: ma_diff (12 KPs)
+    kp("ma.diff.basic.def_onesided", "ma_diff", 0, "MA-3.1.1", "导数定义、单侧导数与可导/连续/微分关系",
+       "定义求导、分段点/绝对值点可导性、微分近似与一阶微分形式不变性",
+       ["导数定义", "单侧导数", "可微性与线性近似"]),
+    kp("ma.diff.basic.rules_param", "ma_diff", 0, "MA-3.1.2", "求导法则、反函数与参变量函数求导",
+       "复合链式法则、反函数求导、对数求导法、参数方程一二阶导数",
+       ["链式法则", "反函数求导法则", "参数方程求导"]),
+    kp("ma.diff.basic.higher_leibniz", "ma_diff", 0, "MA-3.1.3", "高阶导数与 Leibniz 公式",
+       "n 阶导数递推/裂项/三角化简、Leibniz 乘积高阶导数公式",
+       ["高阶导数", "Leibniz公式"]),
+    kp("ma.diff.mvt.rolle_aux", "ma_diff", 1, "MA-3.2.1", "Rolle 定理与辅助函数构造（含高阶 Rolle）",
+       "一阶与高阶 Rolle、积分因子/原函数法构造辅助函数证导数零点与等式",
+       ["Fermat引理", "Rolle定理", "高阶Rolle定理"]),
+    kp("ma.diff.mvt.lagrange_cauchy", "ma_diff", 1, "MA-3.2.2", "Lagrange 与 Cauchy 中值定理及多点中值",
+       "单/双中值存在性、中值点渐近位置、导数为零推常值证恒等式",
+       ["Lagrange中值定理", "Cauchy中值定理"]),
+    kp("ma.diff.mvt.monotone_ineq", "ma_diff", 1, "MA-3.2.3", "单调性判定与一元微分不等式证明",
+       "利用导数符号判单调、证明一元函数不等式、方程实根个数讨论",
+       ["单调性判别法", "微分不等式"]),
+    kp("ma.diff.mvt.darboux_deriv", "ma_diff", 1, "MA-3.2.4", "Darboux 导数介值定理与导函数性态",
+       "导函数无第一类间断点、导数极限存在与可导性、f'(x) 在无穷远处性态",
+       ["Darboux定理", "导数极限定理"]),
+    kp("ma.diff.mvt.lhospital", "ma_diff", 1, "MA-3.2.5", "L'Hôpital 法则与不定式极限",
+       "0/0、∞/∞、幂指型不定式极限、L'Hôpital 失效反例及 f(x)+f'(x)->A 推论",
+       ["L'Hôpital法则", "不定式极限"]),
+    kp("ma.diff.taylor.peano_limit", "ma_diff", 2, "MA-3.3.1", "Peano 余项 Taylor 展开与高阶极限计算",
+       "常见 Maclaurin 展开、复合展开求精确阶与复杂极限、待定系数确定阶数",
+       ["Peano余项Taylor公式", "Maclaurin展开"]),
+    kp("ma.diff.taylor.lagrange_est", "ma_diff", 2, "MA-3.3.2", "Lagrange/积分余项 Taylor 公式与高阶导数估值",
+       "端点/中点 Taylor 展开证高阶导数等式与界估计（如 Landau-Kolmogorov 不等式）",
+       ["Lagrange余项Taylor公式", "积分余项Taylor公式", "Landau-Kolmogorov不等式"]),
+    kp("ma.diff.taylor.extrema_graph", "ma_diff", 2, "MA-3.3.3", "极值判定、最值与函数性态/Newton 迭代",
+       "一二高阶导数极值充要条件、渐近线、曲率、Newton 切线法收敛阶分析",
+       ["极值充要条件", "渐近线", "Newton迭代法"]),
+    kp("ma.diff.taylor.convex_jensen", "ma_diff", 2, "MA-3.3.4", "凸函数等价刻画与 Jensen/Young/Hölder 不等式",
+       "凸性定义、割线斜率单调性、f''>=0、支撑线与 Jensen/Young/Hölder 经典不等式",
+       ["凸函数定义", "Jensen不等式", "Young不等式", "Hölder不等式"]),
+
+    # 模块 4: ma_integral (10 KPs)
+    kp("ma.int.indef.exist_basic", "ma_integral", 0, "MA-4.1.1", "原函数存在性、性质与基本换元/分部技巧",
+       "原函数存在与 Darboux 辨析、一二类换元、分部积分与递推公式",
+       ["原函数存在性", "换元积分法", "分部积分法"]),
+    kp("ma.int.indef.rational_alg", "ma_integral", 0, "MA-4.1.2", "有理函数、三角有理式与无理根式不定积分",
+       "部分分式分解、万能代换、三角/Euler 代换化有理函数积分",
+       ["部分分式分解", "万能代换", "Euler代换"]),
+    kp("ma.int.riem.def_sum", "ma_integral", 1, "MA-4.2.1", "定积分定义与 Riemann 和极限转化",
+       "利用定积分定义求极限、等分/非等分分割黎曼和、双介点集与广义黎曼和",
+       ["Riemann积分定义", "黎曼和极限"]),
+    kp("ma.int.riem.darboux_crit", "ma_integral", 1, "MA-4.2.2", "Darboux 上下和、振幅准则与可积函数类",
+       "Darboux 定理、振幅和准则 sum ω_i Δx_i < ε、连续/单调/有限间断点可积性",
+       ["Darboux上下和", "Riemann可积充要条件", "振幅准则"]),
+    kp("ma.int.riem.lebesgue_ops", "ma_integral", 1, "MA-4.2.3", "可积函数运算封闭性、复合可积与 Lebesgue 准则",
+       "|f|, fg, φ(f) 可积性及反例、零测集与几乎处处连续 Lebesgue 可积准则",
+       ["复合函数可积性", "Lebesgue零测集准则"]),
+    kp("ma.int.calc.var_limit_nl", "ma_integral", 2, "MA-4.3.1", "变限积分求导与 Newton-Leibniz 公式",
+       "变限积分连续性与可微性、含积分方程的微分转化、N-L 公式成立条件辨析",
+       ["变限积分求导定理", "Newton-Leibniz公式"]),
+    kp("ma.int.calc.sym_technique", "ma_integral", 2, "MA-4.3.2", "定积分换元、分部、对称性与周期技巧",
+       "区间再现、Wallis 公式、Euler 对数正弦积分、周期平移与奇偶对称计算",
+       ["定积分换元", "区间再现公式", "Wallis公式"]),
+    kp("ma.int.calc.mvt_asymp", "ma_integral", 2, "MA-4.3.3", "积分第一/第二中值定理与渐近估计",
+       "第一/推广/第二积分中值定理、积分中值点渐近行为、Riemann-Lebesgue 引理",
+       ["积分第一中值定理", "积分第二中值定理", "Riemann-Lebesgue引理"]),
+    kp("ma.int.calc.inequalities", "ma_integral", 2, "MA-4.3.4", "定积分不等式证明（Cauchy-Schwarz/凸性/变限构造）",
+       "积分 Cauchy-Schwarz/Hölder/Minkowski/Jensen、变限求导证积分不等式、Wirtinger/Poincaré 型不等式",
+       ["积分Cauchy-Schwarz不等式", "积分Jensen不等式", "Wirtinger不等式"]),
+    kp("ma.int.calc.geom_phys", "ma_integral", 2, "MA-4.3.5", "微积分几何与物理应用（面积、体积、弧长、曲率）",
+       "直角/极坐标/参数方程面积、旋转体体积与侧面积、曲线弧长与物理应用",
+       ["微元法", "弧长公式", "旋转体体积与侧面积"]),
+
+    # 模块 5: ma_series (9 KPs)
+    kp("ma.ser.imp.def_calc", "ma_series", 0, "MA-5.1.1", "反常积分（无穷与瑕积分）概念、计算与变量替换",
+       "定义求值、倒数变换互化无穷与瑕积分、奇点拆分与 Cauchy 主值",
+       ["无穷积分定义", "瑕积分定义", "Cauchy主值"]),
+    kp("ma.ser.imp.nonneg_test", "ma_series", 0, "MA-5.1.2", "非负反常积分的比较、阶判别与 Cauchy 准则",
+       "p-基准比较、极限形式比较、被积函数趋于 0 的反例辨析",
+       ["反常积分Cauchy准则", "比较判别法", "p-积分基准"]),
+    kp("ma.ser.imp.cond_dirichlet", "ma_series", 0, "MA-5.1.3", "振荡反常积分的绝对/条件收敛与 Dirichlet/Abel 判别",
+       "sin(x)/x^p 谱系、Dirichlet/Abel 判别法、分部积分降阶判敛、离散化级数法",
+       ["绝对收敛与条件收敛", "反常积分Dirichlet判别法", "反常积分Abel判别法"]),
+    kp("ma.ser.pos.basic_sum", "ma_series", 1, "MA-5.2.1", "数项级数收敛定义、Cauchy 准则与直接求和",
+       "几何/裂项/差比级数求和、必要条件、加括号与去括号准则、无穷乘积基础",
+       ["级数Cauchy准则", "收敛必要条件", "加括号结合律", "无穷乘积"]),
+    kp("ma.ser.pos.comp_ratio_root", "ma_series", 1, "MA-5.2.2", "正项级数的比较、比式、根式与积分/凝聚判别",
+       "p-级数与对数标尺比较、D'Alembert 比式、Cauchy 根式（含上下极限）、积分与 Cauchy 凝聚判别",
+       ["比较判别法", "D'Alembert比式判别法", "Cauchy根式判别法", "积分判别法", "Cauchy凝聚判别法"]),
+    kp("ma.ser.pos.raabe_refined", "ma_series", 1, "MA-5.2.3", "Raabe/Gauss 精细判别法与正项级数通项/余项性质",
+       "Raabe/Kummer/Gauss 精细判别、单调时 na_n->0、Abel-Dini 定理与通项/部分和放缩",
+       ["Raabe判别法", "Gauss判别法", "Abel-Dini定理"]),
+    kp("ma.ser.gen.leibniz_da", "ma_series", 2, "MA-5.3.1", "交错级数（Leibniz）与一般项级数 Dirichlet/Abel 判别",
+       "Leibniz 准则与余项估计、Abel 分部求和、Dirichlet/Abel 判别、泰勒展开拆项判敛",
+       ["Leibniz判别法", "Abel分部求和", "Dirichlet判别法", "Abel判别法"]),
+    kp("ma.ser.gen.abs_rearrange", "ma_series", 2, "MA-5.3.2", "绝对/条件收敛性质与级数重排（Dirichlet/Riemann）",
+       "正负部级数、Dirichlet 绝对收敛重排、有界偏移重排、Riemann 重排定理与重排求和",
+       ["Dirichlet重排定理", "Riemann重排定理"]),
+    kp("ma.ser.gen.cauchy_prod", "ma_series", 2, "MA-5.3.3", "级数的 Cauchy 乘积与二重级数",
+       "绝对收敛乘积定理、Mertens 定理、Abel 乘法定理及条件收敛乘积发散反例",
+       ["Cauchy乘法定理", "Mertens定理", "Abel乘法定理"]),
+
+    # 模块 6: ma_func_series (9 KPs)
+    kp("ma.fser.unif.seq_test", "ma_func_series", 0, "MA-6.1.1", "函数列一致收敛定义、上确界/Cauchy 准则与 Dini 定理",
+       "sup|f_n-f|->0 计算、极值法证不一致收敛、Dini 单调定理、点态与一致收敛辨析",
+       ["一致收敛定义", "上确界判别法", "函数列Cauchy准则", "Dini定理"]),
+    kp("ma.fser.unif.ser_test", "ma_func_series", 0, "MA-6.1.2", "函数项级数一致收敛判别（Weierstrass M/Dirichlet/Abel）",
+       "Weierstrass M 判别、Dirichlet/Abel 判别、内闭一致收敛、绝对一致收敛辨析",
+       ["Weierstrass M判别法", "函数项级数Dirichlet判别法", "函数项级数Abel判别法"]),
+    kp("ma.fser.unif.exchange", "ma_func_series", 0, "MA-6.1.3", "一致收敛分析性质（极限、连续、积分与求导交换）",
+       "三换定理应用与反例辨析、Arzelà 控制收敛型积分交换、Weierstrass 逼近与 Arzelà-Ascoli 雏形",
+       ["逐项取极限", "逐项积分", "逐项求导", "Weierstrass逼近定理"]),
+    kp("ma.fser.pow.radius_abel", "ma_func_series", 1, "MA-6.2.1", "幂级数收敛半径、收敛域与 Abel 第一/第二定理",
+       "Cauchy-Hadamard 公式、端点敛散判定、Abel 端点连续性定理及应用",
+       ["Cauchy-Hadamard公式", "Abel第一定理", "Abel第二定理"]),
+    kp("ma.fser.pow.sum_expand", "ma_func_series", 1, "MA-6.2.2", "幂级数逐项微积求和与函数幂级数展开",
+       "常见函数幂级数展开、逐项求导/积分求幂级数和函数与数项级数和、展开唯一性",
+       ["幂级数逐项微积", "Taylor级数展开"]),
+    kp("ma.fser.pow.tauber_complex", "ma_func_series", 1, "MA-6.2.3", "幂级数渐近性态、Tauber 型逆定理与复指数欧拉公式",
+       "Tauber 定理、端点渐近速率比较、Euler 公式与复变量指数函数初步",
+       ["Tauber定理", "Euler公式"]),
+    kp("ma.fser.four.expand_calc", "ma_func_series", 2, "MA-6.3.1", "三角正交系与 2π/2l 周期函数 Fourier 展开",
+       "奇偶延拓正弦/余弦展开、Fourier 系数计算、利用展开式求数项级数和",
+       ["三角正交系", "Fourier展开", "奇偶延拓"]),
+    kp("ma.fser.four.conv_dirichlet", "ma_func_series", 2, "MA-6.3.2", "Dirichlet 核、Riemann-Lebesgue 引理与逐点/一致收敛",
+       "Dirichlet 收敛定理、Dini/Lipschitz 判别、一致收敛性、Fejér 核算术平均逼近",
+       ["Dirichlet核", "Fourier收敛定理", "Fejér定理"]),
+    kp("ma.fser.four.bessel_parseval", "ma_func_series", 2, "MA-6.3.3", "Bessel 不等式、Parseval 等式与等周/Wirtinger 不等式",
+       "均方逼近最优性、Parseval 等式求级数和、Fourier 级数证 Wirtinger/等周不等式",
+       ["Bessel不等式", "Parseval等式", "Wirtinger不等式"]),
+
+    # 模块 7: ma_param (7 KPs)
+    kp("ma.param.prop.cont_diff_int", "ma_param", 0, "MA-7.1.1", "含参常义积分的连续性、Leibniz 求导与积分交换",
+       "常限与变限含参常义积分求导公式、Fubini 累次积分次序交换",
+       ["含参常义积分连续性", "Leibniz积分号下求导", "累次积分交换"]),
+    kp("ma.param.prop.eval_tech", "ma_param", 0, "MA-7.1.2", "引进参变量计算定积分",
+       "构造含参积分借助求导/微分方程计算经典定积分",
+       ["参数化积分求值法"]),
+    kp("ma.param.imp.unif_test", "ma_param", 1, "MA-7.2.1", "含参反常积分一致收敛判别（Weierstrass/Dirichlet/Abel）",
+       "无穷与瑕含参反常积分一致收敛与不一致收敛证明",
+       ["含参积分Weierstrass判别法", "含参积分Dirichlet/Abel判别法"]),
+    kp("ma.param.imp.exchange_calc", "ma_param", 1, "MA-7.2.2", "含参反常积分分析性质与经典积分计算",
+       "三换定理应用、Dirichlet/Euler-Poisson/Frullani/Laplace 变换型经典积分求值",
+       ["Dirichlet积分", "Euler-Poisson积分", "Frullani积分"]),
+    kp("ma.param.imp.asymp_laplace", "ma_param", 1, "MA-7.2.3", "含参积分极限渐近估计与不可交换反例",
+       "参数趋于边界时的积分渐近阶估计、Laplace 渐近法与交换失效反例",
+       ["含参积分渐近估计", "Laplace方法"]),
+    kp("ma.param.euler.gamma_beta", "ma_param", 2, "MA-7.3.1", "Γ 与 B 函数定义、递推性质及换元转化",
+       "Γ(s+1)=sΓ(s)、B(p,q)=Γ(p)Γ(q)/Γ(p+q)、三角/幂函数积分化 Euler 积分",
+       ["Gamma函数", "Beta函数", "Beta-Gamma关系"]),
+    kp("ma.param.euler.reflection_stirling", "ma_param", 2, "MA-7.3.2", "余元公式、倍元公式、Stirling 渐近与对数凸性",
+       "余元公式、Legendre 倍元公式、Stirling 公式及 Bohr-Mollerup 性质",
+       ["余元公式", "Legendre倍元公式", "Stirling公式"]),
+
+    # 模块 8: ma_multivar_diff (11 KPs)
+    kp("ma.mvdiff.top.rn_topology", "ma_multivar_diff", 0, "MA-8.1.1", "R^n 点集拓扑（开闭集、紧致性、连通性与完备性）",
+       "聚点/内点/边界、Heine-Borel 紧致等价刻画、连通与道路连通、紧集连续像",
+       ["开集与闭集", "Heine-Borel紧致性定理", "连通性"]),
+    kp("ma.mvdiff.top.limit_iter", "ma_multivar_diff", 0, "MA-8.1.2", "多元重极限、累次极限与路径不存在判别",
+       "极坐标/放缩求重极限、沿不同路径证极限不存在、重极限与累次极限关系",
+       ["重极限", "累次极限"]),
+    kp("ma.mvdiff.top.cont_unif", "ma_multivar_diff", 0, "MA-8.1.3", "多元函数连续性、紧集最值与一致连续性",
+       "多元连续判定、紧集上有界/最值/一致连续、连通集介值定理",
+       ["多元连续性", "紧集最值与一致连续"]),
+    kp("ma.mvdiff.diff.partial_total", "ma_multivar_diff", 1, "MA-8.2.1", "偏导数、全微分定义与连续/偏导/可微辨析",
+       "定义求偏导与判可微、连续/偏导存在/可微三者反例辨析、多元微分中值定理",
+       ["偏导数", "全微分", "多元中值定理"]),
+    kp("ma.mvdiff.diff.chain_higher", "ma_multivar_diff", 1, "MA-8.2.2", "多元复合函数链式法则、高阶偏导与混合偏导换序",
+       "抽象复合一二阶偏导、变量代换化简 PDE（如 Laplace 算子）、Schwarz 混合偏导相等",
+       ["多元链式法则", "Schwarz混合偏导定理"]),
+    kp("ma.mvdiff.diff.dir_grad", "ma_multivar_diff", 1, "MA-8.2.3", "方向导数、梯度与向量函数 Jacobi 微分",
+       "方向导数存在与可微辨析、梯度几何意义、R^n->R^m 向量函数微分与 Jacobi 矩阵",
+       ["方向导数", "梯度", "Jacobi矩阵"]),
+    kp("ma.mvdiff.diff.taylor_extrema", "ma_multivar_diff", 1, "MA-8.2.4", "多元 Taylor 公式、Hesse 矩阵与无约束极值/最值",
+       "多元 Taylor 展开、驻点与 Hesse 矩阵正定/不定判别、闭区域边界最值、多元凸函数",
+       ["多元Taylor公式", "Hesse矩阵极值判别"]),
+    kp("ma.mvdiff.imp.implicit_thm", "ma_multivar_diff", 2, "MA-8.3.1", "隐函数与隐函数组存在定理及隐式求导",
+       "单方程与方程组隐函数存在唯一性、Jacobi 行列式非零、高阶隐式偏导与函数相关性",
+       ["隐函数存在定理", "隐函数组定理", "函数相关性"]),
+    kp("ma.mvdiff.imp.inverse_diffeo", "ma_multivar_diff", 2, "MA-8.3.2", "逆映射定理、微分同胚与空间变量替换",
+       "局部逆映射存在性、全局单射/微分同胚讨论、正则坐标变换与映射性质",
+       ["逆映射定理", "微分同胚"]),
+    kp("ma.mvdiff.imp.geom_tangent", "ma_multivar_diff", 2, "MA-8.3.3", "空间曲线切线法平面与曲面切平面法线",
+       "参数式/一般式空间曲线与曲面切法方程、正交曲面与包络线",
+       ["切线与法平面", "切平面与法线"]),
+    kp("ma.mvdiff.imp.lagrange_mult", "ma_multivar_diff", 2, "MA-8.3.4", "Lagrange 乘数法与条件极值（含不等式证明）",
+       "等式约束条件极值、约束二阶充分条件、条件极值证多元经典不等式",
+       ["Lagrange乘数法", "条件极值"]),
+
+    # 模块 9: ma_multivar_int (12 KPs)
+    kp("ma.mvint.mult.jordan_fubini", "ma_multivar_int", 0, "MA-9.1.1", "Jordan 可测、重积分可积性与 Fubini 交换次序",
+       "零测集与重积分可积理论、直角坐标化累次积分、交换积分次序与区域对称性",
+       ["Jordan可测", "重积分可积准则", "Fubini定理"]),
+    kp("ma.mvint.mult.jacobian_2d", "ma_multivar_int", 0, "MA-9.1.2", "二重积分变量替换（极坐标与一般 Jacobi 换元）",
+       "极坐标、广义极坐标、仿射与非线性 Jacobi 换元计算二重积分",
+       ["二重积分变量替换公式", "极坐标变换"]),
+    kp("ma.mvint.mult.triple_nd", "ma_multivar_int", 0, "MA-9.1.3", "三重积分、n 重积分与 Dirichlet 积分",
+       "先一后二/先二后一、柱球坐标、n 重积分降维与 Dirichlet 公式、重心与引力势",
+       ["柱面坐标", "球面坐标", "Dirichlet n重积分公式"]),
+    kp("ma.mvint.mult.improper_multi", "ma_multivar_int", 0, "MA-9.1.4", "反常重积分敛散性与计算",
+       "无界区域与无界被积函数重积分的绝对收敛判别、极/球坐标计算",
+       ["反常重积分绝对收敛"]),
+    kp("ma.mvint.line.type1", "ma_multivar_int", 1, "MA-9.2.1", "第一型曲线积分（对弧长）计算与对称性",
+       "平面/空间参数曲线弧长积分、轮换对称性及几何物理应用",
+       ["第一型曲线积分"]),
+    kp("ma.mvint.line.type2", "ma_multivar_int", 1, "MA-9.2.2", "第二型曲线积分（对坐标）计算与两类联系",
+       "有向曲线参数化直接计算、方向余弦与两类曲线积分转换",
+       ["第二型曲线积分"]),
+    kp("ma.mvint.line.green", "ma_multivar_int", 1, "MA-9.2.3", "Green 公式、补线/挖洞奇点与平面面积计算",
+       "单/复连通区域 Green 公式、挖去孤立奇点求环量、补线法与曲线积分求面积",
+       ["Green公式", "复连通挖洞法"]),
+    kp("ma.mvint.line.path_indep", "ma_multivar_int", 1, "MA-9.2.4", "平面曲线积分路径无关、全微分原函数与积分因子",
+       "单连通路径无关四大等价条件、求二元原函数与积分因子、复连通绕数反例",
+       ["路径无关等价条件", "全微分原函数"]),
+    kp("ma.mvint.surf.type1", "ma_multivar_int", 2, "MA-9.3.1", "第一型曲面积分（对面积）与曲面面积计算",
+       "显式/参数式曲面面积元、对称性化简、球面/锥面/柱面第一型曲面积分",
+       ["第一型曲面积分", "曲面面积公式"]),
+    kp("ma.mvint.surf.type2", "ma_multivar_int", 2, "MA-9.3.2", "第二型曲面积分（对坐标）直接投影与转换公式",
+       "双侧曲面定向、三面投影与合一投影法、两类曲面积分转换",
+       ["第二型曲面积分", "合一投影法"]),
+    kp("ma.mvint.surf.gauss_div", "ma_multivar_int", 2, "MA-9.3.3", "Gauss 散度公式、补面/挖洞与 Green 恒等式/调和函数",
+       "封闭/补面 Gauss 公式、挖去奇点（点源通量）、第一/二 Green 恒等式与调和函数均值性",
+       ["Gauss散度公式", "Green第一/二恒等式", "调和函数"]),
+    kp("ma.mvint.surf.stokes_field", "ma_multivar_int", 2, "MA-9.3.4", "Stokes 旋度公式、空间路径无关与向量场论",
+       "Stokes 公式化空间曲线为曲面或换曲面计算、散度/旋度/无旋势场与空间原函数",
+       ["Stokes旋度公式", "空间无旋场与势函数"]),
+]
+
+AA_KPS = [
+    # 模块 1: aa_poly (10 KPs)
+    kp("aa.poly.div.field_div", "aa_poly", 0, "AA-1.1.1", "数域判定、一元多项式整除与带余除法",
+       "数域定义与最小数域 Q、次数性质、带余除法及整除的扩域不变性",
+       ["数域定义", "带余除法定理", "整除扩域不变性"]),
+    kp("aa.poly.div.gcd_bezout", "aa_poly", 0, "AA-1.1.2", "最大公因式、互素与 Bézout 等式",
+       "辗转相除法、GCD 与 LCM 性质、互素充要条件 uf+vg=1、多多项式互素与同余（中国剩余定理）",
+       ["最大公因式", "Bézout等式", "中国剩余定理"]),
+    kp("aa.poly.fac.irred_ufd", "aa_poly", 1, "AA-1.2.1", "不可约多项式性质与唯一因式分解定理",
+       "不可约素性 p|fg => p|f 或 p|g、唯一分解定理、利用素因式幂次证明整除/互素",
+       ["不可约多项式", "唯一因式分解定理"]),
+    kp("aa.poly.fac.multi_deriv", "aa_poly", 1, "AA-1.2.2", "重因式、形式微商判别与重根转化",
+       "k 重因式与 (f, f') 的关系、无重因式充要条件、多项式 Taylor 公式与重根估计",
+       ["重因式微商判别法", "多项式Taylor公式"]),
+    kp("aa.poly.spec.root_vieta", "aa_poly", 2, "AA-1.3.1", "多项式根、Vieta 定理、Lagrange 插值与复/实分解",
+       "余数定理、代数基本定理、实系数共轭虚根成对、根与系数关系、Lagrange 插值公式",
+       ["代数基本定理", "Vieta定理", "Lagrange插值公式"]),
+    kp("aa.poly.spec.rational_roots", "aa_poly", 2, "AA-1.3.2", "有理根检验与 Gauss 引理（本原多项式）",
+       "有理根定理、Gauss 引理、Q[x] 与 Z[x] 可约等价、整系数多项式整值性与奇偶判别",
+       ["有理根定理", "Gauss引理"]),
+    kp("aa.poly.spec.eisenstein_irred", "aa_poly", 2, "AA-1.3.3", "有理数域不可约性判别（Eisenstein/平移/模 p）",
+       "Eisenstein 及广义判别法、平移/倒序变换、分圆多项式、Schur/Pólya 整点不可约证明",
+       ["Eisenstein判别法", "分圆多项式"]),
+    kp("aa.poly.spec.multivar_sym", "aa_poly", 2, "AA-1.3.4", "多元多项式字典序与对称多项式基本定理",
+       "初等对称多项式表出算法、Newton 幂和公式、三次/四次方程判别式",
+       ["对称多项式基本定理", "Newton幂和公式"]),
+    kp("aa.poly.spec.resultant", "aa_poly", 2, "AA-1.3.5", "结式（Sylvester 行列式）与公共根/消元",
+       "结式与公共根充要条件、判别式与结式联系、二元高次方程组消元",
+       ["Sylvester结式", "判别式"]),
+    kp("aa.poly.spec.poly_eq", "aa_poly", 2, "AA-1.3.6", "多项式恒等式与函数方程（含根的模长分布）",
+       "f(x^2)=f(x)f(x+1) 等多项式方程求解、多项式零点分布与系数构造",
+       ["多项式函数方程", "无限多根推零多项式"]),
+
+    # 模块 2: aa_det_sys (9 KPs)
+    kp("aa.det.calc.def_perm", "aa_det_sys", 0, "AA-2.1.1", "排列逆序数、行列式公理化定义与基本性质",
+       "定义展开与逆序数、行/列多重线性与交替性、爪形/行和相等化三角基本计算",
+       ["行列式定义", "行初等变换性质"]),
+    kp("aa.det.calc.recur_tri", "aa_det_sys", 0, "AA-2.1.2", "三对角/递推型行列式与数学归纳法",
+       "按行/列展开建一阶/二阶线性递推关系、特征方程求解、拆行拆列法",
+       ["行列式递推法", "拆行拆列法"]),
+    kp("aa.det.calc.vandermonde_spec", "aa_det_sys", 0, "AA-2.1.3", "Vandermonde、循环阵、Cauchy 与特殊构造行列式",
+       "Vandermonde 及其缺行/加边变式、循环行列式、多项式根法与反对称行列式",
+       ["Vandermonde行列式", "循环行列式", "Cauchy行列式"]),
+    kp("aa.det.calc.laplace_border", "aa_det_sys", 0, "AA-2.1.4", "Laplace 展开、代数余子式求和与加边升阶法",
+       "代数余子式线性组合求和、加边升阶法、Laplace 按多行展开与行列式求导",
+       ["Laplace展开定理", "加边升阶法"]),
+    kp("aa.det.vec.lin_dep", "aa_det_sys", 1, "AA-2.2.1", "向量组线性相关/无关判定与线性表出",
+       "定义判定、部分与整体相关性、抽象向量/函数组线性无关性证明",
+       ["线性相关性定义", "线性表出唯一性"]),
+    kp("aa.det.vec.replace_rank", "aa_det_sys", 1, "AA-2.2.2", "替换定理、向量组等价与极大线性无关组/秩",
+       "Steinitz 替换定理、向量组秩与矩阵子式秩等价、求极大无关组与向量组并的秩",
+       ["Steinitz替换定理", "向量组秩", "矩阵子式秩"]),
+    kp("aa.det.sys.cramer_exist", "aa_det_sys", 2, "AA-2.3.1", "Cramer 法则与线性方程组有解判别",
+       "Cramer 法则、Rouché-Capelli 增广矩阵秩判别、含参数方程组讨论",
+       ["Cramer法则", "线性方程组有解判别定理"]),
+    kp("aa.det.sys.sol_space", "aa_det_sys", 2, "AA-2.3.2", "齐次/非齐次解空间结构、基础解系与同解问题",
+       "解空间维数 n-r(A)、基础解系与通解、同解方程组充要条件与公共解",
+       ["基础解系", "解空间维数定理", "同解方程组"]),
+    kp("aa.det.sys.homog_app", "aa_det_sys", 2, "AA-2.3.3", "利用线性方程组理论反证矩阵/向量命题",
+       "齐次有非零解判奇异、Ax=0 与 A^TAx=0 同解推秩与正定性质、对角占优阵可逆",
+       ["齐次非零解判别法", "严格对角占优定理"]),
+
+    # 模块 3: aa_matrix (9 KPs)
+    kp("aa.mat.alg.ops_power", "aa_matrix", 0, "AA-3.1.1", "矩阵乘法、幂次计算与可交换矩阵",
+       "秩 1 矩阵幂、二项式拆分、上三角/幂零阵幂次、与对角阵或特定阵族可交换的矩阵刻画",
+       ["矩阵乘法", "秩1矩阵幂", "可交换矩阵"]),
+    kp("aa.mat.alg.trace_comm", "aa_matrix", 0, "AA-3.1.2", "矩阵的迹、换位子 AB-BA 与特殊阵族代数结构",
+       "tr(AB)=tr(BA)、AB-BA=I 不可解性、幂等/对合/幂零/对称/反对称矩阵的纯代数性质",
+       ["矩阵的迹", "换位子", "幂等与幂零矩阵"]),
+    kp("aa.mat.alg.inv_adj", "aa_matrix", 0, "AA-3.1.3", "可逆矩阵判定、逆矩阵求法与伴随矩阵 A*",
+       "初等变换求逆、Sherman-Morrison 秩 1 修正逆、伴随矩阵行列式/秩/逆/特征值与矩阵方程",
+       ["逆矩阵", "伴随矩阵", "Sherman-Morrison公式"]),
+    kp("aa.mat.rank.basic_ineq", "aa_matrix", 1, "AA-3.2.1", "经典矩阵秩不等式（Sylvester/Frobenius/和差秩）",
+       "r(A+B)<=r(A)+r(B)、r(AB)<=min、Sylvester 与 Frobenius 不等式、幂等阵 r(A)=tr(A)",
+       ["Sylvester秩不等式", "Frobenius秩不等式", "和差秩不等式"]),
+    kp("aa.mat.rank.full_rank_decomp", "aa_matrix", 1, "AA-3.2.2", "满秩分解、秩 1 分解与矩阵相抵（等价）标准形",
+       "A=PQ 满秩分解、PAQ=diag(I_r,0) 等价标准形、相抵不变量、分解为可逆×幂等矩阵",
+       ["满秩分解", "相抵标准形"]),
+    kp("aa.mat.rank.rank_eq", "aa_matrix", 1, "AA-3.2.3", "深层秩等式与核/像维数联动证明",
+       "r(A^2)=r(A)、r(A)+r(I-A)=n、r(AB)=r(B) 及互素多项式秩和等式",
+       ["秩等式刻画", "互素多项式秩和定理"]),
+    kp("aa.mat.blk.elem_hole", "aa_matrix", 2, "AA-3.3.1", "分块初等变换、打洞原理与降阶公式",
+       "分块消元求行列式/逆矩阵、Sylvester 行列式恒等式 det(I+AB)=det(I+BA)",
+       ["分块初等变换", "打洞降阶公式", "Sylvester行列式恒等式"]),
+    kp("aa.mat.blk.schur_rank", "aa_matrix", 2, "AA-3.3.2", "Schur 补公式与分块矩阵秩/可逆性定理",
+       "Schur 补行列式与秩公式、三角分块矩阵秩估计、加边对称矩阵可逆/秩条件",
+       ["Schur补公式", "分块矩阵秩公式"]),
+    kp("aa.mat.blk.kronecker_spec", "aa_matrix", 2, "AA-3.3.3", "Kronecker 积、摄动法（A+εI）与 Binet-Cauchy 公式",
+       "Kronecker 积行列式/秩/特征值、利用 A+εI 连续摄动推广矩阵恒等式、Binet-Cauchy 应用",
+       ["Kronecker积", "矩阵摄动法", "Binet-Cauchy公式"]),
+
+    # 模块 4: aa_space_map (9 KPs)
+    kp("aa.spc.base.axiom_dim", "aa_space_map", 0, "AA-4.1.1", "线性空间公理验证、基、维数与坐标",
+       "抽象空间（多项式/矩阵/域扩张/函数空间）基与维数求法、基扩充定理",
+       ["线性空间公理", "基与维数", "基扩充定理"]),
+    kp("aa.spc.base.trans_isom", "aa_space_map", 0, "AA-4.1.2", "基变换过渡矩阵、坐标变换与线性空间同构",
+       "过渡矩阵与坐标变换公式、同维有限维空间同构及其转化应用",
+       ["过渡矩阵", "线性空间同构定理"]),
+    kp("aa.spc.sub.sum_inter", "aa_space_map", 1, "AA-4.2.1", "子空间判定、生成子空间与 Grassmann 维数公式",
+       "子空间交与和的基/维数求法、Grassmann 维数公式及三子空间维数恒等式、真子空间不覆盖全空间",
+       ["子空间判定", "Grassmann维数公式", "子空间覆盖引理"]),
+    kp("aa.spc.sub.direct_sum", "aa_space_map", 1, "AA-4.2.2", "多子空间直和等价刻画与公共补子空间",
+       "直和五种等价条件、补子空间与等维子空间公共补子空间存在性",
+       ["直和等价条件", "补子空间"]),
+    kp("aa.spc.sub.quotient_cover", "aa_space_map", 1, "AA-4.2.3", "商空间与子空间链结构",
+       "商空间定义与维数公式 dim(V/W)=dim V-dim W、商空间诱导变换与子空间链计数",
+       ["商空间", "商空间维数公式"]),
+    kp("aa.spc.map.matrix_rep", "aa_space_map", 2, "AA-4.3.1", "线性变换/映射定义、运算与基下矩阵表示",
+       "线性变换判定、不同基下相似关系、Hom(U,V) 维数与左右乘线性变换",
+       ["线性变换矩阵表示", "基下相似变换"]),
+    kp("aa.spc.map.ker_im_rank", "aa_space_map", 2, "AA-4.3.2", "核空间、值域、Rank-Nullity 维数定理与 Fitting 分解",
+       "dim ker A + dim im A = dim V、复合映射核维数公式、ker A^k / im A^k 稳定链与 Fitting 分解",
+       ["Rank-Nullity维数定理", "Fitting分解"]),
+    kp("aa.spc.map.proj_idemp", "aa_space_map", 2, "AA-4.3.3", "投影变换（幂等算子）与直和分解对应",
+       "P^2=P <=> V=ker P ⊕ im P、多投影分解与对合算子",
+       ["投影算子", "幂等直和分解"]),
+    kp("aa.spc.map.dual_space", "aa_space_map", 2, "AA-4.3.4", "线性函数、对偶空间、对偶基与零化子",
+       "对偶基及过渡关系、二次对偶自然同构、零化子维数公式 dim W^0 = n - dim W、对偶映射 A*",
+       ["对偶空间", "对偶基", "零化子维数公式"]),
+
+    # 模块 5: aa_jordan_spec (11 KPs)
+    kp("aa.jord.eig.char_poly", "aa_jordan_spec", 0, "AA-5.1.1", "特征多项式、特征值/向量计算与相似不变量",
+       "特征值/向量求法、tr/det 与特征值关系、f(A) 特征值、AB 与 BA 特征多项式关系、互异特征值向量无关",
+       ["特征多项式", "相似不变量", "AB与BA特征多项式"]),
+    kp("aa.jord.eig.diag_crit", "aa_jordan_spec", 0, "AA-5.1.2", "相似对角化充要条件与对角化计算",
+       "几何重数=代数重数、最小多项式无重根、具体求 P 使 P^{-1}AP=Λ、含参可对角化条件",
+       ["相似对角化充要条件", "特征子空间"]),
+    kp("aa.jord.eig.sim_diag_comm", "aa_jordan_spec", 0, "AA-5.1.3", "同时相似对角化、同时上三角化与 Schur 三角化",
+       "可交换可对角化族的同时对角化、复空间可交换矩阵公共特征向量与同时上三角化",
+       ["同时对角化定理", "同时上三角化", "Schur三角化"]),
+    kp("aa.jord.eig.special_eig", "aa_jordan_spec", 0, "AA-5.1.4", "特殊阵族与 Sylvester 算子（AX-XB）的谱结构",
+       "幂零/幂等/周期/整矩阵/伴随阵特征值、Sylvester 算子 X->AX-XB 的特征值与可逆/解秩",
+       ["Sylvester算子谱", "周期与整矩阵特征值"]),
+    kp("aa.jord.min.cayley_minpoly", "aa_jordan_spec", 1, "AA-5.2.1", "Cayley-Hamilton 定理与最小多项式性质/计算",
+       "C-H 降次求逆/幂、最小多项式整除化零多项式、与特征多项式同素因式、扩域不变性",
+       ["Cayley-Hamilton定理", "最小多项式"]),
+    kp("aa.jord.min.inv_subspace", "aa_jordan_spec", 1, "AA-5.2.2", "不变子空间、根子空间（准素）分解与限制算子",
+       "核/像构造不变子空间、互素多项式核分解 V=⊕ker p_i(A)^{e_i}、实空间必有 1/2 维不变子空间",
+       ["不变子空间", "准素分解定理", "实空间1或2维不变子空间"]),
+    kp("aa.jord.min.cyclic_sub", "aa_jordan_spec", 1, "AA-5.2.3", "循环子空间、循环变换与极小不变子空间",
+       "循环向量与最小多项式=特征多项式充要条件、循环变换中心化子为多项式、极小不变子空间",
+       ["循环子空间", "循环变换定理"]),
+    kp("aa.jord.lam.smith_inv", "aa_jordan_spec", 2, "AA-5.3.1", "λ-矩阵初等变换、Smith 标准形与不变因子",
+       "求 Smith 标准形、行列式因子与不变因子互推、λI-A 等价与矩阵相似充要条件（含扩域相似不变性）",
+       ["Smith标准形", "不变因子", "矩阵相似充要条件"]),
+    kp("aa.jord.lam.elem_jordan", "aa_jordan_spec", 2, "AA-5.3.2", "初等因子与 Jordan 标准形计算及相似判定",
+       "由初等因子或 rank(A-λI)^k 定 Jordan 块结构、求 Jordan 过渡矩阵、复矩阵相似判定",
+       ["初等因子", "Jordan标准形定理", "秩差定Jordan块"]),
+    kp("aa.jord.lam.jordan_app", "aa_jordan_spec", 2, "AA-5.3.3", "Jordan 标准形的理论应用（矩阵幂、开方、转置相似）",
+       "A~A^T、矩阵幂次极限与谱半径、矩阵开方/平方根充要条件、幂零阵 Jordan 块结构分析",
+       ["矩阵与转置相似", "矩阵开方定理", "谱半径"]),
+    kp("aa.jord.lam.rational_central", "aa_jordan_spec", 2, "AA-5.3.4", "有理标准形（Frobenius）、几何循环分解与中心化子",
+       "一般数域有理标准形与友矩阵、附录四循环分解、中心化子空间 C(A) 的维数公式与下界 >=n",
+       ["有理标准形", "Frobenius友矩阵", "中心化子维数定理"]),
+
+    # 模块 6: aa_euclid_quad (11 KPs)
+    kp("aa.euq.quad.congruence_std", "aa_euclid_quad", 0, "AA-6.1.1", "二次型矩阵表示、配方法与合同标准形",
+       "Lagrange 配方法、初等合同变换化对角、复/实对称矩阵合同判定与反对称阵合同标准形",
+       ["二次型矩阵", "Lagrange配方法", "合同标准形"]),
+    kp("aa.euq.quad.inertia", "aa_euclid_quad", 0, "AA-6.1.2", "规范形与 Sylvester 惯性定理",
+       "正负惯性指数与符号差不变量、维数反证惯性指数、最大各向同性/零化子空间维数",
+       ["Sylvester惯性定理", "正负惯性指数"]),
+    kp("aa.euq.quad.pos_def_crit", "aa_euclid_quad", 0, "AA-6.1.3", "正定与半正定二次型/矩阵的等价刻画",
+       "Sylvester 顺序主子式、合同于 I、Cholesky 分解 A=C^TC、特征值全正、半正定一切主子式>=0 与 A=B^TB",
+       ["Sylvester正定判别法", "Cholesky分解", "半正定主子式准则"]),
+    kp("aa.euq.quad.pos_def_ineq", "aa_euclid_quad", 0, "AA-6.1.4", "正定矩阵不等式与同时合同对角化",
+       "Hadamard/Fischer/Oppenheim 行列式不等式、正定阵平方根、一正定一对称同时合同对角化、Hilbert 阵正定",
+       ["Hadamard不等式", "Fischer不等式", "同时合同对角化"]),
+    kp("aa.euq.euc.inner_schmidt", "aa_euclid_quad", 1, "AA-6.2.1", "欧氏内积公理、Cauchy-Schwarz、Gram 矩阵与 Schmidt 正交化",
+       "内积验证与度量矩阵正定、Cauchy-Schwarz 与三角不等式、Gram 行列式、Schmidt 正交化与 QR 分解",
+       ["Cauchy-Schwarz不等式", "Gram矩阵", "Gram-Schmidt正交化", "QR分解"]),
+    kp("aa.euq.euc.orth_comp_dist", "aa_euclid_quad", 1, "AA-6.2.2", "正交补空间、正交投影、距离与最小二乘法",
+       "V=W⊕W^⊥、点到子空间最短距离、超定方程组最小二乘解 A^TAx=A^Tb",
+       ["正交补分解", "最佳逼近定理", "最小二乘法"]),
+    kp("aa.euq.euc.orth_trans", "aa_euclid_quad", 1, "AA-6.2.3", "正交变换、正交矩阵、Householder 反射与 Cartan 分解",
+       "保内积/保长等价刻画、正交阵标准形（旋转+反射）、Householder 镜像反射与 Cartan 反射分解",
+       ["正交变换等价刻画", "正交阵标准形", "Householder反射", "Cartan分解"]),
+    kp("aa.euq.spec.sym_spectral", "aa_euclid_quad", 2, "AA-6.3.1", "实对称矩阵/对称变换的正交对角化与谱定理",
+       "实对称阵实特征值与不同特征空间正交、正交对角化求法、Rayleigh 商、Weyl/Courant-Fischer 特征值不等式",
+       ["实对称谱定理", "Rayleigh商", "Courant-Fischer极小极大定理", "Weyl不等式"]),
+    kp("aa.euq.spec.svd_polar_skew", "aa_euclid_quad", 2, "AA-6.3.2", "奇异值分解（SVD）、极分解与实反对称阵正交标准形",
+       "任意矩阵 SVD、极分解 A=QP 及其唯一性、实反对称阵偶数秩与 2×2 块正交标准形",
+       ["奇异值分解SVD", "极分解定理", "实反对称阵正交标准形"]),
+    kp("aa.euq.spec.unitary_normal", "aa_euclid_quad", 2, "AA-6.3.3", "酉空间与 Hermite/酉/正规变换谱定理",
+       "酉内积与伴随变换、Hermite/反 Hermite/酉/正规算子的酉对角化充要条件与谱分解",
+       ["Hermite矩阵谱定理", "正规变换谱定理", "酉对角化"]),
+    kp("aa.euq.spec.bilinear_symplectic", "aa_euclid_quad", 2, "AA-6.3.4", "双线性函数、相合矩阵与辛空间标准形",
+       "一般双线性函数矩阵表示与相合、非退化双线性函数、反对称双线性函数与辛基标准形",
+       ["双线性函数矩阵", "辛空间标准形"]),
+]
+
+MA_METHOD_TAGS = [
+    "放缩与经典不等式",
+    "辅助函数构造",
+    "变量替换与对称性",
+    "分段/分区域讨论",
+    "数学归纳法与递推",
+    "反证法与归谬",
+    "子列与聚点提取",
+    "Taylor与局部阶展开",
+    "分部积分与降阶",
+    "Cauchy-Schwarz/Hölder/Jensen",
+    "ε-N/ε-δ直接估计",
+    "有限覆盖与区间套构造",
+    "极限/积分/求导换序",
+    "离散和化定积分",
+    "引进参变量/参数化",
+    "构造反例与特例排除",
+    "极/柱/球与Jacobi换元",
+    "补线/补面/挖洞用三大公式",
+    "周期与奇偶延拓",
+    "不动点与压缩映射",
+    "Abel分部求和/积分变换",
+    "有理点稠密延拓",
+    "二阶能量/乘子构造",
+    "正交变换与矩阵降维",
+]
+
+AA_METHOD_TAGS = [
+    "数学归纳法与递推",
+    "分块初等变换与打洞",
+    "加边法与降阶",
+    "拆行拆列与展开求和",
+    "满秩分解与等价标准形",
+    "反证法与维数计数",
+    "构造线性方程组/核空间",
+    "摄动法(A+εI)与连续性",
+    "基变换与选取特殊基",
+    "特征/最小多项式降次",
+    "相似/合同/正交归约",
+    "迹/行列式/秩不变量",
+    "Bézout等式与互素构造",
+    "形式求导与重根转化",
+    "复化与扩域技巧",
+    "特征值/奇异值不等式放缩",
+    "利用对称/反称/幂等/幂零结构",
+    "同时对角化与交换阵",
+    "归纳降维(不变子空间/正交补)",
+    "对偶/线性函数构造",
+    "反例构造与低阶试探",
+    "多项式根与插值构造",
+]
+
+
+def build_taxonomy() -> dict:
+    # Validate topic_id and stage_idx against knowledge_framework.py
+    ma_topic_map = {t["id"]: t for t in kf.MA_TOPICS}
+    aa_topic_map = {t["id"]: t for t in kf.AA_TOPICS}
+
+    for subj_name, kps, tmap in [("MA", MA_KPS, ma_topic_map), ("AA", AA_KPS, aa_topic_map)]:
+        seen_ids = set()
+        seen_codes = set()
+        for item in kps:
+            assert item["kp_id"] not in seen_ids, f"Duplicate kp_id: {item['kp_id']}"
+            assert item["code"] not in seen_codes, f"Duplicate code: {item['code']}"
+            seen_ids.add(item["kp_id"])
+            seen_codes.add(item["code"])
+            assert item["topic_id"] in tmap, f"Unknown topic_id {item['topic_id']} in {subj_name}"
+            stages = tmap[item["topic_id"]]["subchains"]
+            assert 0 <= item["stage_idx"] < len(stages), f"Bad stage_idx {item['stage_idx']} for {item['kp_id']}"
+
+    def pack_subject(topics_def, kps, method_tags):
+        modules = []
+        for idx, t in enumerate(topics_def, 1):
+            stages = []
+            for s_idx, s_title in enumerate(t["subchains"]):
+                s_kps = [x for x in kps if x["topic_id"] == t["id"] and x["stage_idx"] == s_idx]
+                assert len(s_kps) >= 2, f"Stage {t['id']}[{s_idx}] has too few KPs: {len(s_kps)}"
+                stages.append({
+                    "stage_idx": s_idx,
+                    "title": s_title,
+                    "kp_count": len(s_kps),
+                    "kps": s_kps,
+                })
+            modules.append({
+                "order": idx,
+                "topic_id": t["id"],
+                "title": t["title"],
+                "subtitle": t["subtitle"],
+                "stage_count": len(stages),
+                "kp_count": sum(s["kp_count"] for s in stages),
+                "stages": stages,
+            })
+        return {
+            "module_count": len(modules),
+            "stage_count": sum(m["stage_count"] for m in modules),
+            "kp_count": len(kps),
+            "method_tags": method_tags,
+            "modules": modules,
+        }
+
+    return {
+        "spec_version": "3.0.0-phase1",
+        "description": "Column math SSOT v3.0.0 双科三级考点树（模块 → 专题 → 细粒度考点）与正交解题手法词表",
+        "schema_v3_problem_fields": {
+            "primary_kp": "string — 唯一核心主考点 kp_id（打破原书章节硬归类，按破题核心知识点定）",
+            "secondary_kps": "string[] — 0~2 个副考点 kp_id（供综合题横向串联与可选并入）",
+            "method_tags": "string[] — 1~3 个正交解题手法标签（受控词表，不含知识点名）",
+            "related_knowledge_ids": "string[] — 全量补齐本题依赖的核心定理/定义/命题 ID 列表",
+            "semantic_title": "string — 无剧透数学对象语义标题（只描述数学结构，不泄露破题手法与原书号）",
+            "role": "enum('mother', 'variant') — 题族角色：代表母题 vs 同法平行变式（与难度正交解耦）",
+            "canonical_id": "string | null — 当 role='variant' 时指向其所属代表母题 ID",
+            "difficulty_level": "enum('L1', 'L2', 'L3', 'L4', 'L5') — 5 档纯难度（L1概念奠基 / L2常规巩固 / L3考研核心 / L4名校拔高 / L5压轴巅峰）",
+            "difficulty_rubric": {
+                "thinking_leap": "int 1..5 (权重 45%)",
+                "construction_depth": "int 1..5 (权重 35%)",
+                "synthesis_breadth": "int 1..5 (权重 20%)",
+                "computation_load": "enum('低', '中', '高') — 独立标注，不拔高主档位",
+                "rationale": "string — 一句话定级理由",
+            },
+            "kp_order": "int — 单考点内按 L1→L5 难度阶梯与思维递进跨书混排后的统一序号",
+            "merged_sources": "array<{sourceGroup, sourceLabel, origin, pdf_ref}> — 跨书完全同题合并后的全量出处列表",
+            "solution_provenance": "enum('book_extracted', 'multi_book_merged', 'standard_derived') — 解析来源标记",
+        },
+        "subjects": {
+            "math_analysis": pack_subject(kf.MA_TOPICS, MA_KPS, MA_METHOD_TAGS),
+            "advanced_algebra": pack_subject(kf.AA_TOPICS, AA_KPS, AA_METHOD_TAGS),
+        },
+    }
+
+
+RUBRIC_SPEC = {
+    "levels": [
+        {
+            "level": "L1",
+            "name": "概念奠基",
+            "target_share": "15%–20%",
+            "exam_benchmark": "华师大/王高代教材基础课后题、定义/定理一步直接验证",
+            "criteria": "直接套用单个定义、公式或基本定理即可完成，几乎无需技巧构造或跨概念转换。",
+            "typical_scores": "thinking_leap=1, construction_depth=1, synthesis_breadth=1",
+        },
+        {
+            "level": "L2",
+            "name": "常规巩固",
+            "target_share": "25%–30%",
+            "exam_benchmark": "教材中后段常规习题、普通双一流/211 考研基础~中档真题",
+            "criteria": "单一考点内的标准方法与常规变形（如标准换元/递推/配方法/简单归纳），思路清晰固定；即便计算步骤较繁琐（computation_load=高）只要思维套路常规仍归 L2。",
+            "typical_scores": "thinking_leap=2, construction_depth=1–2, synthesis_breadth=1–2",
+        },
+        {
+            "level": "L3",
+            "name": "考研核心",
+            "target_share": "30%–35%",
+            "exam_benchmark": "主流 985 高校数学专业考研主力真题、李扬强化经典母题、谢惠民常规练习主力",
+            "criteria": "需结合 2 个以上知识点或引入考研高频经典构造/技巧（如中点 Taylor 展开、特征/核维数联动、标准辅助函数或 Gram 正定化），具有明确思维门槛。",
+            "typical_scores": "thinking_leap=3, construction_depth=2–3, synthesis_breadth=2–3",
+        },
+        {
+            "level": "L4",
+            "name": "名校拔高",
+            "target_share": "15%–20%",
+            "exam_benchmark": "清北复交中科大南大等顶尖名校考研拔高/压轴真题、谢惠民参考题与王高代总习题难题",
+            "criteria": "切入点反直觉或需精巧构造（如能量函数、高阶代数余子式恒等式、整矩阵分圆特征值约束、非平凡跨章综合），常规套路无法直接推进。",
+            "typical_scores": "thinking_leap=4, construction_depth=4, synthesis_breadth=3–4",
+        },
+        {
+            "level": "L5",
+            "name": "压轴巅峰",
+            "target_share": "5%–8%（严控上限）",
+            "exam_benchmark": "大学生数学竞赛/Putnam/AMM 经典题、谢惠民第二组压轴、顶尖高校极少数压轴大题",
+            "criteria": "极高思维跨度、深刻理论定理级别证明或罕见多步构造（如 Bernstein 绝对单调解析、Chaundy-Jolliffe、奇异矩阵平方根完整 Jordan 充要刻画、公共补子空间存在性）。",
+            "typical_scores": "thinking_leap=5, construction_depth=4–5, synthesis_breadth=4–5",
+        },
+    ],
+    "dimensions": {
+        "thinking_leap": {"weight": 0.45, "scale": "1–5", "desc": "破题思维跨度与切入巧度"},
+        "construction_depth": {"weight": 0.35, "scale": "1–5", "desc": "辅助构造/论证链条深度"},
+        "synthesis_breadth": {"weight": 0.20, "scale": "1–5", "desc": "跨知识点综合与抽象程度"},
+        "computation_load": {"weight": 0.0, "scale": "低/中/高", "desc": "纯代数展开或计算繁琐度（独立展示，严禁仅因算量大而拔高 L 档位）"},
+    },
+}
+
+MA_ANCHORS_DEF = [
+    # L1
+    ("XIE-P-2.1.5-Q3", "L1", "ma.limit.seq.def_basic", [], ["ε-N/ε-δ直接估计", "构造反例与特例排除"],
+     "收敛数列绝对值的极限性质与逆命题辨析", 1, 1, 1, "低",
+     "绝对值三角不等式一步直推，逆命题用 (-1)^n 即可反驳，典型概念奠基题。"),
+    ("MA-P-0173", "L1", "ma.cont.prop.pointwise_disc", ["ma.limit.real.ineq_order"], ["有理点稠密延拓"],
+     "实直线连续函数在有理点集相等的恒等性", 1, 1, 1, "低",
+     "直接用有理数稠密性与连续函数归结性质两步完成，概念直接验证。"),
+    ("MA-P-0864", "L1", "ma.mvdiff.diff.partial_total", [], ["ε-N/ε-δ直接估计"],
+     "三元初等函数在原点处的全微分计算", 1, 1, 1, "低",
+     "直接求三阶偏导代入全微分公式，零思维障碍，典型基础入门计算。"),
+    ("MA-P-1215", "L1", "ma.mvint.surf.type1", [], ["极/柱/球与Jacobi换元"],
+     "球面表面积公式的曲面积分推导", 1, 1, 1, "低",
+     "球坐标或显式投影直接套用第一型曲面面积元公式，基础核心推导。"),
+    # L2
+    ("MA-P-0187", "L2", "ma.cont.global.ivt_root", ["ma.cont.global.bounded_ext"], ["放缩与经典不等式"],
+     "闭区间连续函数正权线性组合的介值存在性", 2, 1, 2, "低",
+     "结合最值定理将加权平均夹在 m 与 M 之间再用介值定理，标准两步巩固题。"),
+    ("MA-P-0254", "L2", "ma.diff.mvt.lagrange_cauchy", [], ["辅助函数构造"],
+     "反三角函数恒等式的微分证法", 2, 2, 1, "中",
+     "常规求导证导数恒为零并代入特值定常数，需注意定义域区间连通性，典型 L2。"),
+    ("MA-P-0927", "L2", "ma.mvdiff.diff.chain_higher", [], ["极/柱/球与Jacobi换元"],
+     "三维球坐标变换下的梯度模方与 Laplace 算子表达式", 2, 2, 2, "高",
+     "【防误判标杆】代数展开极为繁琐（计算量=高），但本质是标准二阶链式法则，思维难度仍为 L2。"),
+    ("XIE-P-22.1.4-Q5", "L2", "ma.mvint.mult.jacobian_2d", [], ["极/柱/球与Jacobi换元"],
+     "双曲线与射线围成区域上乘积型函数的二重积分化简", 2, 2, 1, "低",
+     "自然取 u=xy, v=y/x 计算 Jacobi 行列式化为累次积分，换元法标准巩固题。"),
+    # L3
+    ("XIE-P-2.4.3-1to6-Q1", "L3", "ma.limit.seq.stolz_avg", ["ma.limit.seq.monotone_iter"], ["放缩与经典不等式", "分段/分区域讨论"],
+     "单调数列由算术平均收敛反推原数列收敛", 3, 3, 2, "低",
+     "单调递增本身只能推出有极限或趋于无穷，须把后半段平均值与 a_n 比较夹逼，经典 985 考研核心题。"),
+    ("XIE-P-7.2.4-Q3", "L3", "ma.diff.taylor.lagrange_est", ["ma.diff.mvt.lagrange_cauchy"], ["Taylor与局部阶展开", "分段/分区域讨论"],
+     "端点导数为零的二阶可微函数二阶导数下界估计", 3, 3, 2, "低",
+     "在中点 (a+b)/2 处向两端点做带 Lagrange 余项二阶 Taylor 展开再相减放缩，考研极高频 L3 母题。"),
+    ("MA-P-0335", "L3", "ma.diff.taylor.lagrange_est", ["ma.diff.taylor.extrema_graph"], ["Taylor与局部阶展开", "放缩与经典不等式"],
+     "内点取最大值的二阶导有界函数端点导数和上界", 3, 3, 2, "低",
+     "抓住内点最大值处 f'(x_0)=0，从 x_0 向两端用一阶 Lagrange 中值（或直接对 f' 积分）放缩，典型 985 核心。"),
+    ("XIE-P-14.2.4-Q3", "L3", "ma.fser.unif.exchange", ["ma.fser.unif.ser_test"], ["Abel分部求和/积分变换", "极限/积分/求导换序"],
+     "交错与正项混合分式函数项级数的内闭一致收敛与可微性", 3, 3, 3, "中",
+     "拆项分别用 M 判别与 Dirichlet 判别证原级数及导数级数内闭一致收敛，完整覆盖三换定理核心套路。"),
+    # L4
+    ("XIE-P-2.7.3-G2-Toeplitz-Q2", "L4", "ma.limit.seq.stolz_avg", ["ma.limit.seq.monotone_iter"], ["放缩与经典不等式", "Taylor与局部阶展开"],
+     "非线性累加约束下数列的精确立方根渐近阶", 4, 4, 3, "中",
+     "需识别 S_n = sum a_i^2 满足 S_n^3 - S_{n-1}^3 近似 3 (S_n - S_{n-1}) S_n^2 -> 3 再配合 Stolz，切入巧度高，属顶尖校拔高。"),
+    ("XIE-P-7.3.2-G2-MVT-Q3", "L4", "ma.diff.mvt.rolle_aux", ["ma.diff.taylor.extrema_graph"], ["二阶能量/乘子构造", "辅助函数构造"],
+     "有界二阶可微函数满足初值能量条件时的微分方程零点", 4, 4, 3, "低",
+     "需非平凡构造能量函数 E(x)=f(x)^2+f'(x)^2 并结合区间端点极值论证 E'(ξ)=0 且 f'(ξ)≠0，名校压轴经典。"),
+    ("XIE-P-19.3.4-19.5.2-Q7", "L4", "ma.mvdiff.diff.chain_higher", ["ma.mvdiff.diff.dir_grad"], ["数学归纳法与递推", "正交变换与矩阵降维"],
+     "C^2 向量映射 Jacobi 矩阵代数余子式的散度恒等式（Hadamard 恒等式）", 4, 4, 4, "中",
+     "结合行列式按列求导与混合偏导对称性消去反对称项（或诱导微分形式），跨多元微分与高代，典型名校拔高。"),
+    ("CHENG2-P-10.2-Q2", "L4", "ma.mvint.mult.jacobian_2d", ["ma.int.calc.inequalities"], ["分段/分区域讨论", "放缩与经典不等式"],
+     "单位圆盘与等面积正方形上径向递增函数的重积分比较", 4, 4, 3, "低",
+     "切入点极巧：利用圆盘与正方形面积同为 π，扣除交集后剩余对称差上被积函数在圆外恒大于圆内，无需硬算积分。"),
+    # L5
+    ("XIE-P-5.7.2-G2-Q3", "L5", "ma.cont.global.ivt_root", ["ma.limit.comp.limsup_subseq"], ["反证法与归谬", "子列与聚点提取", "不动点与压缩映射"],
+     "紧区间连续自映射迭代列收敛的步长趋零充要条件", 5, 5, 4, "低",
+     "AMM 1976 经典压轴：反证设 liminf < limsup，精细分析聚点区间内 f(x)-x 的变号与单步跨越矛盾，思维跨度极高。"),
+    ("XIE-P-7.3.2-Taylor-Q3", "L5", "ma.diff.taylor.lagrange_est", ["ma.fser.pow.sum_expand"], ["Taylor与局部阶展开", "放缩与经典不等式"],
+     "各阶导数非负有界函数的解析性（Bernstein 绝对单调定理）", 5, 5, 5, "中",
+     "经典定理级压轴：需用积分余项结合导数非负单调性递推压出余项 R_n(x) 几何衰减，跨中值、泰勒与幂级数三大板块。"),
+    ("CHENG3-P-15.2-Q1", "L5", "ma.fser.unif.ser_test", ["ma.fser.four.conv_dirichlet"], ["Abel分部求和/积分变换", "ε-N/ε-δ直接估计", "分段/分区域讨论"],
+     "单调系数正弦级数在 R 上一致收敛的充要条件（Chaundy-Jolliffe 定理）", 5, 5, 4, "中",
+     "充分性需在 x 接近 0 时按 [1/x] 精妙截断分前后两段分别估计，必要性取特殊点构造 Cauchy 块下界，公认竞赛/压轴级。"),
+    ("XIE-P-13.5.2-G2-Pos-Q1", "L5", "ma.ser.pos.raabe_refined", [], ["Cauchy-Schwarz/Hölder/Jensen", "放缩与经典不等式"],
+     "由倒数级数收敛推导部分和平方加权正项级数收敛（Hardy 型变式）", 5, 4, 3, "低",
+     "极强构造技巧：需巧妙引入待定权裂项或用 Cauchy-Schwarz 对部分和做逆向控制，非常规判别法能及，属 L5 压轴。"),
+]
+
+AA_ANCHORS_DEF = [
+    # L1
+    ("AA-P-0020", "L1", "aa.poly.div.gcd_bezout", [], ["Bézout等式与互素构造"],
+     "两个四次/三次多项式的最大公因式与 Bézout 组合计算", 1, 1, 1, "中",
+     "严格套用辗转相除法与回代算法，过程机械明确，零思维跨越，典型概念与算法奠基题。"),
+    ("AA-P-0156", "L1", "aa.det.vec.lin_dep", [], ["反证法与维数计数"],
+     "线性无关向量组添加一向量相关后的线性表出性", 1, 1, 1, "低",
+     "直接由相关性定义写出非零组合并检验新向量系数非零即可，最基础的核心定义推演。"),
+    ("AA-P-0333", "L1", "aa.euq.quad.pos_def_crit", [], ["相似/合同/正交归约"],
+     "正定矩阵在逆、伴随、方幂与加法下的正定保持性", 1, 1, 1, "低",
+     "直接用定义 x^TAx>0 或合同/特征值等价条件一步验证，标准基础概念题。"),
+    ("AA-P-0402", "L1", "aa.jord.eig.diag_crit", ["aa.euq.spec.sym_spectral"], ["基变换与选取特殊基"],
+     "三阶具体实对称矩阵的相似对角化矩阵求法", 1, 1, 1, "低",
+     "直接求特征多项式、特征向量并拼成可逆矩阵 P，完全标准基础题。"),
+    # L2
+    ("AA-P-0001", "L2", "aa.poly.spec.root_vieta", ["aa.poly.div.field_div"], ["多项式根与插值构造"],
+     "有理系数多项式二次无理根的共轭成对性质", 2, 1, 2, "低",
+     "利用极小多项式 x^2-2x-1 对 f(x) 做带余除法并代入根比较有理/无理部，经典标准巩固题。"),
+    ("AA-P-0112", "L2", "aa.det.calc.recur_tri", [], ["数学归纳法与递推"],
+     "对称三对角 n 阶行列式的递推计算", 2, 2, 1, "低",
+     "按第一行展开建立标准二阶常系数递推并解特征方程（或配凑一阶等比），典型常规套路。"),
+    ("AA-P-0222", "L2", "aa.spc.base.axiom_dim", ["aa.poly.spec.root_vieta"], ["多项式根与插值构造"],
+     "多项式空间中在给定 k 点取零的子空间基与维数", 2, 2, 2, "低",
+     "判定子空间后提出公因式 (x-a_1)...(x-a_k) 写出自然基并定维数 n-k，标准巩固题。"),
+    ("AA-P-0532", "L2", "aa.jord.lam.smith_inv", [], ["分块初等变换与打洞"],
+     "具体三阶 λ-矩阵的 Smith 标准形化简计算", 2, 1, 1, "高",
+     "【防误判标杆】多项式矩阵初等变换较繁琐（计算量=高），但纯属教材标准算法流程，思维难度仍为 L2。"),
+    # L3
+    ("AA-P-0025", "L3", "aa.poly.div.field_div", ["aa.poly.spec.root_vieta"], ["多项式根与插值构造", "复化与扩域技巧"],
+     "全一系数多项式 f(x) 整除 f(x^m)-m 的证明", 3, 2, 2, "低",
+     "利用复数域 m 次单位根验证无重根全为根，或按 x^m-1 拆分做带余分解，经典 985 考研高频母题。"),
+    ("AA-P-0164", "L3", "aa.spc.base.axiom_dim", ["aa.det.sys.homog_app"], ["反证法与维数计数", "构造线性方程组/核空间"],
+     "非零元素皆可逆的实矩阵子空间维数上界", 3, 3, 2, "低",
+     "若维数 >n，对任意基矩阵取首行（或某固定非零向量像）构造齐次方程组导出奇异非零阵，典型 985 核心证明。"),
+    ("AA-P-0458", "L3", "aa.spc.map.ker_im_rank", ["aa.spc.sub.sum_inter"], ["构造线性方程组/核空间", "反证法与维数计数"],
+     "复合线性映射核维数的精确分解公式", 3, 3, 2, "低",
+     "将 σ 限制在 ker(τσ) 上应用 Rank-Nullity 维数定理，证明精炼但需准确构造限制映射，标准 985 主力。"),
+    ("AA-P-0340", "L3", "aa.euq.quad.pos_def_ineq", ["aa.euq.euc.inner_schmidt"], ["构造线性方程组/核空间"],
+     "广义 Hilbert 型矩阵 (1/(a_i+a_j)) 的正定性证明", 3, 3, 3, "低",
+     "将 1/(a_i+a_j) 改写为积分 ∫_0^1 t^{a_i+a_j-1}dt 化为函数内积 Gram 矩阵并证指数函数线性无关，经典考研核心。"),
+    # L4
+    ("AA-P-0007", "L4", "aa.poly.fac.irred_ufd", ["aa.poly.spec.root_vieta"], ["反证法与维数计数", "复化与扩域技巧"],
+     "奇数次有理不可约多项式两异复根之和的非有理性", 4, 4, 3, "低",
+     "若 c_1+c_2=r∈Q，令 g(x)=f(r-x) 与 f(x) 有公根 => 不可约推 g(x)=±f(x)，从而根成对配对与奇数次矛盾（注意 r/2 非根），精巧名校题。"),
+    ("AA-P-0254", "L4", "aa.mat.alg.inv_adj", ["aa.spc.sub.direct_sum", "aa.mat.rank.full_rank_decomp"], ["满秩分解与等价标准形", "迹/行列式/秩不变量"],
+     "秩 n-1 矩阵及其伴随阵核空间直和分解的迹充要条件", 4, 4, 4, "低",
+     "综合 r(A^*)=1、A^*=αβ^T 秩 1 分解、ker A ∩ ker A^*={0} 转化为 β^T α = tr(A^*) ≠ 0，跨矩阵/方程组/直和，典型顶尖校拔高。"),
+    ("AA-P-0407", "L4", "aa.jord.eig.special_eig", ["aa.poly.spec.eisenstein_irred"], ["特征/最小多项式降次", "复化与扩域技巧"],
+     "有限阶二阶整矩阵的统一阶数整除性（A^{12}=E_2）", 4, 4, 4, "低",
+     "结合特征值均为单位根、特征多项式为二次整系数多项式（分圆多项式次数 φ(k)<=2 得 k∈{1,2,3,4,6}）与可对角化性，强跨章拔高。"),
+    ("AA-P-0589", "L4", "aa.jord.lam.jordan_app", ["aa.jord.eig.char_poly"], ["复化与扩域技巧", "相似/合同/正交归约"],
+     "与满足 A^2=-E 的实矩阵可交换的实矩阵行列式非负性", 4, 4, 3, "低",
+     "实数域化 A 为标准复结构块（或复数域分解 ±i 特征空间证 B 共轭块成对），推出 det(B)=|det(B_1)|^2>=0，名校压轴常客。"),
+    # L5
+    ("AA-P-0057", "L5", "aa.poly.spec.poly_eq", ["aa.poly.spec.root_vieta"], ["反证法与维数计数", "多项式根与插值构造", "复化与扩域技巧"],
+     "满足 f(x^2)=f(x)f(x+1) 的全部复系数多项式求解", 5, 5, 3, "低",
+     "竞赛级压轴：追踪复根在 z->z^2 与 z->(z-1)^2 下的前向/后向轨道，利用模长最大根推出所有非零根必在 |z|=1 与 |z-1|=1 交点进而锁定 z=0,1。",),
+    ("AA-P-0244", "L5", "aa.spc.sub.direct_sum", ["aa.spc.sub.sum_inter"], ["归纳降维(不变子空间/正交补)", "反证法与维数计数"],
+     "同维数两子空间公共补子空间的存在性定理", 5, 5, 3, "低",
+     "高难构造证明：利用无限数域上两真子空间不覆盖全空间，反复挑选同时不在 V_1+W_k 与 V_2+W_k 中的向量逐步扩维至公共补空间。"),
+    ("AA-P-0418", "L5", "aa.jord.eig.special_eig", ["aa.spc.map.matrix_rep", "aa.spc.base.trans_isom"], ["基变换与选取特殊基", "利用对称/反称/幂等/幂零结构"],
+     "满足矩阵单位乘法关系的 n^2 个非零矩阵的同时相似标准形", 5, 5, 4, "中",
+     "抽象代数（Wedderburn 雏形）压轴：利用 A_{ii} 为幂等且和分解，构造单向量空间链 v_i = A_{i1}v_1 证明各块同维并统一拼接公共过渡矩阵 P。"),
+    ("AA-P-0559", "L5", "aa.jord.lam.jordan_app", ["aa.jord.lam.elem_jordan"], ["利用对称/反称/幂等/幂零结构", "相似/合同/正交归约"],
+     "奇异复矩阵存在平方根的零特征值 Jordan 块成对充要条件", 5, 5, 4, "中",
+     "Jordan 理论巅峰压轴：精确刻画 J_k(0)^2 分裂为两个阶差至多 1 的零 Jordan 块，反向构造配对逆映射证充要性，逻辑链条极深。"),
+]
+
+
+def build_anchors(taxonomy: dict) -> dict:
+    ma_kp_set = {kp_item["kp_id"] for m in taxonomy["subjects"]["math_analysis"]["modules"]
+                 for s in m["stages"] for kp_item in s["kps"]}
+    aa_kp_set = {kp_item["kp_id"] for m in taxonomy["subjects"]["advanced_algebra"]["modules"]
+                 for s in m["stages"] for kp_item in s["kps"]}
+    ma_mset = set(MA_METHOD_TAGS)
+    aa_mset = set(AA_METHOD_TAGS)
+
+    def resolve_subject(rel_json: str, defs: list, kp_set: set, mset: set) -> list[dict]:
+        raw = json.loads((ROOT / rel_json).read_text(encoding="utf-8"))
+        by_id = {e["id"]: e for c in raw["chapters"] for s in c["sections"] for e in s["entries"]}
+        out = []
+        for (pid, lvl, pkp, skps, mtags, stitle, tl, cd, sb, cl, rat) in defs:
+            assert pid in by_id, f"Missing anchor ID: {pid}"
+            assert pkp in kp_set, f"Invalid primary_kp {pkp} for {pid}"
+            for sk in skps:
+                assert sk in kp_set and sk != pkp, f"Invalid secondary_kp {sk} for {pid}"
+            for mt in mtags:
+                assert mt in mset, f"Invalid method_tag {mt} for {pid}"
+            e = by_id[pid]
+            weighted = round(0.45 * tl + 0.35 * cd + 0.20 * sb, 2)
+            out.append({
+                "id": pid,
+                "difficulty_level": lvl,
+                "old_difficulty": e.get("difficulty", ""),
+                "old_tier": e.get("tier", ""),
+                "sourceLabel": e.get("sourceLabel", ""),
+                "old_section": f"{e.get('chapterNumber')} / §{e.get('sectionId')}",
+                "old_title": e.get("title", ""),
+                "semantic_title": stitle,
+                "primary_kp": pkp,
+                "secondary_kps": skps,
+                "method_tags": mtags,
+                "rubric": {
+                    "thinking_leap": tl,
+                    "construction_depth": cd,
+                    "synthesis_breadth": sb,
+                    "weighted_score": weighted,
+                    "computation_load": cl,
+                    "rationale": rat,
+                },
+                "primary": (e.get("primary") or "").strip(),
+            })
+        return out
+
+    return {
+        "spec_version": "3.0.0-phase1",
+        "description": "Column math SSOT v3.0.0 双科 L1–L5 难度评判标尺与 40 道实测标杆锚点题库",
+        "rubric_spec": RUBRIC_SPEC,
+        "anchors": {
+            "math_analysis": resolve_subject(
+                "fused_knowledge_base/math_analysis/fused_math_analysis.json",
+                MA_ANCHORS_DEF, ma_kp_set, ma_mset
+            ),
+            "advanced_algebra": resolve_subject(
+                "fused_knowledge_base/advanced_algebra/fused_advanced_algebra.json",
+                AA_ANCHORS_DEF, aa_kp_set, aa_mset
+            ),
+        },
+    }
+
+
+def main():
+    tax = build_taxonomy()
+    anc = build_anchors(tax)
+
+    tax_path = SPEC_DIR / "taxonomy_v3.json"
+    anc_path = SPEC_DIR / "difficulty_anchors_v3.json"
+    tax_path.write_text(json.dumps(tax, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    anc_path.write_text(json.dumps(anc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    print(f"OK: {tax_path} -> MA {tax['subjects']['math_analysis']['kp_count']} KPs, "
+          f"AA {tax['subjects']['advanced_algebra']['kp_count']} KPs")
+    print(f"OK: {anc_path} -> MA {len(anc['anchors']['math_analysis'])} anchors, "
+          f"AA {len(anc['anchors']['advanced_algebra'])} anchors")
+
+
+if __name__ == "__main__":
+    main()

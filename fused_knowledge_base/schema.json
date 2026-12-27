@@ -144,6 +144,151 @@
                           "type": "string"
                         },
                         "description": "本题核心依赖的知识条目（定理/定义/命题/引理）ID 列表"
+                      },
+                      "primary_kp": {
+                        "type": "string",
+                        "description": "SSOT v3.0.0 唯一核心主考点 kp_id（见 spec_v3/taxonomy_v3.json）"
+                      },
+                      "secondary_kps": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "SSOT v3.0.0 副考点 kp_id 列表（0–2 项）"
+                      },
+                      "method_tags": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "SSOT v3.0.0 正交解题手法标签列表（受控词表）"
+                      },
+                      "semantic_title": {
+                        "type": "string",
+                        "description": "SSOT v3.0.0 无剧透数学对象语义标题（去书名/题号/手法剧透）"
+                      },
+                      "difficulty_level": {
+                        "type": "string",
+                        "enum": [
+                          "L1",
+                          "L2",
+                          "L3",
+                          "L4",
+                          "L5"
+                        ],
+                        "description": "SSOT v3.0.0 五档纯难度（L1概念奠基 / L2常规巩固 / L3考研核心 / L4名校拔高 / L5压轴巅峰）"
+                      },
+                      "difficulty_rubric": {
+                        "type": "object",
+                        "description": "SSOT v3.0.0 四维难度打分（thinking_leap, construction_depth, synthesis_breadth, weighted_score, computation_load, rationale）"
+                      },
+                      "role": {
+                        "type": "string",
+                        "enum": [
+                          "mother",
+                          "variant"
+                        ],
+                        "description": "SSOT v3.0.0 题族角色：mother（代表母题）或 variant（同法平行变式）"
+                      },
+                      "canonical_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "当 role=variant 时指向所属代表母题 ID"
+                      },
+                      "kp_order": {
+                        "type": "integer",
+                        "description": "单考点内按 L1→L5 跨书混排后的递增序号"
+                      },
+                      "merged_sources": {
+                        "type": "array",
+                        "items": {
+                          "type": "object"
+                        },
+                        "description": "跨书完全同题合并后的全量出处与原书定位数组"
+                      },
+                      "solution_provenance": {
+                        "type": "string",
+                        "enum": [
+                          "book_extracted",
+                          "multi_book_merged",
+                          "standard_derived"
+                        ],
+                        "description": "解析来源类型标记"
+                      },
+                      "uses_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Math 2.0 原子图谱：本知识条目直接依赖的前置定义/引理/定理 ID 列表（严格无环 DAG）"
+                      },
+                      "equiv_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Math 2.0 原子图谱：与本定理逻辑等价（互推闭环）的同科知识条目 ID 列表"
+                      },
+                      "refutes": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "target_id",
+                            "condition"
+                          ],
+                          "properties": {
+                            "target_id": {
+                              "type": "string"
+                            },
+                            "condition": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "description": "Math 2.0 反例证伪边：指明所证伪的目标定理 ID 及缺失的前提/边界条件"
+                      },
+                      "proof_preamble": {
+                        "type": "string",
+                        "description": "多证法/多解法条目的公共前置推导导语（可选）"
+                      },
+                      "proofs": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "label",
+                            "content"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "label": {
+                              "type": "string"
+                            },
+                            "content": {
+                              "type": "string"
+                            },
+                            "uses_ids": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "description": "Math 2.0 陈述与证明解耦：一定理多证/一题多解的结构化证法数组（保留原 secondary 兜底）"
+                      },
+                      "notation_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Math 3.0 符号注册表：本条目命中的跨书易混淆符号约定 ID 列表"
                       }
                     }
                   }

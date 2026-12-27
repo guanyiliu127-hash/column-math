@@ -1,0 +1,208 @@
+{
+  "schema_version": "1.0.0",
+  "title": "Column math · 多书融合统一符号与术语注册表 (Math 3.0 Notation Registry)",
+  "description": "面向华东师大《数学分析》第5版、谢惠民《习题课讲义》、程艺《数学分析讲义》、王萼芳《高等代数》第5版及李扬双科《强化讲义》的跨书符号规范：零歧义排版宏由构建期强校验统一归一；承载原书语境的跨书记号保留原貌以利对照 PDF，并提供离线对照速查与亚丝娜上下文消歧。",
+  "enforced_macros": [
+    {
+      "id": "lim_sup_inf",
+      "category": "math_analysis",
+      "name": "上下极限标准宏",
+      "canonical": "\\varlimsup / \\varliminf",
+      "forbidden_regex": "\\\\lim(?:sup|inf)\\b",
+      "rationale": "统一采用国内数学系教材主流横线上下极限记号 \\varlimsup 与 \\varliminf。"
+    },
+    {
+      "id": "standard_operators",
+      "category": "global",
+      "name": "正体数学算子标准宏",
+      "canonical": "\\operatorname{Ker|Im|Re|rank|tr|diag|span|sgn|lcm|grad|div|curl|rot|arccot}",
+      "forbidden_regex": "\\\\(?:text|mathrm)\\{\\s*(?:Ker|Im|Re|rank|tr|diag|span|sgn|lcm|grad|div|curl|rot)\\s*\\}",
+      "rationale": "算子统一使用 \\operatorname{...} 以获得标准 TeX 算子间距，避免 \\text 或 \\mathrm 造成粘连。"
+    },
+    {
+      "id": "legacy_hyp_trig",
+      "category": "math_analysis",
+      "name": "双曲与反三角标准宏",
+      "canonical": "\\sinh / \\cosh / \\tan / \\cot / \\operatorname{arccot}",
+      "forbidden_regex": "\\\\(?:sh|ch|tg|ctg|arccot)\\b",
+      "rationale": "禁用俄式旧简写宏，确保离线 KaTeX 100% 原生严格解析。"
+    }
+  ],
+  "conventions": [
+    {
+      "id": "aa_transpose",
+      "subject": "advanced_algebra",
+      "concept": "矩阵与向量的转置",
+      "canonical_latex": "$A^T$（原书对照保留 $A'$）",
+      "book_variants": [
+        { "book": "王萼芳《高等代数》第5版", "notation": "$A'$", "note": "全书主记号；注意与多项式导数 $f'(x)$ 或另一相似矩阵 $A'$ 区分" },
+        { "book": "李扬《高等代数强化讲义》/ 考研真题", "notation": "$A^T$（偶见 $A^{\\mathrm{T}}$）", "note": "现代真题与强化讲义主流写法" }
+      ],
+      "pitfall": "在王高代条目中看到 $(AB)' = B'A'$ 或 $A'A = E$ 时，$'$ 均指矩阵转置而非求导；但在第一章多项式重因式中 $f'(x)$ 指形式导数。",
+      "detect_regex": "[A-Z\\)\\]]'"
+    },
+    {
+      "id": "aa_adjugate_vs_hermitian",
+      "subject": "advanced_algebra",
+      "concept": "伴随矩阵 vs 复共轭转置",
+      "canonical_latex": "$A^*$（专指伴随矩阵）",
+      "book_variants": [
+        { "book": "王萼芳第5版 / 李扬强化 / 国内考研", "notation": "$A^*$", "note": "第 $(i,j)$ 元为代数余子式 $A_{ji}$（注意下标转置！），满足 $AA^* = A^*A = |A|E$" },
+        { "book": "复矩阵共轭转置（酉空间章节）", "notation": "$\\overline{A}^T$ 或 $A^H$", "note": "欧美教材与 Mathlib 常将 $A^*$ 用作共轭转置、伴随阵写作 $\\operatorname{adj}(A)$，切勿混淆" }
+      ],
+      "pitfall": "计算 $A^*$ 时务必记得代数余子式要转置（$(A^*)_{ij} = A_{ji}$）；当 $r(A)=n-1$ 时 $r(A^*)=1$，当 $r(A)<n-1$ 时 $A^*=O$。",
+      "detect_regex": "[A-Z\\)]\\^\\*"
+    },
+    {
+      "id": "aa_identity_matrix",
+      "subject": "advanced_algebra",
+      "concept": "单位矩阵",
+      "canonical_latex": "$E$ 或 $I$（带阶数作 $E_n, I_n$）",
+      "book_variants": [
+        { "book": "王萼芳《高等代数》第5版", "notation": "$E$ 或 $E_n$", "note": "源自俄系传统，特征多项式常写作 $|\\lambda E - A|$" },
+        { "book": "李扬《高等代数强化讲义》/ 名校真题", "notation": "$I, I_n$ 与 $E, E_n$ 并用", "note": "特征多项式 $|\\lambda I - A|$ 与 $|A - \\lambda E|$ 符号相差 $(-1)^n$" }
+      ],
+      "pitfall": "计算特征多项式常数项或首项系数时，务必核对题目定义的是 $|\\lambda E - A|$（首一，常数项 $(-1)^n|A|$）还是 $|A - \\lambda E|$。",
+      "detect_regex": "\\\\lambda\\s*[EI]\\s*-\\s*[A-Z]|[A-Z]\\s*-\\s*\\\\lambda\\s*[EI]"
+    },
+    {
+      "id": "aa_rank",
+      "subject": "advanced_algebra",
+      "concept": "矩阵与线性变换的秩",
+      "canonical_latex": "$r(A)$ 或 $\\operatorname{rank}(A)$",
+      "book_variants": [
+        { "book": "王萼芳第5版 / 李扬强化", "notation": "$r(A)$（偶用 $\\operatorname{rank} A$）", "note": "行秩 = 列秩 = 最高阶非零子式阶数" }
+      ],
+      "pitfall": "当题目出现小写函数 $r(x)$ 时注意与秩 $r(A)$ 区分；书写大题解答建议首次出现或有歧义处写明 $r(A)$。",
+      "detect_regex": "\\br\\([A-Z]|\\\\operatorname\\{rank\\}"
+    },
+    {
+      "id": "aa_inner_product",
+      "subject": "advanced_algebra",
+      "concept": "欧氏空间与酉空间内积",
+      "canonical_latex": "$(\\alpha, \\beta)$ 或 $\\langle \\alpha, \\beta \\rangle$",
+      "book_variants": [
+        { "book": "王萼芳第5版（第九章欧氏空间）", "notation": "$(\\alpha, \\beta)$", "note": "复酉空间约定第一变元线性、第二变元共轭线性：$(k\\alpha,\\beta)=k(\\alpha,\\beta)$，$(\\alpha,k\\beta)=\\overline{k}(\\alpha,\\beta)$" },
+        { "book": "李扬强化 / 现代泛函教材", "notation": "$(\\alpha, \\beta)$ 或 $\\langle \\alpha, \\beta \\rangle$", "note": "注意与多项式最大公因式 $(f(x),g(x))$ 及开区间 $(a,b)$ 按上下文区分" }
+      ],
+      "pitfall": "物理系 Dirac 记号常约定第二变元线性，而王高代与国内数学系考研统一约定**第一变元线性、第二变元提共轭**。",
+      "detect_regex": "\\(\\\\alpha\\s*,\\s*\\\\beta\\)|\\\\langle"
+    },
+    {
+      "id": "aa_linear_map_matrix",
+      "subject": "advanced_algebra",
+      "concept": "线性变换作用、基下矩阵与核/像",
+      "canonical_latex": "$\\mathcal{A}\\alpha$，$\\operatorname{Ker}\\mathcal{A}$，$\\operatorname{Im}\\mathcal{A}$",
+      "book_variants": [
+        { "book": "王萼芳《高等代数》第5版", "notation": "$\\mathscr{A}\\alpha$ 或 $\\mathcal{A}\\alpha$；核 $\\mathscr{A}^{-1}(0)$，值域 $\\mathscr{A}V$", "note": "基下矩阵定义为 $\\mathcal{A}(\\varepsilon_1,\\dots,\\varepsilon_n)=(\\varepsilon_1,\\dots,\\varepsilon_n)A$，坐标列向量满足 $Y = AX$" },
+        { "book": "李扬强化 / 现代高代讲义", "notation": "$\\mathcal{A}(\\alpha)$；$\\operatorname{Ker}\\mathcal{A}$，$\\operatorname{Im}\\mathcal{A}$", "note": "维数公式：$\\dim\\operatorname{Ker}\\mathcal{A} + \\dim\\operatorname{Im}\\mathcal{A} = \\dim V$" }
+      ],
+      "pitfall": "基过渡矩阵 $(\\eta_1,\\dots,\\eta_n)=(\\varepsilon_1,\\dots,\\varepsilon_n)P$ 对应坐标变换 $X = PY$（反变）与变换矩阵相似关系 $B = P^{-1}AP$，切勿写反 $P$ 与 $P^{-1}$。",
+      "detect_regex": "\\\\operatorname\\{(?:Ker|Im)\\}|\\\\mathcal\\{A\\}|\\\\mathscr\\{A\\}"
+    },
+    {
+      "id": "aa_direct_sum",
+      "subject": "advanced_algebra",
+      "concept": "子空间直和与正交直和",
+      "canonical_latex": "$V_1 \\oplus V_2$（王高代常用 $V_1 \\dot{+} V_2$）",
+      "book_variants": [
+        { "book": "王萼芳《高等代数》第5版", "notation": "$V_1 \\dot{+} V_2$ 或 $V_1 \\oplus V_2$", "note": "一般代数直和常用 $\\dot{+}$" },
+        { "book": "李扬强化 / 欧氏空间专题", "notation": "$V_1 \\oplus V_2$（正交直和有时注明 $V_1 \\oplus^\\perp V_2$）", "note": "在欧氏空间中写 $W \\oplus W^\\perp$ 时天然含正交性" }
+      ],
+      "pitfall": "证明 $V = V_1 \\oplus V_2$ 有四条等价路径：$V=V_1+V_2$ 且 $V_1\\cap V_2=\\{0\\}$；零向量分解唯一；任一向量分解唯一；$\\dim(V_1+V_2)=\\dim V_1+\\dim V_2=\\dim V$（有限维）。",
+      "detect_regex": "\\\\oplus|\\\\dot\\{\\+\\}"
+    },
+    {
+      "id": "aa_poly_gcd",
+      "subject": "advanced_algebra",
+      "concept": "多项式最大公因式与重因式",
+      "canonical_latex": "$(f(x), g(x))$（约定首一）",
+      "book_variants": [
+        { "book": "王萼芳第5版 / 李扬强化", "notation": "$(f(x), g(x)) = d(x)$，互素 $(f(x), g(x)) = 1$", "note": "最大公因式统一约定首项系数为 $1$，从而唯一确定；最小公倍式记为 $[f(x), g(x)]$" }
+      ],
+      "pitfall": "最大公因式与互素具有**数域扩大不变性**（如 $\\mathbb{Q}\\subset\\mathbb{R}\\subset\\mathbb{C}$），但**不可约性**高度依赖所在线性数域！",
+      "detect_regex": "\\(f\\(x\\)\\s*,\\s*g\\(x\\)\\)"
+    },
+    {
+      "id": "ma_convexity",
+      "subject": "math_analysis",
+      "concept": "凸函数与凹函数方向（极高频陷阱）",
+      "canonical_latex": "凸函数 $\\iff f(\\lambda x+(1-\\lambda)y) \\le \\lambda f(x)+(1-\\lambda)f(y)$（二阶可导时 $f'' \\ge 0$）",
+      "book_variants": [
+        { "book": "华东师大第5版 / 谢惠民 / 程艺 / 李扬 / 国际标准", "notation": "弦在弧上方（$f'' \\ge 0$，如 $x^2, e^x$）称为**凸函数（下凸）**", "note": "Jensen 不等式对凸函数满足 $f(\\sum p_i x_i) \\le \\sum p_i f(x_i)$" },
+        { "book": "部分工科《高等数学》（如同济版）", "notation": "将 $f'' \\ge 0$ 称为“凹函数”", "note": "与数学系教材刚好相反！" }
+      ],
+      "pitfall": "本库及绝大多数高校数学系《数学分析》真题均采用**国际与华师大标准（$f''\\ge 0$ 为凸函数）**；考场若遇“凸/凹”字样且未给不等式定义，可在卷首声明“以下按 $f(\\frac{x+y}{2})\\le \\frac{f(x)+f(y)}{2}$ 为凸函数”以绝歧义。",
+      "detect_regex": "凸函数|凹凸|Jensen"
+    },
+    {
+      "id": "ma_limsup_liminf",
+      "subject": "math_analysis",
+      "concept": "上极限与下极限",
+      "canonical_latex": "$\\varlimsup_{n\\to\\infty} x_n$，$\\varliminf_{n\\to\\infty} x_n$",
+      "book_variants": [
+        { "book": "华东师大第5版 / 谢惠民 / 李扬（全库统一标准）", "notation": "$\\varlimsup_{n\\to\\infty} x_n$，$\\varliminf_{n\\to\\infty} x_n$", "note": "等于全体收敛子列（含广义极限 $\\pm\\infty$）聚点集的最大值与最小值" },
+        { "book": "程艺讲义 / 英文文献", "notation": "$\\limsup_{n\\to\\infty} x_n$，$\\liminf_{n\\to\\infty} x_n$", "note": "含义完全一致，全库排版已统一归一为横线记号" }
+      ],
+      "pitfall": "注意负号翻转性质：$\\varlimsup(-x_n) = -\\varliminf x_n$；次可加性 $\\varlimsup(x_n+y_n) \\le \\varlimsup x_n + \\varlimsup y_n$ 需排除 $\\infty - \\infty$ 未定型。",
+      "detect_regex": "\\\\varlim(?:sup|inf)"
+    },
+    {
+      "id": "ma_neighborhood",
+      "subject": "math_analysis",
+      "concept": "邻域与去心邻域",
+      "canonical_latex": "$U(x_0; \\delta)$ 与去心邻域 $U^\\circ(x_0; \\delta)$",
+      "book_variants": [
+        { "book": "华东师大《数学分析》第5版", "notation": "$U(x_0; \\delta) = (x_0-\\delta, x_0+\\delta)$，$U^\\circ(x_0; \\delta) = \\{x : 0 < |x-x_0| < \\delta\\}$", "note": "高维 $\\mathbb{R}^n$ 中为开球邻域 $U(P_0; \\delta)$" },
+        { "book": "谢惠民 / 程艺讲义", "notation": "偶用 $O(x_0, \\delta)$、$B(x_0, r)$ 或 $\\mathring{U}(x_0, \\delta)$", "note": "多元拓扑章节常以 $B(x_0, r)$ 表开球、$\\overline{B}(x_0, r)$ 表闭球" }
+      ],
+      "pitfall": "函数极限 $\\lim_{x\\to x_0} f(x) = A$ 只考察去心邻域 $U^\\circ(x_0; \\delta)$（与 $f(x_0)$ 无关）；但复合函数极限换元定理若无 $g(x)\\neq u_0$ 条件，则必须要求外层函数在 $u_0$ 连续！",
+      "detect_regex": "U\\^\\\\circ|去心邻域|U\\([xP]_0"
+    },
+    {
+      "id": "ma_monotonicity",
+      "subject": "math_analysis",
+      "concept": "单调递增 vs 严格单调递增",
+      "canonical_latex": "单调递增（$f(x_1)\\le f(x_2)$）vs 严格递增（$f(x_1)<f(x_2)$）",
+      "book_variants": [
+        { "book": "华东师大第5版 / 谢惠民 / 程艺", "notation": "“递增 / 单调增”允许局部常值（$\\le$），“严格递增”要求严格不等号（$<$）", "note": "部分旧题将 $\\le$ 称作“单调不减”" }
+      ],
+      "pitfall": "$f'(x) > 0$（或仅在孤立点/不含区间子集上为 $0$）推**严格递增**；但反之**严格递增的可导函数未必处处 $f'(x)>0$**（经典反例 $f(x)=x^3$ 在 $x=0$ 导数为 $0$，更有导数在稠密集为零的严格递增函数）。",
+      "detect_regex": "严格单调|严格递增|单调不减"
+    },
+    {
+      "id": "ma_floor_frac",
+      "subject": "math_analysis",
+      "concept": "取整函数与小数部分",
+      "canonical_latex": "$[x]$（即 $\\lfloor x \\rfloor$）与 $\\{x\\} = x - [x]$",
+      "book_variants": [
+        { "book": "华东师大 / 谢惠民 / 李扬", "notation": "$[x]$ 表不超过 $x$ 的最大整数，$\\{x\\} = x - [x] \\in [0, 1)$", "note": "核心恒等不等式：$x - 1 < [x] \\le x$" }
+      ],
+      "pitfall": "负数取整务必小心：$[-1.2] = -2$ 而非 $-1$，$\\{-1.2\\} = 0.8$！此外注意区分取整 $[x]$、闭区间 $[a,b]$ 与方括号代数优先级。",
+      "detect_regex": "取整|\\[x\\]|\\[nx\\]"
+    },
+    {
+      "id": "ma_asymptotic_o_O",
+      "subject": "math_analysis",
+      "concept": "Peano / Landau 渐近记号 $o(\\cdot)$ 与 $O(\\cdot)$",
+      "canonical_latex": "$f(x) = o(g(x))$ 与 $f(x) = O(g(x))$",
+      "book_variants": [
+        { "book": "谢惠民 / 程艺 / 李扬强化", "notation": "小 $o$ 表极限比值为 $0$（在 $g$ 非零邻域或更一般 $|f|\\le \\varepsilon(x)|g|$）；大 $O$ 表局部/渐近有界 $|f(x)| \\le C|g(x)|$", "note": "必须绑定自变量趋向过程（如 $x\\to 0$ 或 $n\\to\\infty$）" }
+      ],
+      "pitfall": "加减法中等价无穷小不可直接相消，必须展开成带精确阶的 Peano 余项（如 $\\sin x - x = -\\frac{x^3}{6} + o(x^3)$）；且 $o(x^n)$ 不能直接逐项求导得 $o(x^{n-1})$（反例 $x^4\\sin(x^{-3}) = o(x^3)$ 但导数无界）！",
+      "detect_regex": "\\bo\\(|\\bO\\("
+    },
+    {
+      "id": "ma_vector_calc_ops",
+      "subject": "math_analysis",
+      "concept": "多元场论算子（梯度 / 散度 / 旋度）",
+      "canonical_latex": "$\\operatorname{grad} u = \\nabla u$，$\\operatorname{div}\\boldsymbol{F} = \\nabla\\cdot\\boldsymbol{F}$，$\\operatorname{rot}\\boldsymbol{F} = \\operatorname{curl}\\boldsymbol{F} = \\nabla\\times\\boldsymbol{F}$",
+      "book_variants": [
+        { "book": "华东师大第5版 / 谢惠民下册", "notation": "$\\operatorname{grad} u$，$\\operatorname{div}\\boldsymbol{A}$，$\\operatorname{rot}\\boldsymbol{A}$", "note": "俄系传统旋度记为 $\\operatorname{rot}$" },
+        { "book": "程艺第三册 / 欧美教材", "notation": "$\\nabla u$，$\\nabla\\cdot\\boldsymbol{F}$，$\\operatorname{curl}\\boldsymbol{F}$ 及外微分 $\\mathrm{d}\\omega$", "note": "Green / Gauss / Stokes 三大公式统一为流形上的 $\\int_{\\partial\\Omega}\\omega = \\int_\\Omega \\mathrm{d}\\omega$" }
+      ],
+      "pitfall": "无旋场（$\\operatorname{rot}\\boldsymbol{F}=\\boldsymbol{0}$）仅在**单连通区域**上才等价于保守场（路径无关/存在势函数）！在挖掉原点的平面 $\\mathbb{R}^2\\setminus\\{(0,0)\\}$ 上，$\\frac{-y\\,\\mathrm{d}x+x\\,\\mathrm{d}y}{x^2+y^2}$ 处处无旋但绕原点环量为 $2\\pi$。",
+      "detect_regex": "\\\\operatorname\\{(?:grad|div|rot|curl)\\}|\\\\nabla"
+    }
+  ]
+}

@@ -39,19 +39,52 @@ APP_DIR = Path(__file__).resolve().parent
 WORKSPACE_ROOT = APP_DIR.parent
 USER_DATA_DIR = APP_DIR / "user_data"
 BACKUP_FILE = USER_DATA_DIR / "progress_backup.json"
+V3_OVERRIDES_FILE = USER_DATA_DIR / "v3_overrides.json"
 HISTORY_DIR = USER_DATA_DIR / "history"
 BROWSER_PROFILE_DIR = USER_DATA_DIR / "browser_profile"
 ACTIVE_PORT_FILE = USER_DATA_DIR / ".active_port"
+LAUNCHER_LOG_FILE = USER_DATA_DIR / "launcher.log"
 APP_ICON_ICO = APP_DIR / "assets" / "column_math_234.ico"
 
 DEFAULT_PORT = 18765
 MAX_HISTORY_SNAPSHOTS = 5
 SNAPSHOT_MIN_INTERVAL_SEC = 300  # 5 分钟内不重复刷掉 5 份历史槽位
+HEARTBEAT_TIMEOUT_SEC = 18.0     # Edge 单实例移交后，页面无心跳超过 18 秒再自动退出服务
+STARTUP_GRACE_SEC = 22.0         # 启动宽限期，防止首次加载期间服务提前退出
 
 _backup_lock = threading.Lock()
+_override_lock = threading.Lock()
+_log_lock = threading.Lock()
 _last_snapshot_ts = 0.0
 _active_theme = "light"
 _launched_browser_pid = 0
+_activity_lock = threading.Lock()
+_has_seen_client = False
+_last_activity_ts = 0.0
+
+
+def _append_log(level: str, msg: str) -> None:
+    """将启动器与前端崩溃日志写入 user_data/launcher.log（上限约 256KB 自动截断）。"""
+    try:
+        USER_DATA_DIR.mkdir(parents=True, exist_ok=True)
+        ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        line = f"[{ts}] [{level}] {msg}\n"
+        with _log_lock:
+            if LAUNCHER_LOG_FILE.is_file() and LAUNCHER_LOG_FILE.stat().st_size > 256 * 1024:
+                tail = LAUNCHER_LOG_FILE.read_text(encoding="utf-8", errors="replace")[-65536:]
+                LAUNCHER_LOG_FILE.write_text(tail + line, encoding="utf-8")
+            else:
+                with LAUNCHER_LOG_FILE.open("a", encoding="utf-8") as f:
+                    f.write(line)
+    except Exception:
+        pass
+
+
+def _touch_client_activity() -> None:
+    global _has_seen_client, _last_activity_ts
+    with _activity_lock:
+        _has_seen_client = True
+        _last_activity_ts = time.monotonic()
 
 
 _cached_win32_icons: tuple[int, int] | None = None
@@ -260,8 +293,106 @@ def _save_backup_payload(raw_bytes: bytes) -> dict:
     return {"ok": True, "bytes": len(formatted), "path": str(BACKUP_FILE)}
 
 
+def _load_v3_overrides() -> dict:
+    with _override_lock:
+        if V3_OVERRIDES_FILE.is_file():
+            try:
+                data = json.loads(V3_OVERRIDES_FILE.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    return data
+            except Exception:
+                pass
+    return {"updatedAt": "", "overrides": {}}
+
+
+def _save_v3_override(payload: dict) -> dict:
+    entry_id = str(payload.get("id") or "").strip()
+    subject = str(payload.get("subject") or "").strip()
+    if not entry_id or subject not in {"math_analysis", "advanced_algebra"}:
+        raise ValueError("Invalid id or subject")
+
+    diff_lv = payload.get("difficulty_level")
+    if diff_lv is not None and diff_lv not in {"L1", "L2", "L3", "L4", "L5"}:
+        raise ValueError("Invalid difficulty_level")
+
+    pkp = payload.get("primary_kp")
+    if pkp is not None:
+        pkp = str(pkp).strip() or None
+
+    sync_ssot = bool(payload.get("sync_ssot", True))
+    _ensure_dirs()
+    now_iso = datetime.now().isoformat(timespec="seconds")
+
+    with _override_lock:
+        store = {"updatedAt": now_iso, "overrides": {}}
+        if V3_OVERRIDES_FILE.is_file():
+            try:
+                old = json.loads(V3_OVERRIDES_FILE.read_text(encoding="utf-8"))
+                if isinstance(old, dict) and isinstance(old.get("overrides"), dict):
+                    store["overrides"] = old["overrides"]
+            except Exception:
+                pass
+        cur = dict(store["overrides"].get(entry_id) or {})
+        cur["subject"] = subject
+        cur["updatedAt"] = now_iso
+        if diff_lv is not None:
+            cur["difficulty_level"] = diff_lv
+        if pkp is not None:
+            cur["primary_kp"] = pkp
+        store["overrides"][entry_id] = cur
+        tmp = V3_OVERRIDES_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(store, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        os.replace(tmp, V3_OVERRIDES_FILE)
+
+        ssot_synced = False
+        if sync_ssot:
+            kb_file = (
+                WORKSPACE_ROOT
+                / "fused_knowledge_base"
+                / subject
+                / f"fused_{subject}.json"
+            )
+            if kb_file.is_file():
+                try:
+                    raw_kb = json.loads(kb_file.read_text(encoding="utf-8"))
+                    touched = False
+                    for ch in raw_kb.get("chapters", []):
+                        for sec in ch.get("sections", []):
+                            for e in sec.get("entries", []):
+                                if e.get("id") == entry_id:
+                                    if diff_lv is not None:
+                                        e["difficulty_level"] = diff_lv
+                                        e["difficulty"] = (
+                                            "基础" if diff_lv in ("L1", "L2")
+                                            else ("强化" if diff_lv == "L3" else "压轴")
+                                        )
+                                    if pkp is not None:
+                                        e["primary_kp"] = pkp
+                                    touched = True
+                                    break
+                            if touched:
+                                break
+                        if touched:
+                            break
+                    if touched:
+                        ktmp = kb_file.with_suffix(".tmp")
+                        ktmp.write_text(json.dumps(raw_kb, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                        os.replace(ktmp, kb_file)
+                        ssot_synced = True
+                except Exception:
+                    ssot_synced = False
+
+    return {
+        "ok": True,
+        "id": entry_id,
+        "override": cur,
+        "ssotSynced": ssot_synced,
+        "path": str(V3_OVERRIDES_FILE),
+    }
+
+
 def _clean_browser_profile_bloat() -> tuple[int, float]:
-    """安全清理 Edge 独立 profile 中的非用户后台组件、遥测与 GPU 着色器缓存，绝不触碰 IndexedDB/localStorage。"""
+    """安全清理 Edge 独立 profile 中的非用户后台组件与遥测缓存；保留 GPU/着色器缓存与 IndexedDB/localStorage，防止渲染白屏。"""
     if not BROWSER_PROFILE_DIR.is_dir():
         return 0, 0.0
     bloat_dirs = [
@@ -280,14 +411,6 @@ def _clean_browser_profile_bloat() -> tuple[int, float]:
         "DeferredBrowserMetrics",
         "Crashpad",
         "Edge Sidebar",
-        "GPUCache",
-        "GrShaderCache",
-        "GraphiteDawnCache",
-        "ShaderCache",
-        "GPUPersistentCache",
-        "Default/GPUCache",
-        "Default/DawnGraphiteCache",
-        "Default/DawnWebGPUCache",
     ]
     removed_dirs = 0
     freed_bytes = 0
@@ -396,6 +519,8 @@ class WorkbenchHandler(http.server.SimpleHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path_only = self.path.split("?", 1)[0]
+        if path_only != "/api/ping":
+            _touch_client_activity()
 
         if path_only == "/" or path_only == "/index.html":
             self.send_response(302)
@@ -413,9 +538,13 @@ class WorkbenchHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(raw_ico)
             return
 
-        if path_only.startswith("/api/"):
+        if path_only.startswith("/api/") or path_only == "/llms.txt":
             if not self._verify_api_request(is_post=False):
                 return
+
+        if path_only == "/llms.txt":
+            tutor_service.handle_get(self, path_only)
+            return
 
         if path_only == "/api/ping":
             self._send_json(200, {
@@ -424,6 +553,11 @@ class WorkbenchHandler(http.server.SimpleHTTPRequestHandler):
                 "workspace": str(WORKSPACE_ROOT),
                 "port": self.server.server_port,
             })
+            return
+
+        if path_only == "/api/heartbeat":
+            _touch_client_activity()
+            self._send_json(200, {"ok": True})
             return
 
         if path_only == "/api/backup":
@@ -444,6 +578,10 @@ class WorkbenchHandler(http.server.SimpleHTTPRequestHandler):
             self._send_json(200, {"ok": True, "userProgress": None})
             return
 
+        if path_only == "/api/v3_overrides":
+            self._send_json(200, {"ok": True, **_load_v3_overrides()})
+            return
+
         if tutor_service.handle_get(self, path_only):
             return
 
@@ -456,9 +594,23 @@ class WorkbenchHandler(http.server.SimpleHTTPRequestHandler):
     def do_POST(self) -> None:
         global _active_theme
         path_only = self.path.split("?", 1)[0]
+        _touch_client_activity()
         if path_only.startswith("/api/"):
             if not self._verify_api_request(is_post=True):
                 return
+        if path_only == "/api/heartbeat":
+            self._send_json(200, {"ok": True})
+            return
+        if path_only == "/api/client_log":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if 0 < length <= 16384:
+                    body = json.loads(self.rfile.read(length).decode("utf-8"))
+                    _append_log("CLIENT", f"{body.get('type', 'error')}: {body.get('message', '')} {body.get('stack', '')}".strip())
+                self._send_json(200, {"ok": True})
+            except Exception as exc:
+                self._send_json(400, {"ok": False, "error": str(exc)})
+            return
         if path_only == "/api/theme":
             try:
                 length = int(self.headers.get("Content-Length", "0"))
@@ -480,6 +632,19 @@ class WorkbenchHandler(http.server.SimpleHTTPRequestHandler):
                     return
                 raw = self.rfile.read(length)
                 res = _save_backup_payload(raw)
+                self._send_json(200, res)
+            except Exception as exc:
+                self._send_json(400, {"ok": False, "error": str(exc)})
+            return
+
+        if path_only == "/api/v3_overrides":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 65536:
+                    self._send_json(400, {"ok": False, "error": "Invalid payload size"})
+                    return
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                res = _save_v3_override(body)
                 self._send_json(200, res)
             except Exception as exc:
                 self._send_json(400, {"ok": False, "error": str(exc)})
@@ -516,7 +681,7 @@ def _launch_app_window(url: str) -> subprocess.Popen | None:
             "--disable-background-mode",
             "--no-service-autorun",
             "--disable-breakpad",
-            "--disable-features=msEdgeShoppingAssist,msWallet,msEdgeSidebarV2,msHubApps,msUndersideButton,msEdgeEntityExtraction",
+            "--disable-features=msEdgeShoppingAssist,msWallet,msEdgeSidebarV2,msHubApps,msUndersideButton,msEdgeEntityExtraction,SkiaGraphite",
         ]
         creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         return subprocess.Popen(args, creationflags=creationflags)
@@ -587,21 +752,60 @@ def main() -> int:
 
     srv_thread = threading.Thread(target=server.serve_forever, daemon=True)
     srv_thread.start()
+    _append_log("INFO", f"Server started on http://127.0.0.1:{port}")
 
     try:
+        launch_ts = time.monotonic()
         proc = _launch_app_window(app_url)
         if proc is not None:
             _launched_browser_pid = proc.pid
             threading.Thread(target=_watch_and_style_window, args=(proc.pid,), daemon=True).start()
-            proc.wait()
-            # 略等 1.5 秒以便页面关闭前可能发出的最后一次备份请求落盘
-            time.sleep(1.5)
-        else:
-            # 兜底默认浏览器模式下保持运行直至被关闭
+            handoff_logged = False
+            proc_exit_ts: float | None = None
             while True:
-                time.sleep(60)
+                time.sleep(1.0)
+                now = time.monotonic()
+                if proc.poll() is not None:
+                    if proc_exit_ts is None:
+                        proc_exit_ts = now
+                    with _activity_lock:
+                        seen = _has_seen_client
+                        last_act = _last_activity_ts
+                    # 情况 A：Edge 进程在 5 秒内迅速退出（典型单实例移交到已有 Edge 进程）-> 转为前端心跳保活
+                    if (proc_exit_ts - launch_ts) < 5.0:
+                        if not handoff_logged:
+                            handoff_logged = True
+                            _append_log("INFO", "Browser launcher process exited early (Edge handoff); switching to heartbeat keep-alive")
+                        if seen and (now - last_act) >= HEARTBEAT_TIMEOUT_SEC:
+                            _append_log("INFO", "Client heartbeat timed out; shutting down server")
+                            break
+                        if not seen and (now - launch_ts) >= STARTUP_GRACE_SEC:
+                            _append_log("WARN", "No client connected within startup grace period; shutting down server")
+                            break
+                    else:
+                        # 情况 B：窗口正常运行后关闭 -> 若 2.5 秒内无其他复用窗口心跳，则优雅退出
+                        if (now - proc_exit_ts) >= 2.5:
+                            if not seen or (now - last_act) >= 5.0:
+                                _append_log("INFO", "Browser window closed; shutting down server")
+                                break
+        else:
+            # 兜底默认浏览器模式下保持运行直至前端心跳超时
+            while True:
+                time.sleep(2.0)
+                now = time.monotonic()
+                with _activity_lock:
+                    seen = _has_seen_client
+                    last_act = _last_activity_ts
+                if seen and (now - last_act) >= HEARTBEAT_TIMEOUT_SEC:
+                    break
+                if not seen and (now - launch_ts) >= 60.0:
+                    break
     except KeyboardInterrupt:
         pass
+    except Exception as exc:
+        import traceback
+        _append_log("ERROR", f"Launcher runtime exception: {exc}\n{traceback.format_exc()}")
+        raise
     finally:
         server.shutdown()
         server.server_close()
@@ -611,4 +815,9 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception as exc:
+        import traceback
+        _append_log("FATAL", f"Unhandled launcher crash: {exc}\n{traceback.format_exc()}")
+        sys.exit(1)

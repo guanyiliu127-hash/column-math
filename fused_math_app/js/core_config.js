@@ -179,20 +179,35 @@
   const PROBLEM_ONLY_TYPES = new Set(["例题", "习题"]);
   const PROBLEM_TIER_SCOPE_KEY = "column_math_tier_scope_v1";
   const PROBLEM_TIER_SCOPE_OPTIONS = [
-    { key: "core", label: "精刷核心" },
-    { key: "core_challenge", label: "含进阶" },
-    { key: "all", label: "全库" }
+    { key: "core", label: "精选核心" },
+    { key: "core_challenge", label: "含进阶题" },
+    { key: "all", label: "全部题目" }
   ];
   const PROBLEM_TIER_LABELS = {
-    core: "精刷核心",
-    challenge: "进阶拔高",
-    archive: "同构备查"
+    core: "核心",
+    challenge: "进阶",
+    archive: "备查"
   };
-  // 卡片标题行末尾的极轻微字标注（core 保持绝对干净，不标注）
+  // 卡片标题行末尾的轻字标注（core 保持干净，不标注）
   const PROBLEM_TIER_MICRO_LABELS = {
     challenge: "进阶",
     archive: "备查"
   };
+  const V3_OVERRIDES_STORAGE_KEY = "column_math_v3_overrides_v1";
+  const V3_DIFF_LEVELS = ["L1", "L2", "L3", "L4", "L5"];
+  const V3_DIFF_META = {
+    L1: { label: "L1 基础", short: "L1", cls: "lvl-l1" },
+    L2: { label: "L2 常规", short: "L2", cls: "lvl-l2" },
+    L3: { label: "L3 重点", short: "L3", cls: "lvl-l3" },
+    L4: { label: "L4 拔高", short: "L4", cls: "lvl-l4" },
+    L5: { label: "L5 压轴", short: "L5", cls: "lvl-l5" }
+  };
+  const V3_STAGE_PRESETS = [
+    { key: "all", label: "全部难度", levels: [] },
+    { key: "round1", label: "基础一轮", levels: ["L1", "L2"] },
+    { key: "round2", label: "强化二轮", levels: ["L2", "L3", "L4"] },
+    { key: "sprint", label: "冲刺拔高", levels: ["L3", "L4", "L5"] }
+  ];
   const IDB_NAME = "fused_math_workbench_db_v1";
   const IDB_STORE = "kv";
   const IDB_PROGRESS_KEY = "userProgress";
@@ -247,6 +262,7 @@
         { key: "all", label: "全部" },
         { key: "core", label: "华师大主线" },
         { key: "fusion", label: "多书深化" },
+        { key: "ecnu", label: "华师大原书" },
         { key: "xie", label: "谢惠民" },
         { key: "cheng", label: "程艺" },
         { key: "liyang", label: "李扬强化" }
@@ -477,6 +493,7 @@
     DEFAULT_WALLPAPER_URL, SAO_WALLPAPER_PRESETS, DEFAULT_WALLPAPER_CFG, DAY_MS, SRS_INTERVALS,
     THEOREM_FAMILY_TYPES, KNOWLEDGE_ONLY_TYPES, PROBLEM_ONLY_TYPES,
     PROBLEM_TIER_SCOPE_KEY, PROBLEM_TIER_SCOPE_OPTIONS, PROBLEM_TIER_LABELS, PROBLEM_TIER_MICRO_LABELS,
+    V3_OVERRIDES_STORAGE_KEY, V3_DIFF_LEVELS, V3_DIFF_META, V3_STAGE_PRESETS,
     IDB_NAME, IDB_STORE, IDB_PROGRESS_KEY, PDF_FILES, KATEX_MACROS,
     SUBJECT_CONFIG, APP_MODE_KEY, LAST_FLOOR_KEY, VALID_APP_MODES
   });

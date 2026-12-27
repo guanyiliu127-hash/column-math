@@ -22,6 +22,7 @@ Thumbs.db
 __pycache__/
 *.pyc
 
-# ==== 题库分级断点缓存 ====
+# ==== 题库分级与重构断点缓存 ====
 study_derivatives/tier_curation/_cache/
 study_derivatives/problem_optimization/_cache/
+study_derivatives/v3_redesign/_cache/

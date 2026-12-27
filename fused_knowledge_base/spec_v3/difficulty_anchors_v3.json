@@ -1,0 +1,1121 @@
+{
+  "spec_version": "3.0.0-phase1",
+  "description": "Column math SSOT v3.0.0 双科 L1–L5 难度评判标尺与 40 道实测标杆锚点题库",
+  "rubric_spec": {
+    "levels": [
+      {
+        "level": "L1",
+        "name": "概念奠基",
+        "target_share": "15%–20%",
+        "exam_benchmark": "华师大/王高代教材基础课后题、定义/定理一步直接验证",
+        "criteria": "直接套用单个定义、公式或基本定理即可完成，几乎无需技巧构造或跨概念转换。",
+        "typical_scores": "thinking_leap=1, construction_depth=1, synthesis_breadth=1"
+      },
+      {
+        "level": "L2",
+        "name": "常规巩固",
+        "target_share": "25%–30%",
+        "exam_benchmark": "教材中后段常规习题、普通双一流/211 考研基础~中档真题",
+        "criteria": "单一考点内的标准方法与常规变形（如标准换元/递推/配方法/简单归纳），思路清晰固定；即便计算步骤较繁琐（computation_load=高）只要思维套路常规仍归 L2。",
+        "typical_scores": "thinking_leap=2, construction_depth=1–2, synthesis_breadth=1–2"
+      },
+      {
+        "level": "L3",
+        "name": "考研核心",
+        "target_share": "30%–35%",
+        "exam_benchmark": "主流 985 高校数学专业考研主力真题、李扬强化经典母题、谢惠民常规练习主力",
+        "criteria": "需结合 2 个以上知识点或引入考研高频经典构造/技巧（如中点 Taylor 展开、特征/核维数联动、标准辅助函数或 Gram 正定化），具有明确思维门槛。",
+        "typical_scores": "thinking_leap=3, construction_depth=2–3, synthesis_breadth=2–3"
+      },
+      {
+        "level": "L4",
+        "name": "名校拔高",
+        "target_share": "15%–20%",
+        "exam_benchmark": "清北复交中科大南大等顶尖名校考研拔高/压轴真题、谢惠民参考题与王高代总习题难题",
+        "criteria": "切入点反直觉或需精巧构造（如能量函数、高阶代数余子式恒等式、整矩阵分圆特征值约束、非平凡跨章综合），常规套路无法直接推进。",
+        "typical_scores": "thinking_leap=4, construction_depth=4, synthesis_breadth=3–4"
+      },
+      {
+        "level": "L5",
+        "name": "压轴巅峰",
+        "target_share": "5%–8%（严控上限）",
+        "exam_benchmark": "大学生数学竞赛/Putnam/AMM 经典题、谢惠民第二组压轴、顶尖高校极少数压轴大题",
+        "criteria": "极高思维跨度、深刻理论定理级别证明或罕见多步构造（如 Bernstein 绝对单调解析、Chaundy-Jolliffe、奇异矩阵平方根完整 Jordan 充要刻画、公共补子空间存在性）。",
+        "typical_scores": "thinking_leap=5, construction_depth=4–5, synthesis_breadth=4–5"
+      }
+    ],
+    "dimensions": {
+      "thinking_leap": {
+        "weight": 0.45,
+        "scale": "1–5",
+        "desc": "破题思维跨度与切入巧度"
+      },
+      "construction_depth": {
+        "weight": 0.35,
+        "scale": "1–5",
+        "desc": "辅助构造/论证链条深度"
+      },
+      "synthesis_breadth": {
+        "weight": 0.2,
+        "scale": "1–5",
+        "desc": "跨知识点综合与抽象程度"
+      },
+      "computation_load": {
+        "weight": 0.0,
+        "scale": "低/中/高",
+        "desc": "纯代数展开或计算繁琐度（独立展示，严禁仅因算量大而拔高 L 档位）"
+      }
+    }
+  },
+  "anchors": {
+    "math_analysis": [
+      {
+        "id": "XIE-P-2.1.5-Q3",
+        "difficulty_level": "L1",
+        "old_difficulty": "基础",
+        "old_tier": "archive",
+        "sourceLabel": "谢惠民 · 上册",
+        "old_section": "2 / §2.1",
+        "old_title": "谢 2.1.5 练习题 · 题 3",
+        "semantic_title": "收敛数列绝对值的极限性质与逆命题辨析",
+        "primary_kp": "ma.limit.seq.def_basic",
+        "secondary_kps": [],
+        "method_tags": [
+          "ε-N/ε-δ直接估计",
+          "构造反例与特例排除"
+        ],
+        "rubric": {
+          "thinking_leap": 1,
+          "construction_depth": 1,
+          "synthesis_breadth": 1,
+          "weighted_score": 1.0,
+          "computation_load": "低",
+          "rationale": "绝对值三角不等式一步直推，逆命题用 (-1)^n 即可反驳，典型概念奠基题。"
+        },
+        "primary": "若 $a_n \\to a$，证 $|a_n| \\to |a|$，反之如何？"
+      },
+      {
+        "id": "MA-P-0173",
+        "difficulty_level": "L1",
+        "old_difficulty": "基础",
+        "old_tier": "archive",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "4 / §4.1",
+        "old_title": "例题 2.4.4",
+        "semantic_title": "实直线连续函数在有理点集相等的恒等性",
+        "primary_kp": "ma.cont.prop.pointwise_disc",
+        "secondary_kps": [
+          "ma.limit.real.ineq_order"
+        ],
+        "method_tags": [
+          "有理点稠密延拓"
+        ],
+        "rubric": {
+          "thinking_leap": 1,
+          "construction_depth": 1,
+          "synthesis_breadth": 1,
+          "weighted_score": 1.0,
+          "computation_load": "低",
+          "rationale": "直接用有理数稠密性与连续函数归结性质两步完成，概念直接验证。"
+        },
+        "primary": "设 $f(x), g(x)$ 是 $\\mathbb{R}$ 上的连续函数，且在每一个有理点上都有 $f(x) = g(x)$，则 $f(x) \\equiv g(x)$。"
+      },
+      {
+        "id": "MA-P-0864",
+        "difficulty_level": "L1",
+        "old_difficulty": "基础",
+        "old_tier": "archive",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "17 / §17.1",
+        "old_title": "例题 12.1.3",
+        "semantic_title": "三元初等函数在原点处的全微分计算",
+        "primary_kp": "ma.mvdiff.diff.partial_total",
+        "secondary_kps": [],
+        "method_tags": [
+          "ε-N/ε-δ直接估计"
+        ],
+        "rubric": {
+          "thinking_leap": 1,
+          "construction_depth": 1,
+          "synthesis_breadth": 1,
+          "weighted_score": 1.0,
+          "computation_load": "低",
+          "rationale": "直接求三阶偏导代入全微分公式，零思维障碍，典型基础入门计算。"
+        },
+        "primary": "求函数 $u=xe^{yz}+e^{-z}+y$ 在原点处的全微分."
+      },
+      {
+        "id": "MA-P-1215",
+        "difficulty_level": "L1",
+        "old_difficulty": "基础",
+        "old_tier": "archive",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "22 / §22.1",
+        "old_title": "例题 16.1.1",
+        "semantic_title": "球面表面积公式的曲面积分推导",
+        "primary_kp": "ma.mvint.surf.type1",
+        "secondary_kps": [],
+        "method_tags": [
+          "极/柱/球与Jacobi换元"
+        ],
+        "rubric": {
+          "thinking_leap": 1,
+          "construction_depth": 1,
+          "synthesis_breadth": 1,
+          "weighted_score": 1.0,
+          "computation_load": "低",
+          "rationale": "球坐标或显式投影直接套用第一型曲面面积元公式，基础核心推导。"
+        },
+        "primary": "证明球面 $x^2 + y^2 + z^2 = R^2$ 的表面积为 $4\\pi R^2$."
+      },
+      {
+        "id": "MA-P-0187",
+        "difficulty_level": "L2",
+        "old_difficulty": "基础",
+        "old_tier": "archive",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "4 / §4.2",
+        "old_title": "例题 2.4.21",
+        "semantic_title": "闭区间连续函数正权线性组合的介值存在性",
+        "primary_kp": "ma.cont.global.ivt_root",
+        "secondary_kps": [
+          "ma.cont.global.bounded_ext"
+        ],
+        "method_tags": [
+          "放缩与经典不等式"
+        ],
+        "rubric": {
+          "thinking_leap": 2,
+          "construction_depth": 1,
+          "synthesis_breadth": 2,
+          "weighted_score": 1.65,
+          "computation_load": "低",
+          "rationale": "结合最值定理将加权平均夹在 m 与 M 之间再用介值定理，标准两步巩固题。"
+        },
+        "primary": "设 $f(x)$ 是 $[a,b]$ 上的连续函数, $x_1, x_2, \\ldots, x_n \\in [a,b]$, 另外正数 $\\lambda_1, \\lambda_2, \\ldots, \\lambda_n$ 满足 $\\lambda_1 + \\lambda_2 + \\cdots + \\lambda_n = 1$, 证明存在 $\\xi \\in [a,b]$, 使得\n$$\nf(\\xi) = \\lambda_1 f(x_1) + \\lambda_2 f(x_2) + \\cdots + \\lambda_n f(x_n).\n$$\n特别地, 存在 $\\xi \\in [a,b]$, 使得\n$$\nf(\\xi) = \\frac{f(x_1) + f(x_2) + \\cdots + f(x_n)}{n}.\n$$"
+      },
+      {
+        "id": "MA-P-0254",
+        "difficulty_level": "L2",
+        "old_difficulty": "基础",
+        "old_tier": "archive",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "6 / §6.1",
+        "old_title": "例题 3.1.31",
+        "semantic_title": "反三角函数恒等式的微分证法",
+        "primary_kp": "ma.diff.mvt.lagrange_cauchy",
+        "secondary_kps": [],
+        "method_tags": [
+          "辅助函数构造"
+        ],
+        "rubric": {
+          "thinking_leap": 2,
+          "construction_depth": 2,
+          "synthesis_breadth": 1,
+          "weighted_score": 1.8,
+          "computation_load": "中",
+          "rationale": "常规求导证导数恒为零并代入特值定常数，需注意定义域区间连通性，典型 L2。"
+        },
+        "primary": "证明如下等式:\n\n(1) 当 $|x| < 1$ 时, 有\n\n$$\n\\arctan \\frac{1 + x}{1 - x} = \\arctan x + \\frac{\\pi}{4};\n$$\n\n(2) 当 $|x| \\leq \\frac{1}{2}$ 时, 有\n\n$$\n3 \\arccos x - \\arccos(3x - 4x^3) = \\pi.\n$$"
+      },
+      {
+        "id": "MA-P-0927",
+        "difficulty_level": "L2",
+        "old_difficulty": "基础",
+        "old_tier": "archive",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "17 / §17.2",
+        "old_title": "例题 12.4.13",
+        "semantic_title": "三维球坐标变换下的梯度模方与 Laplace 算子表达式",
+        "primary_kp": "ma.mvdiff.diff.chain_higher",
+        "secondary_kps": [],
+        "method_tags": [
+          "极/柱/球与Jacobi换元"
+        ],
+        "rubric": {
+          "thinking_leap": 2,
+          "construction_depth": 2,
+          "synthesis_breadth": 2,
+          "weighted_score": 2.0,
+          "computation_load": "高",
+          "rationale": "【防误判标杆】代数展开极为繁琐（计算量=高），但本质是标准二阶链式法则，思维难度仍为 L2。"
+        },
+        "primary": "利用球坐标变换 $x = r \\sin \\varphi \\cos \\theta$, $y = r \\sin \\varphi \\sin \\theta$, $z = r \\cos \\varphi$ 将\n$$\nu_x^2 + u_y^2 + u_z^2 \\quad \\text{与} \\quad u_{xx} + u_{yy} + u_{zz}\n$$\n替换成 $u$ 关于 $r, \\varphi, \\theta$ 的形式."
+      },
+      {
+        "id": "XIE-P-22.1.4-Q5",
+        "difficulty_level": "L2",
+        "old_difficulty": "强化",
+        "old_tier": "archive",
+        "sourceLabel": "谢惠民 · 下册",
+        "old_section": "21 / §21.1",
+        "old_title": "谢 22.1.4 · 练习题 4",
+        "semantic_title": "双曲线与射线围成区域上乘积型函数的二重积分化简",
+        "primary_kp": "ma.mvint.mult.jacobian_2d",
+        "secondary_kps": [],
+        "method_tags": [
+          "极/柱/球与Jacobi换元"
+        ],
+        "rubric": {
+          "thinking_leap": 2,
+          "construction_depth": 2,
+          "synthesis_breadth": 1,
+          "weighted_score": 1.8,
+          "computation_load": "低",
+          "rationale": "自然取 u=xy, v=y/x 计算 Jacobi 行列式化为累次积分，换元法标准巩固题。"
+        },
+        "primary": "设 $D$ 由 $xy=1,xy=2,y=x,y=4x\\;(x,y>0)$ 围成，证 $\\iint_D f(xy)\\,\\mathrm{d}x\\mathrm{d}y=\\ln 2\\int_1^2 f(u)\\,\\mathrm{d}u$。"
+      },
+      {
+        "id": "XIE-P-2.4.3-1to6-Q1",
+        "difficulty_level": "L3",
+        "old_difficulty": "强化",
+        "old_tier": "challenge",
+        "sourceLabel": "谢惠民 · 上册",
+        "old_section": "2 / §2.2",
+        "old_title": "谢 2.4.3 练习题 · 题 2",
+        "semantic_title": "单调数列由算术平均收敛反推原数列收敛",
+        "primary_kp": "ma.limit.seq.stolz_avg",
+        "secondary_kps": [
+          "ma.limit.seq.monotone_iter"
+        ],
+        "method_tags": [
+          "放缩与经典不等式",
+          "分段/分区域讨论"
+        ],
+        "rubric": {
+          "thinking_leap": 3,
+          "construction_depth": 3,
+          "synthesis_breadth": 2,
+          "weighted_score": 2.8,
+          "computation_load": "低",
+          "rationale": "单调递增本身只能推出有极限或趋于无穷，须把后半段平均值与 a_n 比较夹逼，经典 985 考研核心题。"
+        },
+        "primary": "设 $\\{x_n\\}$ **单调增加**且 $\\frac{x_1+\\cdots+x_n}{n} \\to a$，证 $x_n \\to a$。"
+      },
+      {
+        "id": "XIE-P-7.2.4-Q3",
+        "difficulty_level": "L3",
+        "old_difficulty": "强化",
+        "old_tier": "core",
+        "sourceLabel": "谢惠民 · 上册",
+        "old_section": "6 / §6.3",
+        "old_title": "谢 7.2.4 练习题 · 题 11（考研超经典）",
+        "semantic_title": "端点导数为零的二阶可微函数二阶导数下界估计",
+        "primary_kp": "ma.diff.taylor.lagrange_est",
+        "secondary_kps": [
+          "ma.diff.mvt.lagrange_cauchy"
+        ],
+        "method_tags": [
+          "Taylor与局部阶展开",
+          "分段/分区域讨论"
+        ],
+        "rubric": {
+          "thinking_leap": 3,
+          "construction_depth": 3,
+          "synthesis_breadth": 2,
+          "weighted_score": 2.8,
+          "computation_load": "低",
+          "rationale": "在中点 (a+b)/2 处向两端点做带 Lagrange 余项二阶 Taylor 展开再相减放缩，考研极高频 L3 母题。"
+        },
+        "primary": "设 $f$ 在 $[a,b]$ 二阶可微且 $f'(a)=f'(b)=0$，证存在 $\\xi\\in(a,b)$ 使 $|f''(\\xi)|\\ge\\frac{4}{(b-a)^2}|f(b)-f(a)|$。"
+      },
+      {
+        "id": "MA-P-0335",
+        "difficulty_level": "L3",
+        "old_difficulty": "强化",
+        "old_tier": "archive",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "6 / §6.6",
+        "old_title": "例题 3.5.3",
+        "semantic_title": "内点取最大值的二阶导有界函数端点导数和上界",
+        "primary_kp": "ma.diff.taylor.lagrange_est",
+        "secondary_kps": [
+          "ma.diff.taylor.extrema_graph"
+        ],
+        "method_tags": [
+          "Taylor与局部阶展开",
+          "放缩与经典不等式"
+        ],
+        "rubric": {
+          "thinking_leap": 3,
+          "construction_depth": 3,
+          "synthesis_breadth": 2,
+          "weighted_score": 2.8,
+          "computation_load": "低",
+          "rationale": "抓住内点最大值处 f'(x_0)=0，从 x_0 向两端用一阶 Lagrange 中值（或直接对 f' 积分）放缩，典型 985 核心。"
+        },
+        "primary": "设 $f(x)$ 在 $[0, a]$ 上具有二阶导数, 且 $|f''(x)| \\leq M$, 同时 $f(x)$ 在 $(0, a)$ 内取得最大值, 证明:\n\n$$\n|f'(0)| + |f'(a)| \\leq Ma.\n$$"
+      },
+      {
+        "id": "XIE-P-14.2.4-Q3",
+        "difficulty_level": "L3",
+        "old_difficulty": "强化",
+        "old_tier": "core",
+        "sourceLabel": "谢惠民 · 下册",
+        "old_section": "13 / §13.2",
+        "old_title": "谢 14.2.4 练习题 · 题 3",
+        "semantic_title": "交错与正项混合分式函数项级数的内闭一致收敛与可微性",
+        "primary_kp": "ma.fser.unif.exchange",
+        "secondary_kps": [
+          "ma.fser.unif.ser_test"
+        ],
+        "method_tags": [
+          "Abel分部求和/积分变换",
+          "极限/积分/求导换序"
+        ],
+        "rubric": {
+          "thinking_leap": 3,
+          "construction_depth": 3,
+          "synthesis_breadth": 3,
+          "weighted_score": 3.0,
+          "computation_load": "中",
+          "rationale": "拆项分别用 M 判别与 Dirichlet 判别证原级数及导数级数内闭一致收敛，完整覆盖三换定理核心套路。"
+        },
+        "primary": "证 $\\sum_{n=1}^{\\infty} \\frac{x + n(-1)^n}{x^2+n^2}$ 内闭一致收敛且和函数在 $\\mathbb{R}$ 上可导。"
+      },
+      {
+        "id": "XIE-P-2.7.3-G2-Toeplitz-Q2",
+        "difficulty_level": "L4",
+        "old_difficulty": "压轴",
+        "old_tier": "challenge",
+        "sourceLabel": "谢惠民 · 上册",
+        "old_section": "2 / §2.2",
+        "old_title": "谢 2.7.3 第二组参考题 · 题 8（超经典渐近题）",
+        "semantic_title": "非线性累加约束下数列的精确立方根渐近阶",
+        "primary_kp": "ma.limit.seq.stolz_avg",
+        "secondary_kps": [
+          "ma.limit.seq.monotone_iter"
+        ],
+        "method_tags": [
+          "放缩与经典不等式",
+          "Taylor与局部阶展开"
+        ],
+        "rubric": {
+          "thinking_leap": 4,
+          "construction_depth": 4,
+          "synthesis_breadth": 3,
+          "weighted_score": 3.8,
+          "computation_load": "中",
+          "rationale": "需识别 S_n = sum a_i^2 满足 S_n^3 - S_{n-1}^3 近似 3 (S_n - S_{n-1}) S_n^2 -> 3 再配合 Stolz，切入巧度高，属顶尖校拔高。"
+        },
+        "primary": "设 $\\lim (a_n \\sum_{i=1}^n a_i^2) = 1$，证 $\\lim \\sqrt[3]{3n}\\,a_n = 1$。"
+      },
+      {
+        "id": "XIE-P-7.3.2-G2-MVT-Q3",
+        "difficulty_level": "L4",
+        "old_difficulty": "压轴",
+        "old_tier": "challenge",
+        "sourceLabel": "谢惠民 · 上册",
+        "old_section": "6 / §6.1",
+        "old_title": "谢 7.3.2 第二组参考题 · 题 8（超经典能量函数法）",
+        "semantic_title": "有界二阶可微函数满足初值能量条件时的微分方程零点",
+        "primary_kp": "ma.diff.mvt.rolle_aux",
+        "secondary_kps": [
+          "ma.diff.taylor.extrema_graph"
+        ],
+        "method_tags": [
+          "二阶能量/乘子构造",
+          "辅助函数构造"
+        ],
+        "rubric": {
+          "thinking_leap": 4,
+          "construction_depth": 4,
+          "synthesis_breadth": 3,
+          "weighted_score": 3.8,
+          "computation_load": "低",
+          "rationale": "需非平凡构造能量函数 E(x)=f(x)^2+f'(x)^2 并结合区间端点极值论证 E'(ξ)=0 且 f'(ξ)≠0，名校压轴经典。"
+        },
+        "primary": "$f\\in C^2(\\mathbb{R}),\\; |f(x)|\\le 1$ 且 $[f(0)]^2+[f'(0)]^2=4$，证存在 $\\xi$ 使 $f(\\xi)+f''(\\xi)=0$。"
+      },
+      {
+        "id": "XIE-P-19.3.4-19.5.2-Q7",
+        "difficulty_level": "L4",
+        "old_difficulty": "压轴",
+        "old_tier": "challenge",
+        "sourceLabel": "谢惠民 · 下册",
+        "old_section": "17 / §17.2",
+        "old_title": "谢 · 19.5.2 题 10（Hadamard 恒等式）",
+        "semantic_title": "C^2 向量映射 Jacobi 矩阵代数余子式的散度恒等式（Hadamard 恒等式）",
+        "primary_kp": "ma.mvdiff.diff.chain_higher",
+        "secondary_kps": [
+          "ma.mvdiff.diff.dir_grad"
+        ],
+        "method_tags": [
+          "数学归纳法与递推",
+          "正交变换与矩阵降维"
+        ],
+        "rubric": {
+          "thinking_leap": 4,
+          "construction_depth": 4,
+          "synthesis_breadth": 4,
+          "weighted_score": 4.0,
+          "computation_load": "中",
+          "rationale": "结合行列式按列求导与混合偏导对称性消去反对称项（或诱导微分形式），跨多元微分与高代，典型名校拔高。"
+        },
+        "primary": "$f:\\mathbb{R}^n\\to\\mathbb{R}^n$ 为 $C^2$ 映射，$A_{ij}(x)$ 为 $\\det(Jf(x))$ 的代数余子式，证 $\\sum_{i=1}^n \\frac{\\partial A_{ij}}{\\partial x_i}(x) = 0$。"
+      },
+      {
+        "id": "CHENG2-P-10.2-Q2",
+        "difficulty_level": "L4",
+        "old_difficulty": "压轴",
+        "old_tier": "challenge",
+        "sourceLabel": "程艺 · 第二册",
+        "old_section": "21 / §21.3",
+        "old_title": "程二 习题 10.2 · 题 4（等面积径向重排经典）",
+        "semantic_title": "单位圆盘与等面积正方形上径向递增函数的重积分比较",
+        "primary_kp": "ma.mvint.mult.jacobian_2d",
+        "secondary_kps": [
+          "ma.int.calc.inequalities"
+        ],
+        "method_tags": [
+          "分段/分区域讨论",
+          "放缩与经典不等式"
+        ],
+        "rubric": {
+          "thinking_leap": 4,
+          "construction_depth": 4,
+          "synthesis_breadth": 3,
+          "weighted_score": 3.8,
+          "computation_load": "低",
+          "rationale": "切入点极巧：利用圆盘与正方形面积同为 π，扣除交集后剩余对称差上被积函数在圆外恒大于圆内，无需硬算积分。"
+        },
+        "primary": "证 $\\iint_{x^2+y^2\\le 1}\\mathrm{e}^{x^2+y^2}\\mathrm{d}x\\mathrm{d}y\\le\\left(\\int_{-\\sqrt{\\pi}/2}^{\\sqrt{\\pi}/2}\\mathrm{e}^{x^2}\\mathrm{d}x\\right)^2$。"
+      },
+      {
+        "id": "XIE-P-5.7.2-G2-Q3",
+        "difficulty_level": "L5",
+        "old_difficulty": "压轴",
+        "old_tier": "challenge",
+        "sourceLabel": "谢惠民 · 上册",
+        "old_section": "4 / §4.2",
+        "old_title": "谢 5.7.2 第二组参考题 · 题 20（《美国数学月刊》1976 一维迭代收敛充要条件）",
+        "semantic_title": "紧区间连续自映射迭代列收敛的步长趋零充要条件",
+        "primary_kp": "ma.cont.global.ivt_root",
+        "secondary_kps": [
+          "ma.limit.comp.limsup_subseq"
+        ],
+        "method_tags": [
+          "反证法与归谬",
+          "子列与聚点提取",
+          "不动点与压缩映射"
+        ],
+        "rubric": {
+          "thinking_leap": 5,
+          "construction_depth": 5,
+          "synthesis_breadth": 4,
+          "weighted_score": 4.8,
+          "computation_load": "低",
+          "rationale": "AMM 1976 经典压轴：反证设 liminf < limsup，精细分析聚点区间内 f(x)-x 的变号与单步跨越矛盾，思维跨度极高。"
+        },
+        "primary": "$f:[a,b]\\to[a,b]$ 连续，$x_{n+1}=f(x_n)$，证 $\\{x_n\\}$ 收敛 $\\iff \\lim_{n\\to\\infty}(x_{n+1}-x_n)=0$。"
+      },
+      {
+        "id": "XIE-P-7.3.2-Taylor-Q3",
+        "difficulty_level": "L5",
+        "old_difficulty": "压轴",
+        "old_tier": "challenge",
+        "sourceLabel": "谢惠民 · 上册",
+        "old_section": "6 / §6.3",
+        "old_title": "谢 7.3.2 第一组 · 二-18, 19（Bernstein 绝对单调解析定理）",
+        "semantic_title": "各阶导数非负有界函数的解析性（Bernstein 绝对单调定理）",
+        "primary_kp": "ma.diff.taylor.lagrange_est",
+        "secondary_kps": [
+          "ma.fser.pow.sum_expand"
+        ],
+        "method_tags": [
+          "Taylor与局部阶展开",
+          "放缩与经典不等式"
+        ],
+        "rubric": {
+          "thinking_leap": 5,
+          "construction_depth": 5,
+          "synthesis_breadth": 5,
+          "weighted_score": 5.0,
+          "computation_load": "中",
+          "rationale": "经典定理级压轴：需用积分余项结合导数非负单调性递推压出余项 R_n(x) 几何衰减，跨中值、泰勒与幂级数三大板块。"
+        },
+        "primary": "$(a,b)$ 上 $f^{(n)}(x)\\ge 0\\;(\\forall n)$ 且 $|f|\\le M$，证 $f^{(n)}(x)\\le\\frac{2Mn!}{r^n}$ 进而 $f(x)$ 可展开为收敛 Taylor 级数。"
+      },
+      {
+        "id": "CHENG3-P-15.2-Q1",
+        "difficulty_level": "L5",
+        "old_difficulty": "压轴",
+        "old_tier": "challenge",
+        "sourceLabel": "程艺 · 第三册",
+        "old_section": "13 / §13.1",
+        "old_title": "程三 习题 15.2 · 题 20（Chaundy-Jolliffe 定理）",
+        "semantic_title": "单调系数正弦级数在 R 上一致收敛的充要条件（Chaundy-Jolliffe 定理）",
+        "primary_kp": "ma.fser.unif.ser_test",
+        "secondary_kps": [
+          "ma.fser.four.conv_dirichlet"
+        ],
+        "method_tags": [
+          "Abel分部求和/积分变换",
+          "ε-N/ε-δ直接估计",
+          "分段/分区域讨论"
+        ],
+        "rubric": {
+          "thinking_leap": 5,
+          "construction_depth": 5,
+          "synthesis_breadth": 4,
+          "weighted_score": 4.8,
+          "computation_load": "中",
+          "rationale": "充分性需在 x 接近 0 时按 [1/x] 精妙截断分前后两段分别估计，必要性取特殊点构造 Cauchy 块下界，公认竞赛/压轴级。"
+        },
+        "primary": "设 $b_n \\ge 0$ 单调减，证 $\\sum_{n=1}^{\\infty} b_n \\sin nx$ 在 $\\mathbb{R}$ 上一致收敛 $\\iff \\lim_{n\\to\\infty} n b_n = 0$。"
+      },
+      {
+        "id": "XIE-P-13.5.2-G2-Pos-Q1",
+        "difficulty_level": "L5",
+        "old_difficulty": "压轴",
+        "old_tier": "challenge",
+        "sourceLabel": "谢惠民 · 下册",
+        "old_section": "12 / §12.2",
+        "old_title": "谢 13.5.2 第二组参考题 · 题 1",
+        "semantic_title": "由倒数级数收敛推导部分和平方加权正项级数收敛（Hardy 型变式）",
+        "primary_kp": "ma.ser.pos.raabe_refined",
+        "secondary_kps": [],
+        "method_tags": [
+          "Cauchy-Schwarz/Hölder/Jensen",
+          "放缩与经典不等式"
+        ],
+        "rubric": {
+          "thinking_leap": 5,
+          "construction_depth": 4,
+          "synthesis_breadth": 3,
+          "weighted_score": 4.25,
+          "computation_load": "低",
+          "rationale": "极强构造技巧：需巧妙引入待定权裂项或用 Cauchy-Schwarz 对部分和做逆向控制，非常规判别法能及，属 L5 压轴。"
+        },
+        "primary": "正项 $\\sum \\frac{1}{a_n}$ 收敛，证 $\\sum \\frac{n^2 a_n}{(a_1+\\cdots+a_n)^2}$ 收敛。"
+      }
+    ],
+    "advanced_algebra": [
+      {
+        "id": "AA-P-0020",
+        "difficulty_level": "L1",
+        "old_difficulty": "基础",
+        "old_tier": "archive",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "1 / §1.2",
+        "old_title": "例题 1.4.4",
+        "semantic_title": "两个四次/三次多项式的最大公因式与 Bézout 组合计算",
+        "primary_kp": "aa.poly.div.gcd_bezout",
+        "secondary_kps": [],
+        "method_tags": [
+          "Bézout等式与互素构造"
+        ],
+        "rubric": {
+          "thinking_leap": 1,
+          "construction_depth": 1,
+          "synthesis_breadth": 1,
+          "weighted_score": 1.0,
+          "computation_load": "中",
+          "rationale": "严格套用辗转相除法与回代算法，过程机械明确，零思维跨越，典型概念与算法奠基题。"
+        },
+        "primary": "已知 $f(x)=x^{4}+3x^{3}-x^{2}-4x-3$，$g(x)=3x^{3}+10x^{2}+2x-3$，求 $(f(x),g(x))$，并找出一组 $u(x),v(x)$ 使得\n$$u(x)f(x)+v(x)g(x)=(f(x),g(x)).$$"
+      },
+      {
+        "id": "AA-P-0156",
+        "difficulty_level": "L1",
+        "old_difficulty": "基础",
+        "old_tier": "archive",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "3 / §3.1",
+        "old_title": "例题 3.1.1",
+        "semantic_title": "线性无关向量组添加一向量相关后的线性表出性",
+        "primary_kp": "aa.det.vec.lin_dep",
+        "secondary_kps": [],
+        "method_tags": [
+          "反证法与维数计数"
+        ],
+        "rubric": {
+          "thinking_leap": 1,
+          "construction_depth": 1,
+          "synthesis_breadth": 1,
+          "weighted_score": 1.0,
+          "computation_load": "低",
+          "rationale": "直接由相关性定义写出非零组合并检验新向量系数非零即可，最基础的核心定义推演。"
+        },
+        "primary": "已知$\\alpha_{1},\\alpha_{2},\\dots ,\\alpha_{n}$线性无关,且$\\alpha_{1},\\alpha_{2},\\dots ,\\alpha_{n},\\beta$线性相关,则$\\beta$可由$\\alpha_{1},\\alpha_{2},\\dots ,\\alpha_{n}$\n线性表出."
+      },
+      {
+        "id": "AA-P-0333",
+        "difficulty_level": "L1",
+        "old_difficulty": "基础",
+        "old_tier": "archive",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "5 / §5.3",
+        "old_title": "例题 5.2.1",
+        "semantic_title": "正定矩阵在逆、伴随、方幂与加法下的正定保持性",
+        "primary_kp": "aa.euq.quad.pos_def_crit",
+        "secondary_kps": [],
+        "method_tags": [
+          "相似/合同/正交归约"
+        ],
+        "rubric": {
+          "thinking_leap": 1,
+          "construction_depth": 1,
+          "synthesis_breadth": 1,
+          "weighted_score": 1.0,
+          "computation_load": "低",
+          "rationale": "直接用定义 x^TAx>0 或合同/特征值等价条件一步验证，标准基础概念题。"
+        },
+        "primary": "$A,B$正定,则$A^{-1},A^{*},A^{k},A+B$都正定."
+      },
+      {
+        "id": "AA-P-0402",
+        "difficulty_level": "L1",
+        "old_difficulty": "基础",
+        "old_tier": "archive",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "7 / §7.2",
+        "old_title": "例题 5.9.1",
+        "semantic_title": "三阶具体实对称矩阵的相似对角化矩阵求法",
+        "primary_kp": "aa.jord.eig.diag_crit",
+        "secondary_kps": [
+          "aa.euq.spec.sym_spectral"
+        ],
+        "method_tags": [
+          "基变换与选取特殊基"
+        ],
+        "rubric": {
+          "thinking_leap": 1,
+          "construction_depth": 1,
+          "synthesis_breadth": 1,
+          "weighted_score": 1.0,
+          "computation_load": "低",
+          "rationale": "直接求特征多项式、特征向量并拼成可逆矩阵 P，完全标准基础题。"
+        },
+        "primary": "设实对称矩阵\n$$ A=\\begin{pmatrix} 1 & 0 & -1 \\\\ 0 & 0 & 0 \\\\ -1 & 0 & 1 \\end{pmatrix}, $$\n求一个可逆矩阵$P$,使得$P^{-1}AP$为对角矩阵."
+      },
+      {
+        "id": "AA-P-0001",
+        "difficulty_level": "L2",
+        "old_difficulty": "强化",
+        "old_tier": "core",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "1 / §1.1",
+        "old_title": "例题 1.1.1",
+        "semantic_title": "有理系数多项式二次无理根的共轭成对性质",
+        "primary_kp": "aa.poly.spec.root_vieta",
+        "secondary_kps": [
+          "aa.poly.div.field_div"
+        ],
+        "method_tags": [
+          "多项式根与插值构造"
+        ],
+        "rubric": {
+          "thinking_leap": 2,
+          "construction_depth": 1,
+          "synthesis_breadth": 2,
+          "weighted_score": 1.65,
+          "computation_load": "低",
+          "rationale": "利用极小多项式 x^2-2x-1 对 f(x) 做带余除法并代入根比较有理/无理部，经典标准巩固题。"
+        },
+        "primary": "设$f(x)$是有理系数多项式,且$1+\\sqrt{2}$是$f(x)$的根,证明$1-\\sqrt{2}$也是$f(x)$的根."
+      },
+      {
+        "id": "AA-P-0112",
+        "difficulty_level": "L2",
+        "old_difficulty": "基础",
+        "old_tier": "archive",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "2 / §2.2",
+        "old_title": "例题 2.4.3",
+        "semantic_title": "对称三对角 n 阶行列式的递推计算",
+        "primary_kp": "aa.det.calc.recur_tri",
+        "secondary_kps": [],
+        "method_tags": [
+          "数学归纳法与递推"
+        ],
+        "rubric": {
+          "thinking_leap": 2,
+          "construction_depth": 2,
+          "synthesis_breadth": 1,
+          "weighted_score": 1.8,
+          "computation_load": "低",
+          "rationale": "按第一行展开建立标准二阶常系数递推并解特征方程（或配凑一阶等比），典型常规套路。"
+        },
+        "primary": "计算 $n$ 阶行列式\n$$D_{n}=\\begin{vmatrix} 1+x^{2} & x & 0 & \\cdots & 0 \\\\ x & 1+x^{2} & x & \\ddots & \\vdots \\\\ 0 & x & 1+x^{2} & \\ddots & 0 \\\\ \\vdots & \\ddots & \\ddots & \\ddots & x \\\\ 0 & \\cdots & 0 & x & 1+x^{2} \\end{vmatrix}.$$"
+      },
+      {
+        "id": "AA-P-0222",
+        "difficulty_level": "L2",
+        "old_difficulty": "强化",
+        "old_tier": "core",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "6 / §6.1",
+        "old_title": "例题 3.11.4",
+        "semantic_title": "多项式空间中在给定 k 点取零的子空间基与维数",
+        "primary_kp": "aa.spc.base.axiom_dim",
+        "secondary_kps": [
+          "aa.poly.spec.root_vieta"
+        ],
+        "method_tags": [
+          "多项式根与插值构造"
+        ],
+        "rubric": {
+          "thinking_leap": 2,
+          "construction_depth": 2,
+          "synthesis_breadth": 2,
+          "weighted_score": 2.0,
+          "computation_load": "低",
+          "rationale": "判定子空间后提出公因式 (x-a_1)...(x-a_k) 写出自然基并定维数 n-k，标准巩固题。"
+        },
+        "primary": "设$a_{1},a_{2},\\dots ,a_{k}$是数域$P$中$k$个互不相同的数,令\n$$ W=\\{f(x)\\in P[x]_{n}|f(a_{i})=0,i=1,2,\\dots ,k\\}, $$\n其中$P[x]_{n}$表示$P$上所有次数小于$n$的多项式以及零多项式组成的线性空间.\n(1) 证明$W$是$P[x]_{n}$的子空间;\n(2) 求$W$的维数和一组基."
+      },
+      {
+        "id": "AA-P-0532",
+        "difficulty_level": "L2",
+        "old_difficulty": "压轴",
+        "old_tier": "archive",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "8 / §8.2",
+        "old_title": "例题 7.3.1",
+        "semantic_title": "具体三阶 λ-矩阵的 Smith 标准形化简计算",
+        "primary_kp": "aa.jord.lam.smith_inv",
+        "secondary_kps": [],
+        "method_tags": [
+          "分块初等变换与打洞"
+        ],
+        "rubric": {
+          "thinking_leap": 2,
+          "construction_depth": 1,
+          "synthesis_breadth": 1,
+          "weighted_score": 1.45,
+          "computation_load": "高",
+          "rationale": "【防误判标杆】多项式矩阵初等变换较繁琐（计算量=高），但纯属教材标准算法流程，思维难度仍为 L2。"
+        },
+        "primary": "化下面的$\\lambda -$矩阵成标准形.\n$$ A=\\begin{pmatrix} 1-\\lambda & \\lambda^{2} & \\lambda \\\\ \\lambda & \\lambda & -\\lambda \\\\ 1+\\lambda^{2} & \\lambda^{2} & -\\lambda^{2} \\end{pmatrix}. $$"
+      },
+      {
+        "id": "AA-P-0025",
+        "difficulty_level": "L3",
+        "old_difficulty": "强化",
+        "old_tier": "core",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "1 / §1.1",
+        "old_title": "例题 1.5.1",
+        "semantic_title": "全一系数多项式 f(x) 整除 f(x^m)-m 的证明",
+        "primary_kp": "aa.poly.div.field_div",
+        "secondary_kps": [
+          "aa.poly.spec.root_vieta"
+        ],
+        "method_tags": [
+          "多项式根与插值构造",
+          "复化与扩域技巧"
+        ],
+        "rubric": {
+          "thinking_leap": 3,
+          "construction_depth": 2,
+          "synthesis_breadth": 2,
+          "weighted_score": 2.45,
+          "computation_load": "低",
+          "rationale": "利用复数域 m 次单位根验证无重根全为根，或按 x^m-1 拆分做带余分解，经典 985 考研高频母题。"
+        },
+        "primary": "设$m$是大于$1$的正整数,多项式$f(x)=\\sum_{i=0}^{m-1} x^{i}$,证明:$f(x)|f(x^{m})-m$."
+      },
+      {
+        "id": "AA-P-0164",
+        "difficulty_level": "L3",
+        "old_difficulty": "强化",
+        "old_tier": "core",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "3 / §3.2",
+        "old_title": "例题 3.2.1",
+        "semantic_title": "非零元素皆可逆的实矩阵子空间维数上界",
+        "primary_kp": "aa.spc.base.axiom_dim",
+        "secondary_kps": [
+          "aa.det.sys.homog_app"
+        ],
+        "method_tags": [
+          "反证法与维数计数",
+          "构造线性方程组/核空间"
+        ],
+        "rubric": {
+          "thinking_leap": 3,
+          "construction_depth": 3,
+          "synthesis_breadth": 2,
+          "weighted_score": 2.8,
+          "computation_load": "低",
+          "rationale": "若维数 >n，对任意基矩阵取首行（或某固定非零向量像）构造齐次方程组导出奇异非零阵，典型 985 核心证明。"
+        },
+        "primary": "设$V$是实线性空间$M_{n}(\\mathbb{R})$的线性子空间,假设$V$中任意非零矩阵都是可逆矩阵,证明:$V$的维数不超过$n$."
+      },
+      {
+        "id": "AA-P-0458",
+        "difficulty_level": "L3",
+        "old_difficulty": "压轴",
+        "old_tier": "core",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "7 / §7.3",
+        "old_title": "例题 6.3.2",
+        "semantic_title": "复合线性映射核维数的精确分解公式",
+        "primary_kp": "aa.spc.map.ker_im_rank",
+        "secondary_kps": [
+          "aa.spc.sub.sum_inter"
+        ],
+        "method_tags": [
+          "构造线性方程组/核空间",
+          "反证法与维数计数"
+        ],
+        "rubric": {
+          "thinking_leap": 3,
+          "construction_depth": 3,
+          "synthesis_breadth": 2,
+          "weighted_score": 2.8,
+          "computation_load": "低",
+          "rationale": "将 σ 限制在 ker(τσ) 上应用 Rank-Nullity 维数定理，证明精炼但需准确构造限制映射，标准 985 主力。"
+        },
+        "primary": "设$\\sigma ,\\tau$分别为有限维线性空间$U\\to V$及$V\\to W$的线性映射,证明\n$$ \\dim \\operatorname{Ker} \\sigma +\\dim (\\operatorname{Im} \\sigma \\cap \\operatorname{Ker} \\tau )=\\dim \\operatorname{Ker} (\\tau \\sigma ). $$"
+      },
+      {
+        "id": "AA-P-0340",
+        "difficulty_level": "L3",
+        "old_difficulty": "压轴",
+        "old_tier": "challenge",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "5 / §5.3",
+        "old_title": "例题 5.2.8",
+        "semantic_title": "广义 Hilbert 型矩阵 (1/(a_i+a_j)) 的正定性证明",
+        "primary_kp": "aa.euq.quad.pos_def_ineq",
+        "secondary_kps": [
+          "aa.euq.euc.inner_schmidt"
+        ],
+        "method_tags": [
+          "构造线性方程组/核空间"
+        ],
+        "rubric": {
+          "thinking_leap": 3,
+          "construction_depth": 3,
+          "synthesis_breadth": 3,
+          "weighted_score": 3.0,
+          "computation_load": "低",
+          "rationale": "将 1/(a_i+a_j) 改写为积分 ∫_0^1 t^{a_i+a_j-1}dt 化为函数内积 Gram 矩阵并证指数函数线性无关，经典考研核心。"
+        },
+        "primary": "已知 $a_{1},a_{2},\\dots ,a_{n}$ 是两两互异的正数，证明 Hilbert 型矩阵\n$$A=\\left(\\frac{1}{a_{i}+a_{j}}\\right)_{n\\times n}$$\n是正定矩阵。"
+      },
+      {
+        "id": "AA-P-0007",
+        "difficulty_level": "L4",
+        "old_difficulty": "压轴",
+        "old_tier": "challenge",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "1 / §1.1",
+        "old_title": "例题 1.1.7",
+        "semantic_title": "奇数次有理不可约多项式两异复根之和的非有理性",
+        "primary_kp": "aa.poly.fac.irred_ufd",
+        "secondary_kps": [
+          "aa.poly.spec.root_vieta"
+        ],
+        "method_tags": [
+          "反证法与维数计数",
+          "复化与扩域技巧"
+        ],
+        "rubric": {
+          "thinking_leap": 4,
+          "construction_depth": 4,
+          "synthesis_breadth": 3,
+          "weighted_score": 3.8,
+          "computation_load": "低",
+          "rationale": "若 c_1+c_2=r∈Q，令 g(x)=f(r-x) 与 f(x) 有公根 => 不可约推 g(x)=±f(x)，从而根成对配对与奇数次矛盾（注意 r/2 非根），精巧名校题。"
+        },
+        "primary": "设$f(x)$是$n$次有理系数多项式,其中$n$为大于$1$的奇数,且$f(x)$在有理数域上不可约.证明:若$c_{1},c_{2}$是$f(x)$的两个不同的复根,则$c_{1}+c_{2}$不是有理数."
+      },
+      {
+        "id": "AA-P-0254",
+        "difficulty_level": "L4",
+        "old_difficulty": "压轴",
+        "old_tier": "challenge",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "4 / §4.1",
+        "old_title": "例题 4.1.7",
+        "semantic_title": "秩 n-1 矩阵及其伴随阵核空间直和分解的迹充要条件",
+        "primary_kp": "aa.mat.alg.inv_adj",
+        "secondary_kps": [
+          "aa.spc.sub.direct_sum",
+          "aa.mat.rank.full_rank_decomp"
+        ],
+        "method_tags": [
+          "满秩分解与等价标准形",
+          "迹/行列式/秩不变量"
+        ],
+        "rubric": {
+          "thinking_leap": 4,
+          "construction_depth": 4,
+          "synthesis_breadth": 4,
+          "weighted_score": 4.0,
+          "computation_load": "低",
+          "rationale": "综合 r(A^*)=1、A^*=αβ^T 秩 1 分解、ker A ∩ ker A^*={0} 转化为 β^T α = tr(A^*) ≠ 0，跨矩阵/方程组/直和，典型顶尖校拔高。"
+        },
+        "primary": "设$A$为数域$P$上的$n$阶矩阵,$r(A)=n-1$,记$Ax=0$与$A^{*}x=0$的解空间分别为$V_{A},V_{A^{*}}$,证明:$P^{n}=V_{A}\\oplus V_{A^{*}}$的充要条件是$\\operatorname{tr} (A^{*})\\neq 0$."
+      },
+      {
+        "id": "AA-P-0407",
+        "difficulty_level": "L4",
+        "old_difficulty": "压轴",
+        "old_tier": "challenge",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "7 / §7.2",
+        "old_title": "例题 5.9.6",
+        "semantic_title": "有限阶二阶整矩阵的统一阶数整除性（A^{12}=E_2）",
+        "primary_kp": "aa.jord.eig.special_eig",
+        "secondary_kps": [
+          "aa.poly.spec.eisenstein_irred"
+        ],
+        "method_tags": [
+          "特征/最小多项式降次",
+          "复化与扩域技巧"
+        ],
+        "rubric": {
+          "thinking_leap": 4,
+          "construction_depth": 4,
+          "synthesis_breadth": 4,
+          "weighted_score": 4.0,
+          "computation_load": "低",
+          "rationale": "结合特征值均为单位根、特征多项式为二次整系数多项式（分圆多项式次数 φ(k)<=2 得 k∈{1,2,3,4,6}）与可对角化性，强跨章拔高。"
+        },
+        "primary": "设$A$是所有元素均为整数的二阶矩阵,且存在正整数$m$,使得$A^{m}=E_{2}$,证明:\n$A^{12}=E_{2}$."
+      },
+      {
+        "id": "AA-P-0589",
+        "difficulty_level": "L4",
+        "old_difficulty": "压轴",
+        "old_tier": "challenge",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "8 / §8.2",
+        "old_title": "例题 7.8.11",
+        "semantic_title": "与满足 A^2=-E 的实矩阵可交换的实矩阵行列式非负性",
+        "primary_kp": "aa.jord.lam.jordan_app",
+        "secondary_kps": [
+          "aa.jord.eig.char_poly"
+        ],
+        "method_tags": [
+          "复化与扩域技巧",
+          "相似/合同/正交归约"
+        ],
+        "rubric": {
+          "thinking_leap": 4,
+          "construction_depth": 4,
+          "synthesis_breadth": 3,
+          "weighted_score": 3.8,
+          "computation_load": "低",
+          "rationale": "实数域化 A 为标准复结构块（或复数域分解 ±i 特征空间证 B 共轭块成对），推出 det(B)=|det(B_1)|^2>=0，名校压轴常客。"
+        },
+        "primary": "设$n\\geq 2,A,B$为两个$n$阶实矩阵,已知$A^{2}=-E_{n}$,且$AB=BA$,证明:\n$|B|\\geq 0$."
+      },
+      {
+        "id": "AA-P-0057",
+        "difficulty_level": "L5",
+        "old_difficulty": "压轴",
+        "old_tier": "challenge",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "1 / §1.4",
+        "old_title": "例题 1.9.6",
+        "semantic_title": "满足 f(x^2)=f(x)f(x+1) 的全部复系数多项式求解",
+        "primary_kp": "aa.poly.spec.poly_eq",
+        "secondary_kps": [
+          "aa.poly.spec.root_vieta"
+        ],
+        "method_tags": [
+          "反证法与维数计数",
+          "多项式根与插值构造",
+          "复化与扩域技巧"
+        ],
+        "rubric": {
+          "thinking_leap": 5,
+          "construction_depth": 5,
+          "synthesis_breadth": 3,
+          "weighted_score": 4.6,
+          "computation_load": "低",
+          "rationale": "竞赛级压轴：追踪复根在 z->z^2 与 z->(z-1)^2 下的前向/后向轨道，利用模长最大根推出所有非零根必在 |z|=1 与 |z-1|=1 交点进而锁定 z=0,1。"
+        },
+        "primary": "求满足$f(x^{2})=f(x)f(x+1)$的所有复系数多项式."
+      },
+      {
+        "id": "AA-P-0244",
+        "difficulty_level": "L5",
+        "old_difficulty": "压轴",
+        "old_tier": "challenge",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "6 / §6.1",
+        "old_title": "例题 3.14.3",
+        "semantic_title": "同维数两子空间公共补子空间的存在性定理",
+        "primary_kp": "aa.spc.sub.direct_sum",
+        "secondary_kps": [
+          "aa.spc.sub.sum_inter"
+        ],
+        "method_tags": [
+          "归纳降维(不变子空间/正交补)",
+          "反证法与维数计数"
+        ],
+        "rubric": {
+          "thinking_leap": 5,
+          "construction_depth": 5,
+          "synthesis_breadth": 3,
+          "weighted_score": 4.6,
+          "computation_load": "低",
+          "rationale": "高难构造证明：利用无限数域上两真子空间不覆盖全空间，反复挑选同时不在 V_1+W_k 与 V_2+W_k 中的向量逐步扩维至公共补空间。"
+        },
+        "primary": "设$V$为$n$维线性空间,$V_{1},V_{2}$是$V$的维数相同的子空间.证明:存在$V$的子空间$W$,使得$V=V_{1}\\oplus W=V_{2}\\oplus W$."
+      },
+      {
+        "id": "AA-P-0418",
+        "difficulty_level": "L5",
+        "old_difficulty": "压轴",
+        "old_tier": "challenge",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "7 / §7.2",
+        "old_title": "例题 5.10.5",
+        "semantic_title": "满足矩阵单位乘法关系的 n^2 个非零矩阵的同时相似标准形",
+        "primary_kp": "aa.jord.eig.special_eig",
+        "secondary_kps": [
+          "aa.spc.map.matrix_rep",
+          "aa.spc.base.trans_isom"
+        ],
+        "method_tags": [
+          "基变换与选取特殊基",
+          "利用对称/反称/幂等/幂零结构"
+        ],
+        "rubric": {
+          "thinking_leap": 5,
+          "construction_depth": 5,
+          "synthesis_breadth": 4,
+          "weighted_score": 4.8,
+          "computation_load": "中",
+          "rationale": "抽象代数（Wedderburn 雏形）压轴：利用 A_{ii} 为幂等且和分解，构造单向量空间链 v_i = A_{i1}v_1 证明各块同维并统一拼接公共过渡矩阵 P。"
+        },
+        "primary": "设$A_{ij}(i,j=1,2,\\dots ,n)$是$n^{2}$个非零矩阵,满足\n$$ A_{ik}A_{lj}=\\begin{cases} A_{ij}, k=l; \\\\ O, k\\neq l. \\end{cases} $$\n证明: 存在公共的可逆矩阵$P$,使得$P^{-1}A_{ij}P=E_{ij}(1\\leq i,j\\leq n)$."
+      },
+      {
+        "id": "AA-P-0559",
+        "difficulty_level": "L5",
+        "old_difficulty": "压轴",
+        "old_tier": "challenge",
+        "sourceLabel": "李扬强化讲义",
+        "old_section": "8 / §8.2",
+        "old_title": "例题 7.5.5",
+        "semantic_title": "奇异复矩阵存在平方根的零特征值 Jordan 块成对充要条件",
+        "primary_kp": "aa.jord.lam.jordan_app",
+        "secondary_kps": [
+          "aa.jord.lam.elem_jordan"
+        ],
+        "method_tags": [
+          "利用对称/反称/幂等/幂零结构",
+          "相似/合同/正交归约"
+        ],
+        "rubric": {
+          "thinking_leap": 5,
+          "construction_depth": 5,
+          "synthesis_breadth": 4,
+          "weighted_score": 4.8,
+          "computation_load": "中",
+          "rationale": "Jordan 理论巅峰压轴：精确刻画 J_k(0)^2 分裂为两个阶差至多 1 的零 Jordan 块，反向构造配对逆映射证充要性，逻辑链条极深。"
+        },
+        "primary": "奇异矩阵$A$有平方根的充要条件是$A$的若尔当标准形$J$中主对角线元素为$0$\n的若尔当块都是以$\\operatorname{diag} \\{J_{r}(0),J_{r}(0)\\}$或$\\operatorname{diag} \\{J_{r}(0),J_{r+1}(0)\\}$成对出现,且只有一阶的若尔当块$J_{1}(0)$可以单独出现."
+      }
+    ]
+  }
+}

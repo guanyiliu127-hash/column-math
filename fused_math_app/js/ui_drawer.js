@@ -89,7 +89,7 @@
     }
 
     if (CM.state.layer4Tab === "graph") {
-      if (titleEl) titleEl.textContent = "逻辑依赖图谱速查";
+      if (titleEl) titleEl.textContent = "原子因果与依赖图谱";
       bodyEl.innerHTML = '<div class="layer4-empty"><p>正在载入逻辑链数据...</p></div>';
       try {
         const chains = await CM.graph.ensureGraphLoaded();
@@ -97,9 +97,173 @@
         const subjChains = chains.filter(function (c) {
           return c.subject === CM.state.activeSubject;
         });
+
+        const focusItem =
+          (CM.state.layer4EntryId && CM.state.entryIndex.get(CM.state.layer4EntryId)) ||
+          (CM.state.focusedEntryId && CM.state.entryIndex.get(CM.state.focusedEntryId)) ||
+          null;
+
+        const renderEgoRow = function (target, extraNote, isRefute) {
+          if (!target) return "";
+          const tLabel = CM.state.appMode === "framework"
+            ? (target.frameworkTitle || target.title || target.id)
+            : (CM.state.appMode === "practice" && target.category === "problem" && target.semantic_title
+                ? target.semantic_title
+                : (target.title || target.id));
+          return (
+            '<div class="l4-ego-node' + (isRefute ? " is-refute" : "") + '">' +
+            '<div class="l4-ego-node-main">' +
+            '<button type="button" class="l4-ego-jump" data-jump-entry="' +
+            CM.utils.escapeHtml(target.id) +
+            '">' +
+            '<span class="l4-ego-id">' +
+            CM.utils.escapeHtml(target.id + " · " + (target.type || "")) +
+            "</span>" +
+            '<span class="l4-ego-title">' +
+            CM.render.renderInlineMathText(tLabel, "") +
+            "</span>" +
+            "</button>" +
+            '<button type="button" class="l4-ego-roam-btn" data-l4-roam-atomic="' +
+            CM.utils.escapeHtml(target.id) +
+            '" title="以此节点为中心继续漫游因果图">漫游</button>' +
+            "</div>" +
+            (extraNote
+              ? '<div class="l4-ego-cond">' + CM.render.renderInlineMathText(extraNote, "") + "</div>"
+              : "") +
+            "</div>"
+          );
+        };
+
+        let egoSectionHtml = "";
+        if (focusItem) {
+          const locked = CM.graph.isEntrySpoilerLocked && CM.graph.isEntrySpoilerLocked(focusItem);
+          const fTitle = CM.state.appMode === "framework"
+            ? (focusItem.frameworkTitle || focusItem.title)
+            : (CM.state.appMode === "practice" && focusItem.category === "problem" && focusItem.semantic_title
+                ? focusItem.semantic_title
+                : focusItem.title);
+          let groupsHtml = "";
+
+          if (locked) {
+            const hiddenCnt = (focusItem.related_knowledge_ids || []).length;
+            groupsHtml =
+              '<div class="l4-spoiler-shield">' +
+              '<div class="l4-spoiler-title">刷题防剧透保护中</div>' +
+              '<p>展开解答前默认隐藏本题依赖的 ' + hiddenCnt + ' 条破题核心定理，避免提前泄露推导方向。</p>' +
+              '<button type="button" class="sao-cmd-btn" data-l4-unlock-spoiler="' +
+              CM.utils.escapeHtml(focusItem.id) +
+              '">解锁关联定理线索</button>' +
+              "</div>";
+          } else if (focusItem.category === "knowledge") {
+            const prereqs = (focusItem.uses_ids || []).map(function (id) { return CM.state.entryIndex.get(id); }).filter(Boolean);
+            const equivs = (focusItem.equiv_ids || []).map(function (id) { return CM.state.entryIndex.get(id); }).filter(Boolean);
+            const ownRefutes = (focusItem.refutes || []).map(function (r) {
+              return { entry: CM.state.entryIndex.get(r.target_id), condition: r.condition };
+            }).filter(function (x) { return Boolean(x.entry); });
+            const refuters = (CM.state.refutersByKnowledgeId && CM.state.refutersByKnowledgeId.get(focusItem.id)) || [];
+            const dependents = ((CM.state.dependentsByKnowledgeId && CM.state.dependentsByKnowledgeId.get(focusItem.id)) || []).slice(0, 5);
+            const repProbs = ((CM.state.problemsByKnowledgeId && CM.state.problemsByKnowledgeId.get(focusItem.id)) || []).slice(0, 4);
+
+            if (prereqs.length) {
+              groupsHtml +=
+                '<div class="l4-ego-group"><div class="l4-ego-group-head">↑ 前置定义与引理 (' + prereqs.length + ")</div>" +
+                prereqs.map(function (x) { return renderEgoRow(x, "", false); }).join("") +
+                "</div>";
+            } else {
+              groupsHtml += '<div class="l4-ego-root-note">★ 本节点为公理/基础定义起点（无更底层前置依赖）</div>';
+            }
+            if (equivs.length) {
+              groupsHtml +=
+                '<div class="l4-ego-group"><div class="l4-ego-group-head">⇔ 逻辑等价定理 (' + equivs.length + ")</div>" +
+                equivs.map(function (x) { return renderEgoRow(x, "", false); }).join("") +
+                "</div>";
+            }
+            if (ownRefutes.length) {
+              groupsHtml +=
+                '<div class="l4-ego-group"><div class="l4-ego-group-head is-refute-head">✕ 本反例证伪的目标定理 (' + ownRefutes.length + ")</div>" +
+                ownRefutes.map(function (x) { return renderEgoRow(x.entry, "边界诊断：" + x.condition, true); }).join("") +
+                "</div>";
+            }
+            if (refuters.length) {
+              groupsHtml +=
+                '<div class="l4-ego-group"><div class="l4-ego-group-head is-refute-head">✕ 缺失前提时的证伪反例 (' + refuters.length + ")</div>" +
+                refuters.map(function (x) { return renderEgoRow(x.entry, "易漏边界：" + x.condition, true); }).join("") +
+                "</div>";
+            }
+            if (dependents.length) {
+              groupsHtml +=
+                '<div class="l4-ego-group"><div class="l4-ego-group-head">↓ 下游导出定理 (' + dependents.length + ")</div>" +
+                dependents.map(function (x) { return renderEgoRow(x, "", false); }).join("") +
+                "</div>";
+            }
+            if (repProbs.length) {
+              groupsHtml +=
+                '<div class="l4-ego-group"><div class="l4-ego-group-head">◆ 代表精刷母题 (' + repProbs.length + ")</div>" +
+                repProbs.map(function (x) { return renderEgoRow(x, "", false); }).join("") +
+                "</div>";
+            }
+          } else {
+            const relKnows = (focusItem.related_knowledge_ids || []).map(function (id) { return CM.state.entryIndex.get(id); }).filter(Boolean);
+            const ceWarnings = [];
+            relKnows.forEach(function (kn) {
+              const rList = (CM.state.refutersByKnowledgeId && CM.state.refutersByKnowledgeId.get(kn.id)) || [];
+              rList.forEach(function (rObj) {
+                if (ceWarnings.length < 2 && !ceWarnings.some(function (w) { return w.entry.id === rObj.entry.id; })) {
+                  ceWarnings.push(rObj);
+                }
+              });
+            });
+            const variants = ((CM.state.variantsByCoreId && CM.state.variantsByCoreId.get(focusItem.id)) || []).slice(0, 4);
+            if (relKnows.length) {
+              groupsHtml +=
+                '<div class="l4-ego-group"><div class="l4-ego-group-head">↑ 核心破题定理 (' + relKnows.length + ")</div>" +
+                relKnows.map(function (x) { return renderEgoRow(x, "", false); }).join("") +
+                "</div>";
+            }
+            if (ceWarnings.length) {
+              groupsHtml +=
+                '<div class="l4-ego-group"><div class="l4-ego-group-head is-refute-head">✕ 定理前提易漏反例 (' + ceWarnings.length + ")</div>" +
+                ceWarnings.map(function (x) { return renderEgoRow(x.entry, "注意前提：" + x.condition, true); }).join("") +
+                "</div>";
+            }
+            if (variants.length) {
+              groupsHtml +=
+                '<div class="l4-ego-group"><div class="l4-ego-group-head">◆ 同法平行变式 (' + variants.length + ")</div>" +
+                variants.map(function (x) { return renderEgoRow(x, "", false); }).join("") +
+                "</div>";
+            }
+          }
+
+          egoSectionHtml =
+            '<div class="l4-inspector-section">' +
+            '<div class="l4-sec-row">' +
+            '<div class="l4-sec-label">ATOMIC DAG // 当前条目因果子图</div>' +
+            '<button type="button" class="plain-link-btn" data-l4-open-atomic="' +
+            CM.utils.escapeHtml(focusItem.id) +
+            '">全屏画布 ↗</button>' +
+            "</div>" +
+            '<div class="l4-ego-center-card">' +
+            '<div class="l4-ego-center-id">● ' +
+            CM.utils.escapeHtml(focusItem.id + " · " + (focusItem.type || "")) +
+            "</div>" +
+            '<div class="l4-ego-center-title">' +
+            CM.render.renderInlineMathText(fTitle || focusItem.id, "") +
+            "</div>" +
+            "</div>" +
+            groupsHtml +
+            "</div>";
+        } else {
+          egoSectionHtml =
+            '<div class="l4-inspector-section">' +
+            '<div class="l4-sec-label">ATOMIC DAG // 条目级因果树</div>' +
+            '<div style="font-size:12.5px;color:var(--text-muted);line-height:1.55;">点击书桌任意卡片右上角 <code>◫</code> 选中条目后，此处将实时展开该定理/习题的前置引理、证伪反例与下游因果图。</div>' +
+            "</div>";
+        }
+
         bodyEl.innerHTML =
+          egoSectionHtml +
           '<div class="l4-inspector-section">' +
-          '<div class="l4-sec-label">LOGIC CHAINS // 当前学科依赖链</div>' +
+          '<div class="l4-sec-label">MACRO CHAINS // 八大宏观全景依赖链</div>' +
           '<div class="l4-graph-list">' +
           subjChains
             .map(function (c) {
@@ -129,11 +293,11 @@
 
     const item = CM.state.layer4EntryId ? CM.state.entryIndex.get(CM.state.layer4EntryId) : null;
     if (!item) {
-      if (titleEl) titleEl.textContent = "条目延伸视窗";
+      if (titleEl) titleEl.textContent = "条目详情";
       bodyEl.innerHTML =
         '<div class="layer4-empty">' +
-        '<div class="layer4-empty-code">STANDBY // LAYER 04</div>' +
-        "<p>在 Layer 03 点击任意条目的 <code>◫</code> 侧窗按钮，即可在此并排对照完整证明、PDF 传送门与个人笔记附图。</p>" +
+        '<div class="layer4-empty-code">未选择条目</div>' +
+        "<p>点击任意条目的 <code>◫</code> 按钮，即可在侧栏并排查看完整证明、原书页码与个人笔记。</p>" +
         "</div>";
       return;
     }
@@ -233,26 +397,22 @@
     const l4HintHtml = l4EffHint
       ? '<div class="l4-inspector-section">' +
         '<div class="l4-sec-row">' +
-        '<div class="l4-sec-label">' +
-        (l4EffHint.inheritedFrom
-          ? "INTUITION HINT // 破题思路（承接母题 " + CM.utils.escapeHtml(l4EffHint.inheritedFrom.id) + "）"
-          : "INTUITION HINT // 破题思路") +
-        "</div>" +
+        '<div class="l4-sec-label">思路提示</div>' +
         '<button type="button" class="plain-link-btn" data-l4-action="toggle-hint" data-id="' +
         CM.utils.escapeHtml(item.id) +
         '">' +
-        (l4HintOpen ? "收起思路" : "展开思路") +
+        (l4HintOpen ? "收起提示" : "展开提示") +
         "</button></div>" +
         (l4HintOpen
           ? '<div class="card-hint-box expanded"><div class="card-hint-text">' +
             CM.render.renderMathMarkdown(l4EffHint.text, "") +
             "</div></div>"
-          : '<div style="font-size:12px;color:var(--text-muted);">点击「展开思路」查看 1 句核心思路，不剧透完整推导。</div>') +
+          : '<div style="font-size:12px;color:var(--text-muted);">点击「展开提示」查看一句话解题思路。</div>') +
         "</div>"
       : "";
     const l4DupHtml =
       item.category === "problem" && item.duplicate_of
-        ? '<div class="dup-core-ref-row" style="margin-top:8px;"><span>同源精刷母题：</span>' +
+        ? '<div class="dup-core-ref-row" style="margin-top:8px;"><span>代表例题：</span>' +
           '<button type="button" class="dup-core-link" data-jump-entry="' +
           CM.utils.escapeHtml(item.duplicate_of) +
           '">' +
@@ -260,34 +420,83 @@
           " →</button></div>"
         : "";
 
-    // 构建 L4 详览面板双向关联图谱区块（同源变式 / 跨章关联 / 核心定理 / 代表精刷题）
+    // 构建侧栏关联区块（支持刷题模式防剧透遮罩）
+    const isSpoilerLocked = Boolean(CM.graph && CM.graph.isEntrySpoilerLocked && CM.graph.isEntrySpoilerLocked(item));
     const l4LinkGroups = [];
     if (item.category === "problem") {
       const l4Variants = (CM.state.variantsByCoreId && CM.state.variantsByCoreId.get(item.id)) || [];
       if (l4Variants.length > 0) {
-        l4LinkGroups.push({ label: "同源变式题 (" + l4Variants.length + ")", items: l4Variants.slice(0, 10) });
+        l4LinkGroups.push({ label: "同类变式 (" + l4Variants.length + ")", items: l4Variants.slice(0, 10) });
       }
       const l4Related = (item.related_ids || [])
         .map(function (rid) { return CM.state.entryIndex.get(rid); })
         .filter(Boolean);
       if (l4Related.length > 0) {
-        l4LinkGroups.push({ label: "跨章同法变式 (" + l4Related.length + ")", items: l4Related });
+        l4LinkGroups.push({ label: "跨章相关题 (" + l4Related.length + ")", items: l4Related });
       }
       const l4Knows = (item.related_knowledge_ids || [])
         .map(function (kid) { return CM.state.entryIndex.get(kid); })
         .filter(Boolean);
-      if (l4Knows.length > 0) {
-        l4LinkGroups.push({ label: "关联核心定理 (" + l4Knows.length + ")", items: l4Knows });
+      if (l4Knows.length > 0 && !isSpoilerLocked) {
+        l4LinkGroups.push({ label: "关联定理 (" + l4Knows.length + ")", items: l4Knows });
       }
     } else if (item.category === "knowledge") {
+      const l4Prereqs = (item.uses_ids || [])
+        .map(function (uid) { return CM.state.entryIndex.get(uid); })
+        .filter(Boolean);
+      if (l4Prereqs.length > 0) {
+        l4LinkGroups.push({ label: "前置定义/引理 (" + l4Prereqs.length + ")", items: l4Prereqs });
+      }
+      const l4Refuters = (CM.state.refutersByKnowledgeId && CM.state.refutersByKnowledgeId.get(item.id)) || [];
+      if (l4Refuters.length > 0) {
+        l4LinkGroups.push({
+          label: "证伪反例 (" + l4Refuters.length + ")",
+          items: l4Refuters.map(function (r) { return r.entry; })
+        });
+      }
       const l4RepProbs = (CM.state.problemsByKnowledgeId && CM.state.problemsByKnowledgeId.get(item.id)) || [];
       if (l4RepProbs.length > 0) {
-        l4LinkGroups.push({ label: "代表精刷题 (" + l4RepProbs.length + ")", items: l4RepProbs.slice(0, 6) });
+        l4LinkGroups.push({ label: "配套例题 (" + l4RepProbs.length + ")", items: l4RepProbs.slice(0, 6) });
       }
     }
-    const l4LinkedGraphHtml = l4LinkGroups.length > 0
+
+    const l4SpoilerHintHtml =
+      isSpoilerLocked && Array.isArray(item.related_knowledge_ids) && item.related_knowledge_ids.length > 0
+        ? '<div class="l4-spoiler-inline">' +
+          '<span>已隐藏 ' + item.related_knowledge_ids.length + " 条破题关联定理（防剧透）</span>" +
+          '<button type="button" class="plain-link-btn" data-l4-unlock-spoiler="' +
+          CM.utils.escapeHtml(item.id) +
+          '">解锁查看</button></div>'
+        : "";
+
+    const l4Notations = (item.notation_ids || [])
+      .map(function (nid) { return CM.state.notationMap && CM.state.notationMap.get(nid); })
+      .filter(Boolean);
+    const l4NotationHtml = l4Notations.length > 0
+      ? '<div class="l4-notation-strip">' +
+        '<span class="l4-notation-kicker">多书符号约定：</span>' +
+        l4Notations
+          .map(function (conv) {
+            return (
+              '<button type="button" class="notation-mini-chip" data-open-notation="' +
+              CM.utils.escapeHtml(conv.id) +
+              '" title="点击查看跨教材符号与定义辨析">' +
+              CM.utils.escapeHtml(conv.concept) +
+              "</button>"
+            );
+          })
+          .join("") +
+        "</div>"
+      : "";
+    const l4LinkedGraphHtml = (l4LinkGroups.length > 0 || l4SpoilerHintHtml)
       ? '<div class="l4-inspector-section">' +
-        '<div class="l4-sec-label">LINKED GRAPH // 变式与定理关联</div>' +
+        '<div class="l4-sec-row">' +
+        '<div class="l4-sec-label">相关条目</div>' +
+        '<button type="button" class="plain-link-btn" data-l4-open-atomic="' +
+        CM.utils.escapeHtml(item.id) +
+        '">原子因果图 ↗</button>' +
+        "</div>" +
+        l4SpoilerHintHtml +
         l4LinkGroups
           .map(function (grp) {
             return (
@@ -339,6 +548,7 @@
       (l4TierBadge ? l4TierBadge + " · " : "") +
       l4MetaHtml +
       "</div>" +
+      l4NotationHtml +
       l4DupHtml +
       '<div class="math-prose">' +
       CM.render.renderMathMarkdown(item.primary, "") +
@@ -371,13 +581,14 @@
         ? '<div class="l4-inspector-section">' +
           '<div class="l4-sec-label">PROOF &amp; SOLUTION // 完整推导</div>' +
           (isProofRevealed
-            ? '<div class="math-prose">' +
-              CM.render.renderMathMarkdown(item.secondary, "") +
-              "</div>" +
-              '<div class="proof-qed">□</div>'
+            ? (CM.ui.buildStructuredProofBodyHtml
+                ? CM.ui.buildStructuredProofBodyHtml(item, "")
+                : '<div class="math-prose">' +
+                  CM.render.renderMathMarkdown(item.secondary, "") +
+                  '</div><div class="proof-qed">□</div>')
             : '<div style="padding:6px 0;"><button type="button" class="sao-cmd-btn" data-l4-action="reveal-proof" data-id="' +
               CM.utils.escapeHtml(item.id) +
-              '">▸ 展开解答与原书出处（盲测防剧透）</button></div>') +
+              '">▸ 查看解答与出处</button></div>') +
           "</div>"
         : "") +
       l4LinkedGraphHtml +
@@ -530,8 +741,13 @@
           CM.state.statusFilter = "all";
           CM.state.selectedTopic = topicNode.getAttribute("data-hub-topic") || "all";
           CM.state.selectedStage = "all";
+          CM.state.selectedKp = "all";
+          CM.state.includeSecondaryKp = false;
+          CM.state.selectedMethodTag = "all";
+          CM.state.kpBarExpanded = false;
           CM.state.currentPage = 1;
           CM.state.singleIndex = 0;
+          CM.filter.invalidateFilterCache();
           CM.ui.syncNavModeButtons();
           CM.ui.renderSidebarFilters();
           CM.ui.renderSubfilterBar();
@@ -545,8 +761,12 @@
           CM.state.statusFilter = "all";
           CM.state.selectedChap = chapNode.getAttribute("data-hub-chap") || "all";
           CM.state.selectedSec = "all";
+          CM.state.selectedKp = "all";
+          CM.state.includeSecondaryKp = false;
+          CM.state.selectedMethodTag = "all";
           CM.state.currentPage = 1;
           CM.state.singleIndex = 0;
+          CM.filter.invalidateFilterCache();
           CM.ui.syncNavModeButtons();
           CM.ui.renderSidebarFilters();
           CM.ui.renderSubfilterBar();
@@ -686,6 +906,63 @@
           });
           CM.utils.playSaoSfx("select");
           renderLayer4Content();
+          return;
+        }
+
+        const openAtomicBtn = e.target.closest("[data-l4-open-atomic]");
+        if (openAtomicBtn) {
+          const aid = openAtomicBtn.getAttribute("data-l4-open-atomic");
+          CM.utils.playSaoSfx("open");
+          CM.graph.openGraphModal({ atomicEntryId: aid });
+          return;
+        }
+
+        const roamAtomicBtn = e.target.closest("[data-l4-roam-atomic]");
+        if (roamAtomicBtn) {
+          const nextId = roamAtomicBtn.getAttribute("data-l4-roam-atomic");
+          if (nextId && CM.state.entryIndex.has(nextId)) {
+            CM.state.layer4EntryId = nextId;
+            if (CM.tutor && typeof CM.tutor.setFocusedEntry === "function") {
+              CM.tutor.setFocusedEntry(nextId);
+            }
+            CM.utils.playSaoSfx("select");
+            renderLayer4Content();
+          }
+          return;
+        }
+
+        const unlockSpoilerBtn = e.target.closest("[data-l4-unlock-spoiler]");
+        if (unlockSpoilerBtn) {
+          const sid = unlockSpoilerBtn.getAttribute("data-l4-unlock-spoiler");
+          if (sid) {
+            CM.state.unlockedGraphSpoilers.add(sid);
+            CM.utils.playSaoSfx("select");
+            renderLayer4Content();
+          }
+          return;
+        }
+
+        const openNotationBtn = e.target.closest("[data-open-notation]");
+        if (openNotationBtn && CM.ui && typeof CM.ui.openNotationModal === "function") {
+          CM.utils.playSaoSfx("open");
+          CM.ui.openNotationModal(openNotationBtn.getAttribute("data-open-notation"));
+          return;
+        }
+
+        const proofTabBtn = e.target.closest("[data-proof-tab]");
+        if (proofTabBtn) {
+          const tabId = proofTabBtn.getAttribute("data-proof-tab");
+          const peid = proofTabBtn.getAttribute("data-entry-id");
+          const pItem = peid ? CM.state.entryIndex.get(peid) : null;
+          if (pItem && tabId) {
+            CM.state.selectedProofTab.set(peid, tabId);
+            CM.utils.playSaoSfx("select");
+            renderLayer4Content();
+            const deskBox = document.querySelector('#cardsContainer .multi-proof-box[data-multi-proof-entry="' + CSS.escape(peid) + '"]');
+            if (deskBox && CM.ui.buildStructuredProofBodyHtml) {
+              deskBox.outerHTML = CM.ui.buildStructuredProofBodyHtml(pItem, CM.state.searchQuery);
+            }
+          }
           return;
         }
 

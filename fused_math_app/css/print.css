@@ -114,6 +114,20 @@
     overflow: visible;
   }
 
+  html body .proof-tabs-bar {
+    display: none;
+  }
+
+  html body .multi-proof-box:has(.proof-print-all-only) .proof-screen-active {
+    display: none;
+  }
+
+  html body .multi-proof-box .proof-print-all-only {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
   html body .pdf-link {
     border-bottom: none;
     color: #444444;

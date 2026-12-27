@@ -4,6 +4,64 @@
 
 ---
 
+## [v4.7.0] - 2026-12-28 · Math 2.0 原子级因果图谱、多证法胶囊解耦、SSOT v3.0.0 三级考点题库架构、Math 3.0 符号注册表与 Agent 检索层
+
+在 **100% 保持纯静态 `file://` 离线双击运行与桌面端零第三方依赖（仅 Python 标准库）** 的前提下，完成 **Math 2.0**（原子化有向知识图谱、陈述与证明解耦、`llms.txt` 原生检索）、**SSOT v3.0.0**（三级考点树、`L1–L5` 阶梯难度、跨书无剧透母题/变式融合）与 **Math 3.0**（跨全书统一符号注册表与构建期强审计）知识工程升级；全库定型为 **3,897 个原子节点**（数学分析 2,763 条 + 高等代数 1,134 条，含 954 条理论节点 + 2,943 道题目节点，442 条历史 `idRedirects` 0 断链）：
+
+### 1. Math 2.0 条目级原子有向无环图与双尺度图谱联动
+- **SSOT 原子级依赖边与反例证伪边**（`fused_math_app/tools/enrich_math2_ssot.py`、`fused_knowledge_base/schema.json`）：
+  - 为全库 **954 条**理论知识节点构建严格无环有向前置依赖边 `uses_ids`（共 **2,691 条**，经 DFS 拓扑环检测 **0 有向环**）、对称逻辑等价边 `equiv_ids` 与反例精确证伪边 `refutes: [{ target_id, condition }]`（**32 条**边界缺失前提诊断）。
+  - 补齐剩余 1,307 道题目的 `related_knowledge_ids`，实现全库 **2,943 / 2,943 道（100%）** 题目精确挂接核心理论节点。
+- **双尺度可视化与刷题防剧透保护**（`fused_math_app/js/graph_engine.js`、`js/ui_drawer.js`）：
+  - Layer 04「逻辑图谱」标签页升级为**当前条目局部因果子图（Atomic Ego-Graph）**，支持查看前置引理、等价定理、证伪反例（带缺失条件说明）与代表母题，支持节点原地漫游并一键切换至 `#graphModal` 全屏混合 HTML+SVG Bézier 原子画布（新增绯红虚线反例证伪边）。
+  - 刷题模式未展开解答前自动启用**防剧透遮罩**，默认隐藏题目依赖的破题定理名称，支持手动解锁或展开解答后自动显露。
+
+### 2. Math 3.0 跨六书统一符号注册表与安全宏归一
+- **符号注册表与零歧义宏归一**（`fused_knowledge_base/spec_v3/notation_registry.json`）：
+  - 建立涵盖华东师大、谢惠民、程艺、王萼芳、李扬双科共 **15 项高频跨书记号与定义易错对照**（如王高代转置 $A'$ vs 导数 $f'$、伴随阵 $A^*$ vs 复共轭转置、凸函数 $f''\ge 0$ 数学系标准 vs 工科教材、复内积线性变元约定等）及 **3 类强校验排版宏规范**。
+  - 全库安全归一 **85 处**零歧义排版宏（`\limsup/\liminf` → `\varlimsup/\varliminf`、`\text{Ker/Im/Re/rank/tr/diag/span/sgn/lcm/grad/div/curl/rot}` → `\operatorname{...}`），同步重刷双科 35 篇 Markdown 与 4 套 Anki 卡包。
+- **离线符号速查弹窗与上下文微标**（`fused_math_app/index.html`、`js/ui_modals.js`）：
+  - `SYS` 菜单新增「多书符号与约定对照」离线速查面板（支持学科切换与关键词即时检索）；Layer 04 详览区为命中易混淆记号的条目自动挂载可点击的符号约定微标。
+
+### 3. Math 2.0 陈述与多证法解耦（`proofs[]` 胶囊切换）
+- 在保留原 `secondary` 供全文检索、Anki 导出与打印兜底的基础上，将全库 **69 条**一定理多证 / 一题多解（含跨书合并【另解】）解耦为结构化 `proofs[]`（含手法短标签、单证法 `uses_ids` 及可选公共导语 `proof_preamble`）。
+- Layer 03 卡片与 Layer 04 侧栏同步支持**证法胶囊单切**与**「全部对比」**并排浏览；A4 打印（`css/print.css`）自动平铺输出全部证法。
+
+### 4. SSOT v3.0.0 三级考点树、L1–L5 阶梯题库架构与双科跨书融合试点
+- **双科三级考点规范与难度锚点**（`fused_knowledge_base/spec_v3/taxonomy_v3.json`、`difficulty_anchors_v3.json`、`tools/build_v3_spec.py`）：
+  - 建立双科「模块 → 专题 → 细粒度考点」三级考点树（数学分析 **9 模块 / 28 专题 / 92 考点 / 24 项正交解题手法**；高等代数 **6 模块 / 18 专题 / 59 考点 / 22 项正交解题手法**）与 `L1–L5` 四维难度打分锚点（思维跨度 / 构造深度 / 综合广度 + 独立计算量标注）。
+- **双科跨书无剧透题库重构试点**（`tools/pilot_ingest_textbooks.py`、`tools/rebuild_v3_bank.py`、`study_derivatives/v3_redesign/PILOT_REVIEW_REPORT.md`）：
+  - 完成**数分第二章数列极限（186 题：母题 125 + 变式 61）**与**高代第四章矩阵（127 题：母题 94 + 变式 33）**跨书融合试点：新补录原书核心习题留存 44 题，将 17 道跨书完全同题合并为 14 道多书融合题（`merged_sources` 保留全量原书定位）。
+  - 全面赋予无剧透数学对象语义标题 `semantic_title`，正交解耦 `L1–L5` 纯难度与题族角色（`mother` 代表母题 / `variant` 平行变式），刷题未展开前隐藏原书出处与破题手法，展开解答后显露多书合并出处矩阵与 PDF 页码直达。
+- **前端细粒度考点与阶梯刷题交互**（`js/filter_engine.js`、`js/ui_hub.js`、`js/ui_desk.js`、`app.js`、`launcher.py`）：
+  - 新增细粒度考点二级筛选条（超长自动折叠展开）、`L1–L5` 多选难度胶囊与阶段预设、正交解题手法标签筛选、母题卡片内「平行变式组」折叠抽屉与全列表平铺开关。
+  - 支持在卡片解答区一键手动微调题目 `L1–L5` 档位与所属主考点（`v3Overrides` 本地持久化 + 桌面端 `/api/v3_overrides` 双向落盘同步）；修复 SAO 传送门 `enterFromPortal` 异常时遮罩层安全收起兜底（`sao_launcher.js`）。
+
+### 5. Agent-Native 本地检索层（`llms.txt` + `/api/kb/*`）与亚丝娜深度锚定
+- **构建期离线 `llms.txt` 与桌面只读 API**（`study_derivatives/build_derivatives.py`、`fused_math_app/tutor_service.py`、`launcher.py`）：
+  - 自动生成 `fused_knowledge_base/llms.txt`（43.0 KB，同步镜像至 `fused_math_app/llms.txt`）。
+  - 桌面服务新增只读端点：`GET /llms.txt`、`/api/kb/nodes.json`、`/api/kb/entry/<id>.json`（自动解析 442 条 `idRedirects` 并附入边/反例/符号约定）、`/api/kb/entry/<id>.md`、`/api/kb/subgraph/<id>?hops=2`、`/api/kb/search?q=...`（毫秒级 BM25 检索）与 `/api/kb/notations.json`。
+- **亚丝娜搭档深度原子锚定**：后端自动注入当前条目的 **1 跳前置定理精确陈述、关联反例缺失前提警示与多书符号消歧约定**。
+- **Stage 4 强断言质量闸门**（`study_derivatives/verify_derivatives.py`）：新增 DAG 零环断言、100% 题目挂接断言、多证法公式配平断言、违禁宏零命中断言、`llms.txt` 一致性与核心样式表 `0 !important` 断言。
+
+---
+
+## [v4.6.3] - 2026-12-13 · 题库三档精刷分层、两段式无剧透提示与双向定理/变式互跳
+
+- **全库题目三档分层与无剧透提示**（`fused_math_app/tools/curate_problem_tiers.py`、`tools/optimize_problem_bank.py`、`study_derivatives/tier_curation/`、`problem_optimization/`）：
+  - 将双科题库分层为 `core`（代表必刷母题：数分 508 + 高代 315）、`challenge`（进阶拔高）与 `archive`（同类备查），配套两段式无剧透破题提示（`hint`）并优化全库题目标签、难度与跨节定理关联。
+- **三档题库范围切换与双向互跳交互**（`js/ui_hub.js`、`js/ui_desk.js`、`js/ui_drawer.js`、`tutor_service.py`）：
+  - 刷题模式新增三档范围切换开关、两段式提示按需展开与缺失提示回退兜底；打通代表母题 ↔ 同源备查变式、定理 ↔ 配套代表题及知识图谱题目引用的双向直达；精炼亚丝娜助教系统提示词中的数学严谨性三步守则。
+
+---
+
+## [v4.6.2] - 2026-12-09 · Liquid Glass 冷启动 GPU 降载修复与 2028 规划工作台更新
+
+- **冷启动 Chromium GPU 过载修复**（`v4.6.1`–`v4.6.2`）：禁用楼层节点冗余背景模糊并收敛冷启动首帧合成层开销，在完整保留 Apple Liquid Glass 视觉质感的同时彻底消除冷启动卡顿；清理未使用的旧版 SAO `.wav` 静态文件。
+- **桌面快捷方式与 2028 规划更新**：更新 `创建桌面快捷方式.bat`、应用图标资源与 `规划与目录索引/2028.html` 考研复习规划工作台。
+
+---
+
 ## [v4.6.0] - 2026-12-06 · Apple Liquid Glass 液态玻璃视觉层与磨砂强度实时联动
 
 在 **100% 保留既有四层箱庭结构、SAO 左侧圆形轨、亚丝娜攻略搭档、称号/雷达与高对比 KaTeX 公式阅读体验** 的前提下，新增独立样式表 `fused_math_app/css/glass_theme.css`，将全界面材质升级为 **Apple iOS 26 / macOS Tahoe 液态玻璃（Liquid Glass）**，并加入磨砂强度滑块与一键退回经典纯纸墨能力。

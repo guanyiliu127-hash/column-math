@@ -25,12 +25,14 @@ APP_DIR = Path(__file__).resolve().parent
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
-from knowledge_framework import enrich_entries_with_framework
+from knowledge_framework import enrich_entries_with_framework, get_subject_kp_index
 
 ROOT = APP_DIR.parent
 KB_DIR = ROOT / "fused_knowledge_base"
 OUT_DIR = APP_DIR
 VALID_PROBLEM_TIERS = {"core", "challenge", "archive"}
+VALID_DIFF_LEVELS = {"L1", "L2", "L3", "L4", "L5"}
+VALID_ROLES = {"mother", "variant"}
 
 
 def load_canonical_subject(json_path: Path) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]], dict[str, str]]:
@@ -94,6 +96,25 @@ def load_canonical_subject(json_path: Path) -> tuple[dict[str, Any], list[dict[s
                             item.pop("related_knowledge_ids", None)
                     elif "related_knowledge_ids" in item:
                         item.pop("related_knowledge_ids", None)
+
+                    # 透传 SSOT v3.0.0 细粒度考点、融合与 L1-L5 难度字段
+                    dl = item.get("difficulty_level")
+                    if isinstance(dl, str) and dl in VALID_DIFF_LEVELS:
+                        item["difficulty_level"] = dl
+                    elif "difficulty_level" in item:
+                        item.pop("difficulty_level", None)
+
+                    rl = item.get("role")
+                    if isinstance(rl, str) and rl in VALID_ROLES:
+                        item["role"] = rl
+                    elif "role" in item:
+                        item.pop("role", None)
+
+                    cid = item.get("canonical_id")
+                    if isinstance(cid, str) and cid.strip():
+                        item["canonical_id"] = cid.strip()
+                    elif "canonical_id" in item:
+                        item.pop("canonical_id", None)
                 entries.append(item)
             sk = sum(1 for e in sec_entries if e.get("category") == "knowledge")
             sp = sum(1 for e in sec_entries if e.get("category") == "problem")
@@ -128,6 +149,102 @@ def load_canonical_subject(json_path: Path) -> tuple[dict[str, Any], list[dict[s
     for idx, e in enumerate(entries, 1):
         e["order"] = idx
 
+    valid_ids = {e["id"] for e in entries}
+    valid_k_ids = {e["id"] for e in entries if e.get("category") == "knowledge"}
+
+    for item in entries:
+        eid = item["id"]
+        # 校验 Math 2.0 原子依赖图谱字段 (uses_ids / equiv_ids / refutes)
+        for edge_field in ("uses_ids", "equiv_ids"):
+            raw_list = item.get(edge_field)
+            if isinstance(raw_list, list):
+                cleaned_edges: list[str] = []
+                for tid in raw_list:
+                    ts = str(tid or "").strip()
+                    if ts and ts != eid and ts in valid_k_ids and ts not in cleaned_edges:
+                        cleaned_edges.append(ts)
+                if cleaned_edges:
+                    item[edge_field] = cleaned_edges
+                else:
+                    item.pop(edge_field, None)
+            elif edge_field in item:
+                item.pop(edge_field, None)
+
+        raw_refutes = item.get("refutes")
+        if isinstance(raw_refutes, list):
+            cleaned_refutes: list[dict[str, str]] = []
+            seen_rt: set[str] = set()
+            for r in raw_refutes:
+                if not isinstance(r, dict):
+                    continue
+                tid = str(r.get("target_id") or "").strip()
+                cond = str(r.get("condition") or "").strip()
+                if tid and cond and tid != eid and tid in valid_k_ids and tid not in seen_rt:
+                    seen_rt.add(tid)
+                    cleaned_refutes.append({"target_id": tid, "condition": cond})
+            if cleaned_refutes:
+                item["refutes"] = cleaned_refutes
+            else:
+                item.pop("refutes", None)
+        elif "refutes" in item:
+            item.pop("refutes", None)
+
+        # 校验 Math 2.0 陈述与多证法解耦字段 (proof_preamble / proofs[])
+        raw_proofs = item.get("proofs")
+        if isinstance(raw_proofs, list) and len(raw_proofs) >= 2:
+            cleaned_proofs: list[dict[str, Any]] = []
+            for p_idx, p in enumerate(raw_proofs, 1):
+                if not isinstance(p, dict):
+                    continue
+                lbl = str(p.get("label") or f"证法{p_idx}").strip()
+                cnt = str(p.get("content") or "").strip()
+                if not cnt:
+                    continue
+                p_obj: dict[str, Any] = {
+                    "id": str(p.get("id") or f"p{p_idx}").strip(),
+                    "label": lbl,
+                    "content": cnt,
+                }
+                p_uses = [
+                    str(u).strip()
+                    for u in (p.get("uses_ids") or [])
+                    if str(u or "").strip() in valid_k_ids
+                ]
+                if p_uses:
+                    p_obj["uses_ids"] = list(dict.fromkeys(p_uses))
+                cleaned_proofs.append(p_obj)
+            if len(cleaned_proofs) >= 2:
+                item["proofs"] = cleaned_proofs
+                pre = str(item.get("proof_preamble") or "").strip()
+                if pre:
+                    item["proof_preamble"] = pre
+                else:
+                    item.pop("proof_preamble", None)
+            else:
+                item.pop("proofs", None)
+                item.pop("proof_preamble", None)
+        else:
+            item.pop("proofs", None)
+            item.pop("proof_preamble", None)
+
+        # 校验 Math 3.0 跨书符号提示 ID
+        raw_nids = item.get("notation_ids")
+        if isinstance(raw_nids, list):
+            clean_nids = [str(nid).strip() for nid in raw_nids if str(nid or "").strip()]
+            if clean_nids:
+                item["notation_ids"] = list(dict.fromkeys(clean_nids))
+            else:
+                item.pop("notation_ids", None)
+        elif "notation_ids" in item:
+            item.pop("notation_ids", None)
+
+        if item.get("category") == "problem" and item.get("related_knowledge_ids"):
+            valid_rk = [k for k in item["related_knowledge_ids"] if k in valid_ids]
+            if valid_rk:
+                item["related_knowledge_ids"] = valid_rk
+            else:
+                item.pop("related_knowledge_ids", None)
+
     id_redirects = dict(raw.get("idRedirects") or {})
     return raw, chapters_meta, entries, id_redirects
 
@@ -136,17 +253,24 @@ def pack_subject(json_path: Path, out_js_path: Path, global_var: str) -> dict[st
     raw, chapters_meta, entries, id_redirects = load_canonical_subject(json_path)
     subject = raw["subject"]
 
-    # 注入跨书统一知识框架专题、去书本化标题与因果链顺序
+    # 注入跨书统一知识框架专题、三级考点树、去书本化标题与因果链顺序
     topics_meta = enrich_entries_with_framework(subject, entries)
+    kp_map, method_tags = get_subject_kp_index(subject)
+
+    reg_path = json_path.parent.parent / "spec_v3" / "notation_registry.json"
+    notation_registry = json.loads(reg_path.read_text(encoding="utf-8")) if reg_path.is_file() else {}
 
     payload = {
-        "schema_version": "5.0.0",
+        "schema_version": "5.2.0",
         "subject": subject,
         "title": raw.get("title", ""),
         "main_textbook": raw.get("main_textbook", ""),
         "stats": raw.get("stats", {}),
         "chapters": chapters_meta,
         "topics": topics_meta,
+        "kps": list(kp_map.values()),
+        "methodTags": method_tags,
+        "notationRegistry": notation_registry,
         "entries": entries,
         "idRedirects": id_redirects,
     }
@@ -177,6 +301,9 @@ def pack_subject(json_path: Path, out_js_path: Path, global_var: str) -> dict[st
         "hints": sum(1 for e in entries if e.get("category") == "problem" and e.get("hint")),
         "related_links": sum(1 for e in entries if e.get("category") == "problem" and e.get("related_ids")),
         "knowledge_links": sum(1 for e in entries if e.get("category") == "problem" and e.get("related_knowledge_ids")),
+        "uses_edges": sum(len(e.get("uses_ids") or []) for e in entries if e.get("category") == "knowledge"),
+        "refutes_edges": sum(len(e.get("refutes") or []) for e in entries if e.get("category") == "knowledge"),
+        "multi_proofs": sum(1 for e in entries if e.get("proofs")),
         "raw_kb": round(len(raw_bytes) / 1024, 1),
         "gz_kb": round(len(gz_bytes) / 1024, 1),
         "js_kb": round(len(js_content.encode("utf-8")) / 1024, 1),
@@ -213,6 +340,10 @@ def main(argv: list[str] | None = None) -> None:
         print(f"    types: {info['types']}")
         if info["tiers"]:
             print(f"    tiers: {info['tiers']} (hints={info['hints']})")
+        print(
+            f"    math2_graph: uses_edges={info['uses_edges']}, refutes_edges={info['refutes_edges']}, "
+            f"prob_knowledge_links={info['knowledge_links']}, multi_proofs={info['multi_proofs']}"
+        )
 
 
 if __name__ == "__main__":
